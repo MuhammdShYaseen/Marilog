@@ -278,11 +278,11 @@ else
                         <MudTh Style="width:80px"></MudTh>
                     </HeaderContent>
                     <RowTemplate>
-                        <MudTd>@context.ProductName</MudTd>
-                        <MudTd Class="az-num">@context.Quantity.ToString("N2")</MudTd>
-                        <MudTd>@Dash(context.Unit)</MudTd>
-                        <MudTd Class="az-num">@context.UnitPrice.ToString("N2")</MudTd>
-                        <MudTd Class="az-num" Style="font-weight:600">@context.LineTotal.ToString("N2")</MudTd>
+                        <MudTd DataLabel="Product">@context.ProductName</MudTd>
+                        <MudTd DataLabel="Qty" Class="az-num">@context.Quantity.ToString("N2")</MudTd>
+                        <MudTd DataLabel="Unit">@Dash(context.Unit)</MudTd>
+                        <MudTd DataLabel="Unit price" Class="az-num">@context.UnitPrice.ToString("N2")</MudTd>
+                        <MudTd DataLabel="Line total" Class="az-num" Style="font-weight:600">@context.LineTotal.ToString("N2")</MudTd>
                         <MudTd>
                             <div class="az-doc-row-actions">
                                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
@@ -324,9 +324,9 @@ else
                         <MudTh Style="width:80px"></MudTh>
                     </HeaderContent>
                     <RowTemplate>
-                        <MudTd>@context.AdjustmentDate.ToString("dd MMM yyyy")</MudTd>
-                        <MudTd>@Dash(context.Reason)</MudTd>
-                        <MudTd>
+                        <MudTd DataLabel="Date">@context.AdjustmentDate.ToString("dd MMM yyyy")</MudTd>
+                        <MudTd DataLabel="Reason">@Dash(context.Reason)</MudTd>
+                        <MudTd DataLabel="Type">
                             @if (context.Amount >= 0)
                             {
                                 <MudChip T="string" Color="Color.Warning" Variant="Variant.Text" Size="Size.Small" Class="ma-0"
@@ -342,7 +342,7 @@ else
                                 </MudChip>
                             }
                         </MudTd>
-                        <MudTd Class="az-num" Style="font-weight:600">@FormatSigned(context.Amount)</MudTd>
+                        <MudTd DataLabel="Amount" Class="az-num" Style="font-weight:600">@FormatSigned(context.Amount)</MudTd>
                         <MudTd>
                             <div class="az-doc-row-actions">
                                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
@@ -385,11 +385,11 @@ else
                         <MudTh Style="width:80px"></MudTh>
                     </HeaderContent>
                     <RowTemplate>
-                        <MudTd>@context.PaymentDate.ToString("dd MMM yyyy")</MudTd>
-                        <MudTd>@context.PaymentMethod</MudTd>
-                        <MudTd>@Link(context.SwiftTransfer?.SwiftReference, context.SwiftTransferId, "/swift-transfers")</MudTd>
-                        <MudTd>@Dash(context.Discreption)</MudTd>
-                        <MudTd Class="az-num" Style="font-weight:600">@context.PaidAmount.ToString("N2")</MudTd>
+                        <MudTd DataLabel="Date">@context.PaymentDate.ToString("dd MMM yyyy")</MudTd>
+                        <MudTd DataLabel="Method">@context.PaymentMethod</MudTd>
+                        <MudTd DataLabel="SWIFT ref">@Link(context.SwiftTransfer?.SwiftReference, context.SwiftTransferId, "/swift-transfers")</MudTd>
+                        <MudTd DataLabel="Description">@Dash(context.Discreption)</MudTd>
+                        <MudTd DataLabel="Amount" Class="az-num" Style="font-weight:600">@context.PaidAmount.ToString("N2")</MudTd>
                         <MudTd>
                             <div class="az-doc-row-actions">
                                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"

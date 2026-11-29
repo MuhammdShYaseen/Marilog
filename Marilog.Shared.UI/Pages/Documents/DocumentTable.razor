@@ -40,7 +40,9 @@
    MudDataGrid's built-in Groupable.
    ============================================================================ *@
 
-<div class="mb-3">
+@* Desktop / tablet (>= 600px): the full grid. Hidden — not removed — on phones,
+   so the column-resize JS still finds its container. *@
+<div class="d-none d-sm-block">
     <MudMenu Variant="Variant.Text"
              Color="Color.Primary"
              Size="Size.Small"
@@ -272,6 +274,74 @@
 
     </MudDataGrid>
 
+</div>
+
+@* Phone (< 600px): one card per document instead of the 13-column grid. *@
+<div class="d-sm-none">
+    @if (!Items.Any())
+    {
+        <MudStack AlignItems="AlignItems.Center" Class="pa-8" Spacing="2">
+            <MudIcon Icon="@Icons.Material.Filled.Description" Size="Size.Large" Color="Color.Secondary" />
+            <MudText Typo="Typo.body2" Color="Color.Secondary">No documents found.</MudText>
+        </MudStack>
+    }
+    else
+    {
+        @foreach (var doc in Items)
+        {
+            var payStatus = DocumentStatusDisplay.Payment(doc);
+
+            <div class="wa-doc-card" @onclick="() => OnRowClick.InvokeAsync(doc)">
+                <div class="d-flex align-center gap-1">
+                    <span class="wa-doc-card-no">@doc.DocNumber</span>
+                    <CommentBadge EntityType="EntityType.Document" EntityId="@doc.Id" />
+                    <MudSpacer />
+                    <MudChip T="string" Icon="@payStatus.Icon" Color="@payStatus.Color"
+                             Size="Size.Small" Variant="Variant.Filled" Class="ma-0">
+                        @payStatus.Text
+                    </MudChip>
+                </div>
+
+                <div class="wa-doc-card-line">@(doc.SupplierName ?? "—")</div>
+                <div class="wa-doc-card-muted">
+                    @doc.DocTypeName · @(doc.VesselName ?? "—") · @doc.DocDate.ToString("dd MMM yyyy")
+                    @if (doc.HasChildren)
+                    {
+                        <span> · @doc.Children.Count linked</span>
+                    }
+                </div>
+
+                <div class="d-flex align-end gap-4 mt-2">
+                    <div>
+                        <div class="wa-doc-card-muted">Total @doc.CurrencyCode</div>
+                        <div>@doc.NetAmount.ToString("N2")</div>
+                    </div>
+                    <div>
+                        <div class="wa-doc-card-muted">Balance</div>
+                        <MudText Typo="Typo.body2" Style="font-weight:600"
+                                 Color="@(doc.RemainingBalance > 0 ? Color.Warning : Color.Success)">
+                            @doc.RemainingBalance.ToString("N2")
+                        </MudText>
+                    </div>
+                    <MudSpacer />
+                    @if (DocumentStatusDisplay.Due(doc) is { } due)
+                    {
+                        <MudText Typo="Typo.body2" Color="@due.Color" Style="font-weight:600">@due.Text</MudText>
+                    }
+                </div>
+
+                @* The buttons must not also open the document. *@
+                <div class="d-flex justify-end mt-1" @onclick:stopPropagation="true">
+                    <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" Color="Color.Primary"
+                                   OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((doc.Id, EntityType.Document))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary"
+                                   OnClick="() => OnEditClicked.InvokeAsync(doc)" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                                   OnClick="() => OnDeleteClicked.InvokeAsync(doc)" />
+                </div>
+            </div>
+        }
+    }
 </div>
 @if (OnPageChanged.HasDelegate && TotalPages > 1)
 {
@@ -624,4 +694,32 @@
         background-color: var(--mud-palette-primary-hover);
         font-weight: 600;
     }
+
+    /* --- Phone cards (the d-sm-none block) --- */
+    .wa-doc-card {
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: var(--mud-default-borderradius);
+        background-color: var(--mud-palette-surface);
+        cursor: pointer;
+    }
+
+    .wa-doc-card-no {
+        font-weight: 600;
+        color: var(--mud-palette-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .wa-doc-card-line {
+        margin-top: 2px;
+    }
+
+    .wa-doc-card-muted {
+        font-size: 0.75rem;
+        color: var(--mud-palette-text-secondary);
+    }
+
 </style>
