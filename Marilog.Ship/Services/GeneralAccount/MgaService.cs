@@ -251,17 +251,22 @@ namespace Marilog.Ship.Services.GeneralAccount
             decimal ToBase(decimal amount, int currencyId) => MgaMath.ToBase(amount, RateOf(currencyId).ToBase);
 
             // ── Page 1: ship's movements (a stop that crosses two periods is in both) ──
-            var movements = (await _voyageRepo.Query().AsNoTracking()
-                    .Where(v => v.VesselID == setup.VesselId)
-                    .SelectMany(v => v.Stops
-                        .Where(s => (s.ArrivalDate ?? s.DepartureDate) != null
-                                    && (s.ArrivalDate ?? s.DepartureDate) < end
-                                    && (s.DepartureDate == null || s.DepartureDate >= start))
-                        .Select(s => new MgaMovementLine(
-                            v.VoyageNumber,
-                            s.Port != null ? s.Port.PortName : "—",
-                            s.ArrivalDate, s.DepartureDate, s.PurposeOfCall)))
-                    .ToListAsync(ct))
+            // Loaded with Include and filtered in memory: a SelectMany over the stops that also uses the
+            // voyage needs SQL APPLY, which SQLite does not have. A ship has only a few voyages.
+            var voyages = await _voyageRepo.Query().AsNoTracking()
+                .Where(v => v.VesselID == setup.VesselId)
+                .Include(v => v.Stops)
+                    .ThenInclude(s => s.Port)
+                .ToListAsync(ct);
+
+            var movements = voyages
+                .SelectMany(v => v.Stops
+                    .Where(s => (s.ArrivalDate ?? s.DepartureDate) is { } first && first < end
+                                && (s.DepartureDate == null || s.DepartureDate >= start))
+                    .Select(s => new MgaMovementLine(
+                        v.VoyageNumber,
+                        s.Port?.PortName ?? "—",
+                        s.ArrivalDate, s.DepartureDate, s.PurposeOfCall)))
                 .OrderBy(x => x.Arrival ?? x.Departure)
                 .ToList();
 
