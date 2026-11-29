@@ -1465,4 +1465,28 @@
             white-space: nowrap;
         }
 
+    @@media (max-width: 599.98px) {
+
+        /* Solid background: the see-through viewer look only works on a large screen. */
+        .wa-viewer.mud-dialog {
+            background-color: var(--mud-palette-surface) !important;
+            backdrop-filter: none;
+        }
+
+        /* Title on its own line; the buttons wrap underneath it. */
+        .wa-title-bar {
+            flex-wrap: wrap;
+            row-gap: 8px;
+        }
+
+        .wa-title-main {
+            flex: 1 1 100%;
+        }
+
+        .wa-title-actions {
+            flex: 1 1 100%;
+            flex-wrap: wrap;
+        }
+    }
+
 </style>

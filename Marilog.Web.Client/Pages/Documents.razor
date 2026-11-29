@@ -31,6 +31,8 @@
 @inject IDocumentExtractionService ExtractionService
 @inject IDocumentTemplateService TemplateService
 @inject NavigationManager Nav
+@inject IBrowserViewportService Viewport
+@implements IAsyncDisposable
 @if (_loading)
 {
     <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
@@ -175,11 +177,32 @@ else
         await LoadAsync(); // lookups for the dialogs, and the unpaid list
     }
 
-    protected override void OnParametersSet()
+    // The scroll lock is for the drawer only; the details page must scroll.
+    // Checked after every render, so it follows the drawer however it opens or closes
+    // (row click, overlay click, Back, or navigating to /documents/{id}).
+    private bool _scrollLocked;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // The scroll lock is for the drawer only; the details page must scroll.
-        var shouldLock = _detail is not null && Id is null;
-        _ = JS.InvokeVoidAsync("document.body.classList.toggle", "drawer-scroll-lock", shouldLock);
+        var shouldLock = _isDetailDrawerOpen && Id is null;
+        if (shouldLock == _scrollLocked) return;
+
+        _scrollLocked = shouldLock;
+        await JS.InvokeVoidAsync("document.body.classList.toggle", "drawer-scroll-lock", shouldLock);
+    }
+
+    // Leaving the page with the drawer open must not leave the next page without scrolling.
+    public async ValueTask DisposeAsync()
+    {
+        if (!_scrollLocked) return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("document.body.classList.remove", "drawer-scroll-lock");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
     }
     private async Task LoadAsync()
     {
@@ -254,7 +277,7 @@ else
 
         _byType = await DocumentService.GetByTypeAsync(TypeId.Value);
     }
-
+   
     private async Task LoadDetail(int id)
     {
         _detail = await DocumentService.GetFullAsync(id);
