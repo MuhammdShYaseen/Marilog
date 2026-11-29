@@ -2,6 +2,7 @@
 @using Marilog.Kernel.Enums
 @using MudBlazor
 @using Microsoft.JSInterop
+@inject IBrowserViewportService Viewport
 @implements IAsyncDisposable
 @namespace Marilog.Shared.UI.Pages.Documents
 
@@ -40,245 +41,252 @@
    MudDataGrid's built-in Groupable.
    ============================================================================ *@
 
-@* Desktop / tablet (>= 600px): the full grid. Hidden — not removed — on phones,
-   so the column-resize JS still finds its container. *@
-<div class="d-none d-sm-block">
+@* Phone or not is decided once, after the first render (_isPhone is null until then).
+   Only ONE view is rendered: the 13-column grid (with its column-resize JS) is heavy,
+   and rendering it hidden on a phone made switching tabs slow. *@
+@if (_isPhone is not null)
+{
     <div class="mb-3">
-    <MudMenu Variant="Variant.Text"
-             Color="Color.Primary"
-             Size="Size.Small"
-             StartIcon="@Icons.Material.Filled.GroupWork"
-             EndIcon="@Icons.Material.Filled.ArrowDropDown"
-             Label="@GroupByLabel"
-             Class="wa-group-menu-trigger">
-        <MudMenuItem OnClick="() => SetGroupBy(GroupByOption.None)"
-                     Icon="@Icons.Material.Filled.ClearAll"
-                     Class="@(_groupBy == GroupByOption.None ? "wa-group-menu-item-active" : "")">
-            No Grouping
-        </MudMenuItem>
-        <MudMenuItem OnClick="() => SetGroupBy(GroupByOption.Supplier)"
-                     Icon="@Icons.Material.Filled.Apartment"
-                     Class="@(_groupBy == GroupByOption.Supplier ? "wa-group-menu-item-active" : "")">
-            By Supplier
-        </MudMenuItem>
-        <MudMenuItem OnClick="() => SetGroupBy(GroupByOption.Vessel)"
-                     Icon="@Icons.Material.Filled.DirectionsBoat"
-                     Class="@(_groupBy == GroupByOption.Vessel ? "wa-group-menu-item-active" : "")">
-            By Vessel
-        </MudMenuItem>
-    </MudMenu>
-</div>
+        <MudMenu Variant="Variant.Text"
+                 Color="Color.Primary"
+                 Size="Size.Small"
+                 StartIcon="@Icons.Material.Filled.GroupWork"
+                 EndIcon="@Icons.Material.Filled.ArrowDropDown"
+                 Label="@GroupByLabel"
+                 Class="wa-group-menu-trigger">
+            <MudMenuItem OnClick="() => SetGroupBy(GroupByOption.None)"
+                         Icon="@Icons.Material.Filled.ClearAll"
+                         Class="@(_groupBy == GroupByOption.None ? "wa-group-menu-item-active" : "")">
+                No Grouping
+            </MudMenuItem>
+            <MudMenuItem OnClick="() => SetGroupBy(GroupByOption.Supplier)"
+                         Icon="@Icons.Material.Filled.Apartment"
+                         Class="@(_groupBy == GroupByOption.Supplier ? "wa-group-menu-item-active" : "")">
+                By Supplier
+            </MudMenuItem>
+            <MudMenuItem OnClick="() => SetGroupBy(GroupByOption.Vessel)"
+                         Icon="@Icons.Material.Filled.DirectionsBoat"
+                         Class="@(_groupBy == GroupByOption.Vessel ? "wa-group-menu-item-active" : "")">
+                By Vessel
+            </MudMenuItem>
+        </MudMenu>
+    </div>
+}
 
-<div class="wa-doc-grid-scroll" id="@ContainerId">
+@if (_isPhone == false)
+{
+    <div class="wa-doc-grid-scroll" id="@ContainerId">
 
-    <MudDataGrid T="DocumentResponse"
-                 Items="Items"
-                 Hover="true"
-                 Dense="true"
-                 Striped="false"
-                 Elevation="0"
-                 Outlined="true"
-                 Breakpoint="Breakpoint.None"
-                 Groupable="@(_groupBy != GroupByOption.None)"
-                 GroupExpanded="true"
-                 Class="rounded-lg wa-doc-grid">
+        <MudDataGrid T="DocumentResponse"
+                     Items="Items"
+                     Hover="true"
+                     Dense="true"
+                     Striped="false"
+                     Elevation="0"
+                     Outlined="true"
+                     Breakpoint="Breakpoint.None"
+                     Groupable="@(_groupBy != GroupByOption.None)"
+                     GroupExpanded="true"
+                     Class="rounded-lg wa-doc-grid">
 
-        <Columns>
+            <Columns>
 
-            <HierarchyColumn T="DocumentResponse"
-                             ButtonDisabledFunc="x => !x.HasChildren"
-                             HeaderStyle="width:48px; overflow:hidden" CellStyle="width:48px; overflow:hidden" />
+                <HierarchyColumn T="DocumentResponse"
+                                 ButtonDisabledFunc="x => !x.HasChildren"
+                                 HeaderStyle="width:48px; overflow:hidden" CellStyle="width:48px; overflow:hidden" />
 
-            <TemplateColumn Title="Doc No." SortBy="x => x.DocNumber"
-                            HeaderStyle="width:220px; overflow:hidden" CellStyle="width:220px; overflow:hidden">
-                <CellTemplate>
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="flex-nowrap">
-                        <MudLink OnClick="() => OnRowClick.InvokeAsync(context.Item)"
-                                 Style="cursor:pointer; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap"
-                                 Title="@context.Item.DocNumber">
-                            @context.Item.DocNumber
-                        </MudLink>
-                        <CommentBadge EntityType="EntityType.Document" EntityId="@context.Item.Id" />
-                    </MudStack>
-                </CellTemplate>
-            </TemplateColumn>
+                <TemplateColumn Title="Doc No." SortBy="x => x.DocNumber"
+                                HeaderStyle="width:220px; overflow:hidden" CellStyle="width:220px; overflow:hidden">
+                    <CellTemplate>
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="flex-nowrap">
+                            <MudLink OnClick="() => OnRowClick.InvokeAsync(context.Item)"
+                                     Style="cursor:pointer; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap"
+                                     Title="@context.Item.DocNumber">
+                                @context.Item.DocNumber
+                            </MudLink>
+                            <CommentBadge EntityType="EntityType.Document" EntityId="@context.Item.Id" />
+                        </MudStack>
+                    </CellTemplate>
+                </TemplateColumn>
 
-            <TemplateColumn Title="Type" SortBy="x => x.DocTypeName"
-                            HeaderStyle="width:150px; overflow:hidden" CellStyle="width:150px; overflow:hidden">
-                <CellTemplate>
-                    <MudTooltip Text="@context.Item.DocTypeName">
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="wa-doctype-chip">
-                            @context.Item.DocTypeName
+                <TemplateColumn Title="Type" SortBy="x => x.DocTypeName"
+                                HeaderStyle="width:150px; overflow:hidden" CellStyle="width:150px; overflow:hidden">
+                    <CellTemplate>
+                        <MudTooltip Text="@context.Item.DocTypeName">
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="wa-doctype-chip">
+                                @context.Item.DocTypeName
+                            </MudChip>
+                        </MudTooltip>
+                    </CellTemplate>
+                </TemplateColumn>
+
+                <PropertyColumn Property="x => x.DocDate" Title="Date" Format="dd MMM yyyy"
+                                HeaderStyle="width:120px; overflow:hidden" CellStyle="width:120px; overflow:hidden" />
+
+                <PropertyColumn Property="x => x.SupplierName" Title="Supplier"
+                                Grouping="@(_groupBy == GroupByOption.Supplier)"
+                                HeaderStyle="width:160px; overflow:hidden" CellStyle="width:160px; overflow:hidden">
+                    <GroupTemplate>
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="wa-group-header">
+                            <MudIcon Icon="@Icons.Material.Filled.Apartment" Color="Color.Primary" Size="Size.Small" />
+                            <MudText Typo="Typo.subtitle2" Class="wa-group-header-text">@context.Grouping.Key</MudText>
+                        </MudStack>
+                    </GroupTemplate>
+                </PropertyColumn>
+
+                <PropertyColumn Property="x => x.VesselName" Title="Vessel"
+                                Grouping="@(_groupBy == GroupByOption.Vessel)"
+                                HeaderStyle="width:110px; overflow:hidden" CellStyle="width:110px; overflow:hidden">
+                    <GroupTemplate>
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="wa-group-header">
+                            <MudIcon Icon="@Icons.Material.Filled.DirectionsBoat" Color="Color.Primary" Size="Size.Small" />
+                            <MudText Typo="Typo.subtitle2" Class="wa-group-header-text">@context.Grouping.Key</MudText>
+                        </MudStack>
+                    </GroupTemplate>
+                </PropertyColumn>
+
+                <PropertyColumn Property="x => x.CurrencyCode" Title="Currency"
+                                HeaderStyle="width:90px; overflow:hidden" CellStyle="width:90px; overflow:hidden" />
+
+                <TemplateColumn Title="Total" SortBy="x => x.NetAmount"
+                                HeaderStyle="width:110px; text-align:right; overflow:hidden" CellStyle="width:110px; text-align:right; overflow:hidden">
+                    <CellTemplate>
+                        @if (context.Item.AdjustmentsTotal != 0)
+                        {
+                            <MudTooltip Text="@($"Original: {context.Item.TotalAmount:N2} · Adjustment: {(context.Item.AdjustmentsTotal > 0 ? "+" : "")}{context.Item.AdjustmentsTotal:N2}")">
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Justify="Justify.FlexEnd" Class="flex-nowrap">
+                                    <MudIcon Icon="@Icons.Material.Filled.PriceChange" Size="Size.Small" Color="Color.Info" />
+                                    <span>@context.Item.NetAmount.ToString("N2")</span>
+                                </MudStack>
+                            </MudTooltip>
+                        }
+                        else
+                        {
+                            @context.Item.NetAmount.ToString("N2")
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+
+                <TemplateColumn Title="Paid" SortBy="x => x.TotalPaid"
+                                HeaderStyle="width:110px; text-align:right; overflow:hidden" CellStyle="width:110px; text-align:right; overflow:hidden">
+                    <CellTemplate>@context.Item.TotalPaid.ToString("N2")</CellTemplate>
+                </TemplateColumn>
+
+                <TemplateColumn Title="Balance" SortBy="x => x.RemainingBalance"
+                                HeaderStyle="width:110px; text-align:right; overflow:hidden" CellStyle="width:110px; text-align:right; overflow:hidden">
+                    <CellTemplate>
+                        <MudText Color="@(context.Item.RemainingBalance > 0 ? Color.Warning : Color.Success)"
+                                 Style="font-weight:600">
+                            @context.Item.RemainingBalance.ToString("N2")
+                        </MudText>
+                    </CellTemplate>
+                </TemplateColumn>
+
+                <TemplateColumn Title="Status" SortBy="x => x.PaymentStatus"
+                                HeaderStyle="width:100px; overflow:hidden" CellStyle="width:100px; overflow:hidden">
+                    <CellTemplate>
+                        @{
+                            var payStatus = DocumentStatusDisplay.Payment(context.Item);
+                        }
+                        <MudChip T="string" Icon="@payStatus.Icon" Color="@payStatus.Color"
+                                 Size="Size.Small" Variant="Variant.Filled">
+                            @payStatus.Text
                         </MudChip>
-                    </MudTooltip>
-                </CellTemplate>
-            </TemplateColumn>
+                    </CellTemplate>
+                </TemplateColumn>
 
-            <PropertyColumn Property="x => x.DocDate" Title="Date" Format="dd MMM yyyy"
-                            HeaderStyle="width:120px; overflow:hidden" CellStyle="width:120px; overflow:hidden" />
+                <TemplateColumn Title="Due" SortBy="x => x.DocDue"
+                                HeaderStyle="width:120px; overflow:hidden" CellStyle="width:120px; overflow:hidden">
+                    <CellTemplate>
+                        @if (DocumentStatusDisplay.Due(context.Item) is { } due)
+                        {
+                            <MudTooltip Text="@context.Item.DocDue?.ToString("dd MMM yyyy")">
+                                <MudText Typo="Typo.body2" Color="@due.Color" Style="font-weight:600">@due.Text</MudText>
+                            </MudTooltip>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
 
-            <PropertyColumn Property="x => x.SupplierName" Title="Supplier"
-                            Grouping="@(_groupBy == GroupByOption.Supplier)"
-                            HeaderStyle="width:160px; overflow:hidden" CellStyle="width:160px; overflow:hidden">
-                <GroupTemplate>
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="wa-group-header">
-                        <MudIcon Icon="@Icons.Material.Filled.Apartment" Color="Color.Primary" Size="Size.Small" />
-                        <MudText Typo="Typo.subtitle2" Class="wa-group-header-text">@context.Grouping.Key</MudText>
-                    </MudStack>
-                </GroupTemplate>
-            </PropertyColumn>
+                <TemplateColumn Title="" Sortable="false"
+                                HeaderStyle="width:120px; overflow:hidden" CellStyle="width:120px; overflow:hidden">
+                    <CellTemplate>
+                        <MudStack Row="true" Spacing="1" Class="flex-nowrap">
+                            <MudTooltip Text="Edit">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                               Size="Size.Small"
+                                               Color="Color.Primary"
+                                               OnClick="() => OnEditClicked.InvokeAsync(context.Item)" />
+                            </MudTooltip>
+                            <MudTooltip Text="Delete">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                               Size="Size.Small"
+                                               Color="Color.Error"
+                                               OnClick="() => OnDeleteClicked.InvokeAsync(context.Item)" />
+                            </MudTooltip>
+                            <MudTooltip Text="Attachments">
+                                <MudIconButton Icon="@Icons.Material.Filled.Receipt"
+                                               Size="Size.Small"
+                                               Color="Color.Primary"
+                                               OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((context.Item.Id, EntityType.Document))" />
+                            </MudTooltip>
+                        </MudStack>
+                    </CellTemplate>
+                </TemplateColumn>
 
-            <PropertyColumn Property="x => x.VesselName" Title="Vessel"
-                            Grouping="@(_groupBy == GroupByOption.Vessel)"
-                            HeaderStyle="width:110px; overflow:hidden" CellStyle="width:110px; overflow:hidden">
-                <GroupTemplate>
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="wa-group-header">
-                        <MudIcon Icon="@Icons.Material.Filled.DirectionsBoat" Color="Color.Primary" Size="Size.Small" />
-                        <MudText Typo="Typo.subtitle2" Class="wa-group-header-text">@context.Grouping.Key</MudText>
-                    </MudStack>
-                </GroupTemplate>
-            </PropertyColumn>
+            </Columns>
 
-            <PropertyColumn Property="x => x.CurrencyCode" Title="Currency"
-                            HeaderStyle="width:90px; overflow:hidden" CellStyle="width:90px; overflow:hidden" />
-
-            <TemplateColumn Title="Total" SortBy="x => x.NetAmount"
-                            HeaderStyle="width:110px; text-align:right; overflow:hidden" CellStyle="width:110px; text-align:right; overflow:hidden">
-                <CellTemplate>
-                    @if (context.Item.AdjustmentsTotal != 0)
-                    {
-                        <MudTooltip Text="@($"Original: {context.Item.TotalAmount:N2} · Adjustment: {(context.Item.AdjustmentsTotal > 0 ? "+" : "")}{context.Item.AdjustmentsTotal:N2}")">
-                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Justify="Justify.FlexEnd" Class="flex-nowrap">
-                                <MudIcon Icon="@Icons.Material.Filled.PriceChange" Size="Size.Small" Color="Color.Info" />
-                                <span>@context.Item.NetAmount.ToString("N2")</span>
-                            </MudStack>
-                        </MudTooltip>
-                    }
-                    else
-                    {
-                        @context.Item.NetAmount.ToString("N2")
-                    }
-                </CellTemplate>
-           </TemplateColumn>
-
-            <TemplateColumn Title="Paid" SortBy="x => x.TotalPaid"
-                            HeaderStyle="width:110px; text-align:right; overflow:hidden" CellStyle="width:110px; text-align:right; overflow:hidden">
-                <CellTemplate>@context.Item.TotalPaid.ToString("N2")</CellTemplate>
-            </TemplateColumn>
-
-            <TemplateColumn Title="Balance" SortBy="x => x.RemainingBalance"
-                            HeaderStyle="width:110px; text-align:right; overflow:hidden" CellStyle="width:110px; text-align:right; overflow:hidden">
-                <CellTemplate>
-                    <MudText Color="@(context.Item.RemainingBalance > 0 ? Color.Warning : Color.Success)"
-                             Style="font-weight:600">
-                        @context.Item.RemainingBalance.ToString("N2")
-                    </MudText>
-                </CellTemplate>
-            </TemplateColumn>
-
-            <TemplateColumn Title="Status" SortBy="x => x.PaymentStatus"
-                            HeaderStyle="width:100px; overflow:hidden" CellStyle="width:100px; overflow:hidden">
-                <CellTemplate>
-                    @{
-                        var payStatus = DocumentStatusDisplay.Payment(context.Item);
-                    }
-                    <MudChip T="string" Icon="@payStatus.Icon" Color="@payStatus.Color"
-                             Size="Size.Small" Variant="Variant.Filled">
-                        @payStatus.Text
-                    </MudChip>
-                </CellTemplate>
-            </TemplateColumn>
-
-            <TemplateColumn Title="Due" SortBy="x => x.DocDue"
-                            HeaderStyle="width:120px; overflow:hidden" CellStyle="width:120px; overflow:hidden">
-                <CellTemplate>
-                    @if (DocumentStatusDisplay.Due(context.Item) is { } due)
-                    {
-                        <MudTooltip Text="@context.Item.DocDue?.ToString("dd MMM yyyy")">
-                            <MudText Typo="Typo.body2" Color="@due.Color" Style="font-weight:600">@due.Text</MudText>
-                        </MudTooltip>
-                    }
-                    else
-                    {
-                        <span>—</span>
-                    }
-                </CellTemplate>
-            </TemplateColumn>
-
-            <TemplateColumn Title="" Sortable="false"
-                            HeaderStyle="width:120px; overflow:hidden" CellStyle="width:120px; overflow:hidden">
-                <CellTemplate>
-                    <MudStack Row="true" Spacing="1" Class="flex-nowrap">
-                        <MudTooltip Text="Edit">
-                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                           Size="Size.Small"
-                                           Color="Color.Primary"
-                                           OnClick="() => OnEditClicked.InvokeAsync(context.Item)" />
-                        </MudTooltip>
-                        <MudTooltip Text="Delete">
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                           Size="Size.Small"
-                                           Color="Color.Error"
-                                           OnClick="() => OnDeleteClicked.InvokeAsync(context.Item)" />
-                        </MudTooltip>
-                        <MudTooltip Text="Attachments">
-                            <MudIconButton Icon="@Icons.Material.Filled.Receipt"
-                                           Size="Size.Small"
-                                           Color="Color.Primary"
-                                           OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((context.Item.Id, EntityType.Document))" />
-                        </MudTooltip>
-                    </MudStack>
-                </CellTemplate>
-            </TemplateColumn>
-
-        </Columns>
-
-        <ChildRowContent>
-            @* colgroup values now match the enforced widths exactly (see <style>
+            <ChildRowContent>
+                @* colgroup values now match the enforced widths exactly (see <style>
                below) purely for tidiness — the actual enforcement is the
                !important CSS (now driven by --col-N-width), not these numbers. *@
-            <table class="wa-tree-table">
-                <colgroup>
-                    <col style="width:48px" />
-                    <col style="width:220px" />
-                    <col style="width:150px" />
-                    <col style="width:120px" />
-                    <col style="width:160px" />
-                    <col style="width:110px" />
-                    <col style="width:90px" />
-                    <col style="width:110px" />
-                    <col style="width:110px" />
-                    <col style="width:110px" />
-                    <col style="width:100px" />
-                    <col style="width:120px" />
-                    <col style="width:120px" />
-                </colgroup>
-                <tbody>
-                    @foreach (var child in context.Item.Children)
-                    {
-                        <DocumentTreeRow Item="child"
-                                         OnRowClick="OnRowClick"
-                                         OnEditClicked="OnEditClicked"
-                                         OnDeleteClicked="OnDeleteClicked"
-                                         OnManageAttachedFilesClicked="OnManageAttachedFilesClicked" />
-                    }
-                </tbody>
-            </table>
-        </ChildRowContent>
+                <table class="wa-tree-table">
+                    <colgroup>
+                        <col style="width:48px" />
+                        <col style="width:220px" />
+                        <col style="width:150px" />
+                        <col style="width:120px" />
+                        <col style="width:160px" />
+                        <col style="width:110px" />
+                        <col style="width:90px" />
+                        <col style="width:110px" />
+                        <col style="width:110px" />
+                        <col style="width:110px" />
+                        <col style="width:100px" />
+                        <col style="width:120px" />
+                        <col style="width:120px" />
+                    </colgroup>
+                    <tbody>
+                        @foreach (var child in context.Item.Children)
+                        {
+                            <DocumentTreeRow Item="child"
+                                             OnRowClick="OnRowClick"
+                                             OnEditClicked="OnEditClicked"
+                                             OnDeleteClicked="OnDeleteClicked"
+                                             OnManageAttachedFilesClicked="OnManageAttachedFilesClicked" />
+                        }
+                    </tbody>
+                </table>
+            </ChildRowContent>
 
-        <NoRecordsContent>
-            <MudStack AlignItems="AlignItems.Center" Class="pa-8" Spacing="2">
-                <MudIcon Icon="@Icons.Material.Filled.Description" Size="Size.Large" Color="Color.Secondary" />
-                <MudText Typo="Typo.body2" Color="Color.Secondary">No documents found.</MudText>
-            </MudStack>
-        </NoRecordsContent>
+            <NoRecordsContent>
+                <MudStack AlignItems="AlignItems.Center" Class="pa-8" Spacing="2">
+                    <MudIcon Icon="@Icons.Material.Filled.Description" Size="Size.Large" Color="Color.Secondary" />
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">No documents found.</MudText>
+                </MudStack>
+            </NoRecordsContent>
 
-    </MudDataGrid>
+        </MudDataGrid>
+
     </div>
-</div>
-
-@* Phone (< 600px): one card per document instead of the 13-column grid. *@
-<div class="d-sm-none">
+}
+else if (_isPhone == true)
+{
+    @* Phone (< 600px): one card per document instead of the 13-column grid,
+       under a header per supplier / vessel when a grouping is chosen. *@
     @if (!Items.Any())
     {
         <MudStack AlignItems="AlignItems.Center" Class="pa-8" Spacing="2">
@@ -288,62 +296,25 @@
     }
     else
     {
-        @foreach (var doc in Items)
+        @foreach (var group in MobileGroups)
         {
-            var payStatus = DocumentStatusDisplay.Payment(doc);
-
-            <div class="wa-doc-card" @onclick="() => OnRowClick.InvokeAsync(doc)">
-                <div class="d-flex align-center gap-1">
-                    <span class="wa-doc-card-no">@doc.DocNumber</span>
-                    <CommentBadge EntityType="EntityType.Document" EntityId="@doc.Id" />
-                    <MudSpacer />
-                    <MudChip T="string" Icon="@payStatus.Icon" Color="@payStatus.Color"
-                             Size="Size.Small" Variant="Variant.Filled" Class="ma-0">
-                        @payStatus.Text
-                    </MudChip>
+            @if (group.Key is not null)
+            {
+                <div class="wa-doc-card-group">
+                    <MudIcon Icon="@(_groupBy == GroupByOption.Vessel ? Icons.Material.Filled.DirectionsBoat : Icons.Material.Filled.Apartment)"
+                             Size="Size.Small" Color="Color.Primary" />
+                    <span>@group.Key</span>
+                    <span class="wa-doc-card-muted">(@group.Count())</span>
                 </div>
+            }
 
-                <div class="wa-doc-card-line">@(doc.SupplierName ?? "—")</div>
-                <div class="wa-doc-card-muted">
-                    @doc.DocTypeName · @(doc.VesselName ?? "—") · @doc.DocDate.ToString("dd MMM yyyy")
-                    @if (doc.HasChildren)
-                    {
-                        <span> · @doc.Children.Count linked</span>
-                    }
-                </div>
-
-                <div class="d-flex align-end gap-4 mt-2">
-                    <div>
-                        <div class="wa-doc-card-muted">Total @doc.CurrencyCode</div>
-                        <div>@doc.NetAmount.ToString("N2")</div>
-                    </div>
-                    <div>
-                        <div class="wa-doc-card-muted">Balance</div>
-                        <MudText Typo="Typo.body2" Style="font-weight:600"
-                                 Color="@(doc.RemainingBalance > 0 ? Color.Warning : Color.Success)">
-                            @doc.RemainingBalance.ToString("N2")
-                        </MudText>
-                    </div>
-                    <MudSpacer />
-                    @if (DocumentStatusDisplay.Due(doc) is { } due)
-                    {
-                        <MudText Typo="Typo.body2" Color="@due.Color" Style="font-weight:600">@due.Text</MudText>
-                    }
-                </div>
-
-                @* The buttons must not also open the document. *@
-                <div class="d-flex justify-end mt-1" @onclick:stopPropagation="true">
-                    <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" Color="Color.Primary"
-                                   OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((doc.Id, EntityType.Document))" />
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary"
-                                   OnClick="() => OnEditClicked.InvokeAsync(doc)" />
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                                   OnClick="() => OnDeleteClicked.InvokeAsync(doc)" />
-                </div>
-            </div>
+            @foreach (var doc in group)
+            {
+                @DocCard(doc)
+            }
         }
     }
-</div>
+}
 @if (OnPageChanged.HasDelegate && TotalPages > 1)
 {
     <div class="d-flex justify-center mt-3">
@@ -397,27 +368,39 @@
         await JS.InvokeVoidAsync("localStorage.setItem", GroupByStorageKey, option.ToString());
     }
 
+    // null until the first render: then true on a phone (< 600px), false otherwise.
+    private bool? _isPhone;
+    private bool _resizeStarted;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (firstRender)
         {
+            _isPhone = await Viewport.GetCurrentBreakpointAsync() == Breakpoint.Xs;
+
+            var savedGroup = await JS.InvokeAsync<string?>("localStorage.getItem", GroupByStorageKey);
+            if (Enum.TryParse<GroupByOption>(savedGroup, out var parsedGroup))
+            {
+                _groupBy = parsedGroup;
+            }
+
+            StateHasChanged(); // now render the grid or the cards
             return;
         }
 
-        var savedGroup = await JS.InvokeAsync<string?>("localStorage.getItem", GroupByStorageKey);
-        if (Enum.TryParse<GroupByOption>(savedGroup, out var parsedGroup))
+        // Desktop only: the grid exists from the second render on — attach the column resize once.
+        if (_isPhone == false && !_resizeStarted)
         {
-            _groupBy = parsedGroup;
-            StateHasChanged();
+            _resizeStarted = true;
+
+            // NOTE: adjust this path to wherever the file actually lives relative
+            // to wwwroot / the RCL's static web assets. See notes below the code.
+            _module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Marilog.Shared.UI/Pages/Documents/DocumentTable.razor.js");
+
+            _resizeController = await _module.InvokeAsync<IJSObjectReference>(
+                "initColumnResize", ContainerId, GridStorageKey, DefaultColumnWidths, MinColumnWidth);
         }
-
-        // NOTE: adjust this path to wherever the file actually lives relative
-        // to wwwroot / the RCL's static web assets. See notes below the code.
-        _module = await JS.InvokeAsync<IJSObjectReference>(
-            "import", "./_content/Marilog.Shared.UI/Pages/Documents/DocumentTable.razor.js");
-
-        _resizeController = await _module.InvokeAsync<IJSObjectReference>(
-            "initColumnResize", ContainerId, GridStorageKey, DefaultColumnWidths, MinColumnWidth);
     }
 
     public async ValueTask DisposeAsync()
@@ -441,6 +424,66 @@
         }
     }
 
+    // Phone list: one group (Key = null) or one group per supplier / vessel.
+    private IEnumerable<IGrouping<string?, DocumentResponse>> MobileGroups => _groupBy switch
+    {
+        GroupByOption.Supplier => Items.GroupBy(d => (string?)(d.SupplierName ?? "—")).OrderBy(g => g.Key),
+        GroupByOption.Vessel => Items.GroupBy(d => (string?)(d.VesselName ?? "—")).OrderBy(g => g.Key),
+        _ => Items.GroupBy(_ => (string?)null)
+    };
+
+    // Phone card for one document.
+    private RenderFragment DocCard(DocumentResponse doc) =>
+        @<div class="wa-doc-card" @onclick="() => OnRowClick.InvokeAsync(doc)">
+            <div class="d-flex align-center gap-1">
+                <span class="wa-doc-card-no">@doc.DocNumber</span>
+                <CommentBadge EntityType="EntityType.Document" EntityId="@doc.Id" />
+                <MudSpacer />
+                <MudChip T="string" Icon="@DocumentStatusDisplay.Payment(doc).Icon" Color="@DocumentStatusDisplay.Payment(doc).Color"
+                         Size="Size.Small" Variant="Variant.Filled" Class="ma-0">
+                    @DocumentStatusDisplay.Payment(doc).Text
+                </MudChip>
+            </div>
+
+            <div class="wa-doc-card-line">@(doc.SupplierName ?? "—")</div>
+            <div class="wa-doc-card-muted">
+                @doc.DocTypeName · @(doc.VesselName ?? "—") · @doc.DocDate.ToString("dd MMM yyyy")
+                @if (doc.HasChildren)
+                {
+                    <span> · @doc.Children.Count linked</span>
+                }
+            </div>
+
+            <div class="d-flex align-end gap-4 mt-2">
+                <div>
+                    <div class="wa-doc-card-muted">Total @doc.CurrencyCode</div>
+                    <div>@doc.NetAmount.ToString("N2")</div>
+                </div>
+                <div>
+                    <div class="wa-doc-card-muted">Balance</div>
+                    <MudText Typo="Typo.body2" Style="font-weight:600"
+                             Color="@(doc.RemainingBalance > 0 ? Color.Warning : Color.Success)">
+                        @doc.RemainingBalance.ToString("N2")
+                    </MudText>
+                </div>
+                <MudSpacer />
+                @if (DocumentStatusDisplay.Due(doc) is { } due)
+                {
+                    <MudText Typo="Typo.body2" Color="@due.Color" Style="font-weight:600">@due.Text</MudText>
+                }
+            </div>
+
+            @* The buttons must not also open the document. *@
+            <div class="d-flex justify-end mt-1" @onclick:stopPropagation="true">
+                <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" Color="Color.Primary"
+                               OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((doc.Id, EntityType.Document))" />
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary"
+                               OnClick="() => OnEditClicked.InvokeAsync(doc)" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                               OnClick="() => OnDeleteClicked.InvokeAsync(doc)" />
+            </div>
+        </div>;
+
     private string GroupByLabel => _groupBy switch
     {
         GroupByOption.Supplier => "Grouped by Supplier",
@@ -454,12 +497,12 @@
 
 <style>
     /* ========================================================================
-           Horizontal scroll instead of MudDataGrid's Breakpoint card-mode.
-           That built-in responsive mode does not support HierarchyColumn +
-           ChildRowContent correctly (confirmed broken on your screen), so instead
-           the grid keeps its natural width and this wrapper scrolls on mobile —
-           the standard, reliable pattern for dense data tables.
-           ======================================================================== */
+               Horizontal scroll instead of MudDataGrid's Breakpoint card-mode.
+               That built-in responsive mode does not support HierarchyColumn +
+               ChildRowContent correctly (confirmed broken on your screen), so instead
+               the grid keeps its natural width and this wrapper scrolls on mobile —
+               the standard, reliable pattern for dense data tables.
+               ======================================================================== */
     .wa-doc-grid-scroll {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -480,7 +523,7 @@
         }
 
             /* Column widths now read from CSS variables set by DocumentTable.razor.js.
-           The px after the comma is only the fallback before JS runs. */
+               The px after the comma is only the fallback before JS runs. */
 
             .wa-doc-grid thead th:nth-child(1),
             .wa-doc-grid tbody > tr.mud-table-row > td:nth-child(1),
@@ -586,7 +629,7 @@
                 max-width: var(--col-13-width, 120px) !important;
             }
             /* Total table width now follows the live sum of resized columns
-           (computed in JS), falling back to the original 1448px sum. */
+               (computed in JS), falling back to the original 1448px sum. */
             .wa-doc-grid table {
                 min-width: var(--doc-grid-total-width, 1568px);
                 width: var(--doc-grid-total-width, 1568px);
@@ -713,6 +756,14 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         min-width: 0;
+    }
+
+    .wa-doc-card-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 12px 0 6px 0;
+        font-weight: 600;
     }
 
     .wa-doc-card-line {

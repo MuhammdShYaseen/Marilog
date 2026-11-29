@@ -579,6 +579,57 @@ else
         justify-content: flex-end;
         white-space: nowrap;
     }
+
+    @@media (max-width: 599.98px) {
+
+        /* Header: not sticky (with the wrapped command bar it would cover a third of the screen);
+           buttons start at the left edge. */
+        .az-doc .az-doc-header {
+            position: static;
+            padding: 4px 8px 0 4px;
+        }
+
+        .az-doc .az-doc-commandbar {
+            padding: 2px 0 4px 0;
+        }
+
+        .az-doc .az-doc-body {
+            gap: 10px;
+            padding: 8px;
+        }
+
+        /* Amount tiles: two per row, smaller figures. */
+        .az-doc .az-doc-tiles {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .az-doc .az-doc-tile {
+            padding: 8px 10px;
+        }
+
+        .az-doc .az-doc-tile .mud-typography-h6 {
+            font-size: 1rem;
+        }
+
+        /* Essentials: two columns; long names wrap instead of widening the page. */
+        .az-doc .az-doc-essentials {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 12px;
+        }
+
+        .az-doc .az-doc-value {
+            overflow-wrap: anywhere;
+        }
+
+        .az-doc .az-doc-card-body {
+            padding: 10px;
+        }
+
+        /* Section heads (Items: count + "Matches total" + Add item) wrap. */
+        .az-doc .az-doc-card-head {
+            flex-wrap: wrap;
+        }
+    }
 </style>
 
 @code {

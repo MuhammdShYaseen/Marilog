@@ -60,4 +60,8 @@
     .wa-swift-summary .gap-8 {
         gap: 8px 20px !important;
     }
+    /* Documents: the tab strip is replaced by the "View" dropdown on phones. */
+    .wa-doc-tabs .mud-tabs-tabbar {
+        display: none;
+    }
 }

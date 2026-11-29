@@ -20,7 +20,20 @@
         </MudButton>
     </div>
 
-    <MudTabs ActivePanelIndexChanged="OnTabChanged" Elevation="0" Rounded="true" Class="mb-3">
+    @* Phone: a dropdown instead of the scrolling tab strip (the strip is hidden by .wa-doc-tabs in app.css). *@
+    <MudSelect T="int" Value="_activeTab" ValueChanged="OnTabChanged"
+               Label="View" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+               Class="d-sm-none mb-2">
+        <MudSelectItem T="int" Value="0">Unpaid</MudSelectItem>
+        <MudSelectItem T="int" Value="1">Last Added</MudSelectItem>
+        <MudSelectItem T="int" Value="2">Search</MudSelectItem>
+        <MudSelectItem T="int" Value="3">By Vessel</MudSelectItem>
+        <MudSelectItem T="int" Value="4">By Supplier</MudSelectItem>
+        <MudSelectItem T="int" Value="5">By Type</MudSelectItem>
+    </MudSelect>
+
+    <MudTabs ActivePanelIndex="_activeTab" ActivePanelIndexChanged="OnTabChanged"
+             Elevation="0" Rounded="true" Class="mb-3 wa-doc-tabs">
 
         @* ── Unpaid ────────────────────────────────────────────── *@
         <MudTabPanel Text="Unpaid">
@@ -258,8 +271,11 @@
         OnTypeSelected.InvokeAsync(typeId);
     }
 
+    private int _activeTab;
+
     private void OnTabChanged(int index)
     {
+        _activeTab = index;
         _selectedVesselId = null;
         _selectedSupplierId = null;
     }
