@@ -40,7 +40,7 @@
 
 <MudText Typo="Typo.h5" Class="mb-3">Purchases</MudText>
 
-<div class="d-flex flex-wrap gap-3 align-center mb-3">
+<div class="ship-filter d-flex flex-wrap gap-3 align-center mb-3">
     <MudDatePicker @bind-Date="_from" @bind-Date:after="LoadListAsync" Label="From" DateFormat="dd.MM.yyyy"
                    Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:180px" />
     <MudDatePicker @bind-Date="_to" @bind-Date:after="LoadListAsync" Label="To" DateFormat="dd.MM.yyyy"

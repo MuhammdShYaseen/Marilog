@@ -63,7 +63,15 @@
     user-select: none;
     cursor: default;
 }
+.mud-picker-popover-paper {
+    max-width: none !important;
+}
 
+
+/* From / To on the list pages: each field keeps its own size instead of stretching across the row. */
+.ship-filter > .mud-picker-inline {
+    flex: 0 0 180px;
+}
 .ship-identity {
     display: flex;
     flex-direction: column;
