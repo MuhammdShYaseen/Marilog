@@ -43,6 +43,7 @@
 @* Desktop / tablet (>= 600px): the full grid. Hidden — not removed — on phones,
    so the column-resize JS still finds its container. *@
 <div class="d-none d-sm-block">
+    <div class="mb-3">
     <MudMenu Variant="Variant.Text"
              Color="Color.Primary"
              Size="Size.Small"
@@ -273,7 +274,7 @@
         </NoRecordsContent>
 
     </MudDataGrid>
-
+    </div>
 </div>
 
 @* Phone (< 600px): one card per document instead of the 13-column grid. *@
