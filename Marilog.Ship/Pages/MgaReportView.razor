@@ -87,6 +87,7 @@
                     <th>Document</th>
                     <th>Type</th>
                     <th>Supplier</th>
+                    <th>Details</th>
                     <th>Port</th>
                     <th>Paid with</th>
                     <th style="text-align:right">Amount</th>
@@ -105,6 +106,7 @@
                         <td>@e.DocNumber</td>
                         <td>@e.DocTypeName</td>
                         <td>@e.SupplierName</td>
+                        <td>@e.Description</td>
                         <td>@e.PortName</td>
                         <td>@MethodLabel(e.Method)</td>
                         <td style="text-align:right">@M(e.Amount) @e.CurrencyCode</td>
@@ -112,7 +114,7 @@
                     </tr>
                 }
                 <tr style="font-weight:600">
-                    <td colspan="7">Total</td>
+                    <td colspan="8">Total</td>
                     <td style="text-align:right">@M(Report.Expenses.Sum(x => x.BaseAmount))</td>
                 </tr>
             </tbody>
@@ -129,6 +131,7 @@
                             <td>@e.Date.ToString("dd.MM.yyyy")</td>
                             <td>@e.DocNumber</td>
                             <td>@e.SupplierName</td>
+                            <td>@e.Description</td>
                             <td>@MethodLabel(e.Method)</td>
                             <td style="text-align:right">@M(e.Amount) @e.CurrencyCode</td>
                             <td style="text-align:right">@M(e.BaseAmount) @Report.BaseCurrencyCode</td>

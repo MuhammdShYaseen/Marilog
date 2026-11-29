@@ -275,6 +275,7 @@ namespace Marilog.Ship.Services.GeneralAccount
                         p.PaidAmount,
                         p.PaymentMethod,
                         p.Discreption,
+                        p.Document.Reference,
                         p.Document.DocNumber,
                         DocTypeCode = p.Document.DocType.Code,
                         DocTypeName = p.Document.DocType.Name,
@@ -288,8 +289,8 @@ namespace Marilog.Ship.Services.GeneralAccount
 
             var expenseLines = payments
                 .Select(p => (p.DocTypeCode, Line: new MgaExpenseLine(p.PaymentDate, p.DocNumber, p.DocTypeName,
-                    p.Supplier, p.Port, p.PaymentMethod, p.Discreption, RateOf(p.CurrencyId).Code,
-                    p.PaidAmount, ToBase(p.PaidAmount, p.CurrencyId))))
+                                 p.Supplier, p.Port, p.PaymentMethod, p.Reference ?? p.Discreption, RateOf(p.CurrencyId).Code,
+                                    p.PaidAmount, ToBase(p.PaidAmount, p.CurrencyId))))
                 .ToList();
             var expenses = expenseLines.Where(x => x.DocTypeCode != ShipCodes.CigarettesDocType).Select(x => x.Line).ToList();
             var cigarettePurchases = expenseLines.Where(x => x.DocTypeCode == ShipCodes.CigarettesDocType).Select(x => x.Line).ToList();

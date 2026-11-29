@@ -186,6 +186,7 @@ namespace Marilog.Ship.Services.GeneralAccount
         private static void ExpenseGrid(IContainer container, MgaReport r, IReadOnlyList<MgaExpenseLine> lines, bool totalRow)
         {
             var hasPort = lines.Any(x => !string.IsNullOrWhiteSpace(x.PortName));
+            var hasSupplier = lines.Any(x => !string.IsNullOrWhiteSpace(x.SupplierName));
             var foreign = lines.Any(x => x.CurrencyCode != r.BaseCurrencyCode);
 
             Grid(container, lines,
@@ -193,7 +194,8 @@ namespace Marilog.Ship.Services.GeneralAccount
                 new("Paid on", 2, x => x.Date.ToString("dd.MM.yyyy"), Total: "Total"),
                 new("Document", 2, x => x.DocNumber),
                 new("Type", 2, x => x.DocTypeName),
-                new("Supplier", 4, x => x.SupplierName ?? ""),
+                .. hasSupplier ? new Col<MgaExpenseLine>[] { new("Supplier", 3, x => x.SupplierName ?? "") } : [],
+                new("Details", 6, x => x.Description ?? ""),
                 .. hasPort ? new Col<MgaExpenseLine>[] { new("Port", 2, x => x.PortName ?? "") } : [],
                 new("Paid with", 2, x => MethodLabel(x.Method)),
                 .. foreign ? new Col<MgaExpenseLine>[] { new("Amount", 2, x => $"{M(x.Amount)} {x.CurrencyCode}", Right: true) } : [],
