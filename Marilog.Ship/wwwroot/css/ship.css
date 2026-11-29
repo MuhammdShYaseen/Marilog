@@ -1,0 +1,257 @@
+/* Marilog Ship shell: splash, title bar, window buttons, menu, resize edges. */
+
+/* ── Splash (until Blazor starts) ─────────────────────────────────── */
+.ship-splash {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: #092C4D;
+    color: #fff;
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.ship-splash-name {
+    font-size: 22px;
+    letter-spacing: .32em;
+    font-weight: 600;
+}
+
+.ship-splash-bar {
+    width: 160px;
+    height: 3px;
+    border-radius: 3px;
+    background: rgba(255,255,255,.15);
+    overflow: hidden;
+}
+
+    .ship-splash-bar::after {
+        content: "";
+        display: block;
+        width: 40%;
+        height: 100%;
+        background: #16B8B8;
+        animation: ship-splash 1.1s ease-in-out infinite;
+    }
+
+@keyframes ship-splash {
+    0% {
+        transform: translateX(-100%);
+    }
+
+    100% {
+        transform: translateX(260%);
+    }
+}
+
+/* ── App bar = title bar ─────────────────────────────────────────── */
+.ship-appbar .mud-toolbar {
+    padding-right: 0 !important;
+}
+
+.ship-drag {
+    flex: 1 1 auto;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    margin-left: 6px;
+    user-select: none;
+    cursor: default;
+}
+
+.ship-identity {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    min-width: 0;
+}
+
+.ship-identity-title {
+    font-size: 1.02rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ship-identity-sub {
+    font-size: .74rem;
+    opacity: .72;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ship-master {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    margin-right: 8px;
+    padding: 4px 12px 4px 10px;
+    border-radius: 18px;
+    background: rgba(255,255,255,.10);
+}
+
+/* ── Window buttons ──────────────────────────────────────────────── */
+.ship-caption {
+    display: flex;
+    align-self: stretch;
+    margin-left: 4px;
+}
+
+.ship-caption-btn {
+    width: 46px;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    transition: background-color .12s ease;
+}
+
+    .ship-caption-btn svg {
+        width: 10px;
+        height: 10px;
+    }
+
+    .ship-caption-btn:hover {
+        background: rgba(255,255,255,.12);
+    }
+
+    .ship-caption-btn:active {
+        background: rgba(255,255,255,.20);
+    }
+
+.ship-caption-close:hover {
+    background: #C42B1C;
+    color: #fff;
+}
+
+.ship-caption-close:active {
+    background: #A92A1E;
+    color: #fff;
+}
+
+/* ── Menu ────────────────────────────────────────────────────────── */
+.ship-drawer {
+    border-right: 1px solid var(--mud-palette-lines-default);
+}
+
+    .ship-drawer .mud-drawer-content {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .ship-drawer .mud-navmenu {
+        flex: 1 1 auto;
+        overflow-y: auto;
+    }
+
+.ship-nav-section {
+    padding: 14px 20px 4px;
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ship-drawer .mud-nav-link.active {
+    background: color-mix(in srgb, var(--mud-palette-primary) 12%, transparent);
+    border-right: 3px solid var(--mud-palette-primary);
+}
+
+.ship-drawer-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    font-size: .68rem;
+    letter-spacing: .24em;
+    color: var(--mud-palette-text-secondary);
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+/* ── Resize edges (frameless window); none when maximized ───────────── */
+.ship-edge {
+    position: fixed;
+    z-index: 5000;
+}
+
+    .ship-edge[data-edge="t"] {
+        top: 0;
+        left: 6px;
+        right: 6px;
+        height: 4px;
+        cursor: n-resize;
+    }
+
+    .ship-edge[data-edge="b"] {
+        bottom: 0;
+        left: 6px;
+        right: 6px;
+        height: 5px;
+        cursor: s-resize;
+    }
+
+    .ship-edge[data-edge="l"] {
+        left: 0;
+        top: 6px;
+        bottom: 6px;
+        width: 5px;
+        cursor: w-resize;
+    }
+
+    .ship-edge[data-edge="r"] {
+        right: 0;
+        top: 6px;
+        bottom: 6px;
+        width: 5px;
+        cursor: e-resize;
+    }
+
+    .ship-edge[data-edge="tl"] {
+        top: 0;
+        left: 0;
+        width: 8px;
+        height: 8px;
+        cursor: nw-resize;
+    }
+
+    .ship-edge[data-edge="tr"] {
+        top: 0;
+        right: 0;
+        width: 8px;
+        height: 8px;
+        cursor: ne-resize;
+    }
+
+    .ship-edge[data-edge="bl"] {
+        bottom: 0;
+        left: 0;
+        width: 8px;
+        height: 8px;
+        cursor: sw-resize;
+    }
+
+    .ship-edge[data-edge="br"] {
+        bottom: 0;
+        right: 0;
+        width: 8px;
+        height: 8px;
+        cursor: se-resize;
+    }
+
+.ship-maximized .ship-edge {
+    display: none;
+}

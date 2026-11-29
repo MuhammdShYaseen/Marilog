@@ -8,6 +8,7 @@
     <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
     <link href="_content/Marilog.Shared.UI/ui-framework.css" rel="stylesheet" />
     <link href="_content/Marilog.Shared.UI/app.css" rel="stylesheet" />
+    <link href="css/ship.css" rel="stylesheet" />
     <style>
         /* Shown by Blazor when an unhandled error stops the UI. */
         #blazor-error-ui {
@@ -36,7 +37,26 @@
     </style>
 </head>
 <body>
-    <div id="app">Loading...</div>
+    <div id="app">
+        <div class="ship-splash">
+            <svg viewBox="0 0 200 200" width="64" height="64" aria-hidden="true">
+                <path fill="#FFFFFF" d="M0 0 L100 70.77 L200 0 L200 200 L156.92 200 L156.92 81.25 L100 121.54 L43.08 81.25 L43.08 200 L0 200 Z" />
+                <path fill="#FFFFFF" d="M55.38 101.5 L95.38 129.81 L95.38 200 Z" />
+                <path fill="#16B8B8" d="M144.62 101.5 L104.62 129.81 L104.62 200 Z" />
+            </svg>
+            <div class="ship-splash-name">MARILOG SHIP</div>
+            <div class="ship-splash-bar"></div>
+        </div>
+    </div>
+
+    <div class="ship-edge" data-edge="t"></div>
+    <div class="ship-edge" data-edge="b"></div>
+    <div class="ship-edge" data-edge="l"></div>
+    <div class="ship-edge" data-edge="r"></div>
+    <div class="ship-edge" data-edge="tl"></div>
+    <div class="ship-edge" data-edge="tr"></div>
+    <div class="ship-edge" data-edge="bl"></div>
+    <div class="ship-edge" data-edge="br"></div>
 
     <div id="blazor-error-ui">
         An unhandled error has occurred.
@@ -61,6 +81,41 @@
                 }
                 return browserOpen.call(window, url, target, features);
             };
+        })();
+
+        // Frameless window (ShipWindow): the app bar moves the window, the edges resize it.
+        // The mouse-down starts Windows' own move / resize, so the page never sees the mouse-up
+        // and never gets a double-click: a second press within 400 ms counts as one.
+        (function () {
+            var call = function (method, arg) {
+                var args = arg === undefined ? ['Marilog.Ship', method] : ['Marilog.Ship', method, arg];
+                DotNet.invokeMethodAsync.apply(DotNet, args).catch(function (error) { console.error(error); });
+            };
+            var lastDown = 0;
+
+            document.addEventListener('mousedown', function (e) {
+                if (e.button !== 0) return;
+
+                var edge = e.target.closest && e.target.closest('.ship-edge');
+                if (edge) {
+                    e.preventDefault();
+                    call('BeginResize', edge.getAttribute('data-edge'));
+                    return;
+                }
+
+                var drag = e.target.closest && e.target.closest('.ship-drag');
+                if (!drag || e.target.closest('button, a, input, .mud-menu')) return;
+
+                e.preventDefault();
+                var now = Date.now();
+                if (now - lastDown < 400) {
+                    lastDown = 0;
+                    call('ToggleMaximizeFromPage');
+                } else {
+                    lastDown = now;
+                    call('BeginDrag');
+                }
+            });
         })();
     </script>
 </body>

@@ -1,0 +1,15 @@
+@* A group title in the menu; when the menu is folded to icons only, a thin line instead. *@
+
+@if (Open)
+{
+    <div class="ship-nav-section">@Title</div>
+}
+else
+{
+    <MudDivider Class="my-2 mx-3" />
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public bool Open { get; set; }
+}

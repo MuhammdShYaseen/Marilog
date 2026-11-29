@@ -1,0 +1,12 @@
+@* The Marilog "M" mark, drawn inline so it takes the text colour (white on the app bar,
+   navy or light in the drawer). The teal triangle keeps the brand colour. *@
+
+<svg viewBox="0 0 200 200" width="@Size" height="@Size" aria-hidden="true" style="flex-shrink:0">
+    <path fill="currentColor" d="M0 0 L100 70.77 L200 0 L200 200 L156.92 200 L156.92 81.25 L100 121.54 L43.08 81.25 L43.08 200 L0 200 Z" />
+    <path fill="currentColor" d="M55.38 101.5 L95.38 129.81 L95.38 200 Z" />
+    <path fill="#16B8B8" d="M144.62 101.5 L104.62 129.81 L104.62 200 Z" />
+</svg>
+
+@code {
+    [Parameter] public int Size { get; set; } = 28;
+}

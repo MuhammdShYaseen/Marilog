@@ -24,6 +24,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 UninstallDisplayIcon={app}\{#AppExe}
+SetupIconFile=..\Assets\marilog-ship.ico
 ; The data (C:\Users\Public\Documents\Marilog Ship) is never touched by setup or uninstall.
 
 [Tasks]

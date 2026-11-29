@@ -7,8 +7,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Marilog.Ship</RootNamespace>
+    <ApplicationIcon>Assets\marilog-ship.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <!-- The window icon (MainWindow.xaml) and the exe icon. -->
+  <ItemGroup>
+    <Resource Include="Assets\marilog-ship.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Marilog.Application\Marilog.Application.csproj" />
     <ProjectReference Include="..\Marilog.Shared.UI\Marilog.Shared.UI.csproj" />

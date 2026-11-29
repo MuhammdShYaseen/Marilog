@@ -1,6 +1,5 @@
 ﻿using Marilog.Contracts.Interfaces.Services.Infrastructure;
 using Marilog.Ship.Data;
-using System.IO;
 
 namespace Marilog.Ship.Services.Files
 {
