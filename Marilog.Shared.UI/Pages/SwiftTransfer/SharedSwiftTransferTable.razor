@@ -7,107 +7,131 @@
    Stateless list rendering. Data in via Items, every row action out via
    EventCallback. No service refs. Actions that the backend would reject are
    disabled up front with the reason shown.
+   Desktop / tablet (>= 600px): the table. Phone (< 600px): one compact card
+   per transfer. Both use the same row actions (Actions below).
    ──────────────────────────────────────────────────────────────────────── *@
-<MudTable Items="@Items" T="SwiftTransferResponse"
-          Hover="true" Dense="true" Elevation="0" Outlined="true"
-          Loading="@IsLoading" RowsPerPage="50"
-          RowStyleFunc="@RowStyleFunc" RowClassFunc="@RowClassFunc"
-          OnRowClick="@(e => OnRowSelected.InvokeAsync(e.Item))">
-    <HeaderContent>
-        <MudTh>Reference</MudTh>
-        <MudTh>
-            <MudTableSortLabel T="SwiftTransferResponse" SortBy="@(x => x.TransactionDate)"
-                               InitialDirection="SortDirection.Descending">Date</MudTableSortLabel>
-        </MudTh>
-        <MudTh>Currency</MudTh>
-        <MudTh Style="text-align:right">
-            <MudTableSortLabel T="SwiftTransferResponse" SortBy="@(x => x.Amount)">Amount</MudTableSortLabel>
-        </MudTh>
-        <MudTh Style="text-align:right">
-            <MudTableSortLabel T="SwiftTransferResponse" SortBy="@(x => x.UnallocatedAmount)">Unallocated</MudTableSortLabel>
-        </MudTh>
-        <MudTh>Sender</MudTh>
-        <MudTh>Receiver</MudTh>
-        <MudTh>Status</MudTh>
-        <MudTh></MudTh>
-    </HeaderContent>
+<div class="d-none d-sm-block">
+    <MudTable Items="@Items" T="SwiftTransferResponse"
+              Hover="true" Dense="true" Elevation="0" Outlined="true"
+              Loading="@IsLoading" RowsPerPage="50"
+              RowStyleFunc="@RowStyleFunc" RowClassFunc="@RowClassFunc"
+              OnRowClick="@(e => OnRowSelected.InvokeAsync(e.Item))">
+        <HeaderContent>
+            <MudTh>Reference</MudTh>
+            <MudTh>
+                <MudTableSortLabel T="SwiftTransferResponse" SortBy="@(x => x.TransactionDate)"
+                                   InitialDirection="SortDirection.Descending">Date</MudTableSortLabel>
+            </MudTh>
+            <MudTh>Currency</MudTh>
+            <MudTh Style="text-align:right">
+                <MudTableSortLabel T="SwiftTransferResponse" SortBy="@(x => x.Amount)">Amount</MudTableSortLabel>
+            </MudTh>
+            <MudTh Style="text-align:right">
+                <MudTableSortLabel T="SwiftTransferResponse" SortBy="@(x => x.UnallocatedAmount)">Unallocated</MudTableSortLabel>
+            </MudTh>
+            <MudTh>Sender</MudTh>
+            <MudTh>Receiver</MudTh>
+            <MudTh>Status</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
 
-    <RowTemplate>
-        @{
-            var status = SwiftTransferStatusDisplay.For(context);
-            var isCancelled = context.Status == SwiftTransferStatus.Cancelled;
-            var hasPayments = context.AllocatedAmount > 0;
-            var showUnallocated = context.Status == SwiftTransferStatus.Received;
-        }
-        <MudTd DataLabel="Reference">@context.SwiftReference<CommentBadge EntityType="EntityType.SwiftTransfer" EntityId="@context.Id" /></MudTd>
-        <MudTd DataLabel="Date">@context.TransactionDate.ToString("yyyy-MM-dd")</MudTd>
-        <MudTd DataLabel="Currency">@context.CurrencyCode</MudTd>
-        <MudTd DataLabel="Amount" Style="text-align:right">@context.Amount.ToString("N2")</MudTd>
-        <MudTd DataLabel="Unallocated" Style="text-align:right">
-            @(showUnallocated ? context.UnallocatedAmount.ToString("N2") : "—")
-        </MudTd>
-        <MudTd DataLabel="Sender">@(context.SenderCompanyName ?? "—")</MudTd>
-        <MudTd DataLabel="Receiver">@(context.ReceiverCompanyName ?? "—")</MudTd>
-        <MudTd DataLabel="Status">
-            <MudTooltip Text="@status.Tooltip">
+        <RowTemplate>
+            @{
+                var status = SwiftTransferStatusDisplay.For(context);
+                var showUnallocated = context.Status == SwiftTransferStatus.Received;
+            }
+            <MudTd DataLabel="Reference">@context.SwiftReference<CommentBadge EntityType="EntityType.SwiftTransfer" EntityId="@context.Id" /></MudTd>
+            <MudTd DataLabel="Date">@context.TransactionDate.ToString("yyyy-MM-dd")</MudTd>
+            <MudTd DataLabel="Currency">@context.CurrencyCode</MudTd>
+            <MudTd DataLabel="Amount" Style="text-align:right">@context.Amount.ToString("N2")</MudTd>
+            <MudTd DataLabel="Unallocated" Style="text-align:right">
+                @(showUnallocated ? context.UnallocatedAmount.ToString("N2") : "—")
+            </MudTd>
+            <MudTd DataLabel="Sender">@(context.SenderCompanyName ?? "—")</MudTd>
+            <MudTd DataLabel="Receiver">@(context.ReceiverCompanyName ?? "—")</MudTd>
+            <MudTd DataLabel="Status">
+                <MudTooltip Text="@status.Tooltip">
+                    <div class="d-flex align-center gap-1">
+                        <MudIcon Icon="@status.Icon" Color="@status.Color" Size="Size.Small" />
+                        <MudText Typo="Typo.body2">@status.Text</MudText>
+                    </div>
+                </MudTooltip>
+            </MudTd>
+            <MudTd Style="text-align:right; white-space:nowrap;">
+                @Actions(context)
+            </MudTd>
+        </RowTemplate>
+
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">No SWIFT transfers match these filters.</MudText>
+        </NoRecordsContent>
+        <LoadingContent>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Loading SWIFT transfers...</MudText>
+        </LoadingContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="@(new[] { 25, 50, 100 })" />
+        </PagerContent>
+    </MudTable>
+</div>
+
+@* ── Phone (< 600px): compact cards, newest first; tapping a card opens the details ── *@
+<div class="d-sm-none">
+    @if (IsLoading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+    }
+
+    @if (Items.Count == 0)
+    {
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">No SWIFT transfers match these filters.</MudText>
+    }
+    else
+    {
+        @foreach (var item in MobileItems)
+        {
+            var status = SwiftTransferStatusDisplay.For(item);
+
+            <div class="@CardClass(item)" @onclick="() => OnRowSelected.InvokeAsync(item)">
                 <div class="d-flex align-center gap-1">
+                    <span class="wa-swift-card-ref">@item.SwiftReference</span>
+                    <CommentBadge EntityType="EntityType.SwiftTransfer" EntityId="@item.Id" />
+                    <MudSpacer />
                     <MudIcon Icon="@status.Icon" Color="@status.Color" Size="Size.Small" />
-                    <MudText Typo="Typo.body2">@status.Text</MudText>
+                    <MudText Typo="Typo.body2" Color="@status.Color">@status.Text</MudText>
                 </div>
-            </MudTooltip>
-        </MudTd>
-        <MudTd Style="text-align:right; white-space:nowrap;">
-            @* stopPropagation: row actions must not also open the detail drawer *@
-            <div class="d-inline-flex align-center" @onclick:stopPropagation="true">
-                @if (context.Status == SwiftTransferStatus.Pending)
-                {
-                    <MudTooltip Text="Confirm bank receipt">
-                        <MudIconButton Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Color="Color.Success"
-                                       OnClick="@(() => OnMarkReceivedClicked.InvokeAsync(context))" />
-                    </MudTooltip>
-                }
 
-                <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true"
-                         AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
-                    <MudMenuItem Icon="@Icons.Material.Filled.Edit" Disabled="@isCancelled"
-                                 OnClick="@(() => OnEditClicked.InvokeAsync(context))">
-                        @(isCancelled ? "Edit (cancelled)" : "Edit")
-                    </MudMenuItem>
+                <div class="wa-swift-card-muted">
+                    @(item.SenderCompanyName ?? "—") → @(item.ReceiverCompanyName ?? "—")
+                </div>
 
-                    <MudMenuItem Icon="@Icons.Material.Filled.Receipt"
-                                 OnClick="@(() => OnManageAttachedFilesClicked.InvokeAsync((context.Id, EntityType.SwiftTransfer)))">
-                        Attached files
-                    </MudMenuItem>
-
-                    <MudDivider />
-
-                    @if (!isCancelled)
-                    {
-                        <MudMenuItem Icon="@Icons.Material.Filled.Block" Disabled="@hasPayments"
-                                     OnClick="@(() => OnCancelClicked.InvokeAsync(context))">
-                            @(hasPayments ? "Cancel transfer (remove payments first)" : "Cancel transfer")
-                        </MudMenuItem>
-                    }
-
-                    <MudMenuItem Icon="@Icons.Material.Filled.Delete" IconColor="Color.Error" Disabled="@hasPayments"
-                                 OnClick="@(() => OnDeleteClicked.InvokeAsync(context))">
-                        @(hasPayments ? "Delete (remove payments first)" : "Delete")
-                    </MudMenuItem>
-                </MudMenu>
+                <div class="d-flex align-end mt-1">
+                    <div>
+                        <div class="wa-swift-card-muted">@item.TransactionDate.ToString("yyyy-MM-dd")</div>
+                        <div class="wa-swift-card-amount">@item.Amount.ToString("N2") @item.CurrencyCode</div>
+                        @if (item.Status == SwiftTransferStatus.Received && item.UnallocatedAmount > 0)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Warning">
+                                Unallocated @item.UnallocatedAmount.ToString("N2")
+                            </MudText>
+                        }
+                    </div>
+                    <MudSpacer />
+                    @Actions(item)
+                </div>
             </div>
-        </MudTd>
-    </RowTemplate>
+        }
 
-    <NoRecordsContent>
-        <MudText Typo="Typo.body2" Color="Color.Secondary">No SWIFT transfers match these filters.</MudText>
-    </NoRecordsContent>
-    <LoadingContent>
-        <MudText Typo="Typo.body2" Color="Color.Secondary">Loading SWIFT transfers...</MudText>
-    </LoadingContent>
-    <PagerContent>
-        <MudTablePager PageSizeOptions="@(new[] { 25, 50, 100 })" />
-    </PagerContent>
-</MudTable>
+        @if (Items.Count > _mobileCount)
+        {
+            <div class="d-flex justify-center">
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                           OnClick="@(() => _mobileCount += MobilePageSize)">
+                    Show more (@(Items.Count - _mobileCount) left)
+                </MudButton>
+            </div>
+        }
+    }
+</div>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<SwiftTransferResponse> Items { get; set; } = null!;
@@ -121,9 +145,103 @@
     [Parameter] public EventCallback<SwiftTransferResponse> OnCancelClicked { get; set; }
     [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
 
+    // Phone list: newest first (same as the table's initial sort), 50 at a time.
+    private const int MobilePageSize = 50;
+    private int _mobileCount = MobilePageSize;
+
+    private IEnumerable<SwiftTransferResponse> MobileItems =>
+        Items.OrderByDescending(x => x.TransactionDate).Take(_mobileCount);
+
     static string RowStyleFunc(SwiftTransferResponse item, int index) =>
         item.Status == SwiftTransferStatus.Cancelled ? "opacity: 0.55;" : string.Empty;
 
     string RowClassFunc(SwiftTransferResponse item, int index) =>
         SelectedItem is not null && item.Id == SelectedItem.Id ? "mud-theme-primary-hover selected-row" : string.Empty;
+
+    string CardClass(SwiftTransferResponse item) =>
+        "wa-swift-card"
+        + (item.Status == SwiftTransferStatus.Cancelled ? " wa-swift-card-cancelled" : "")
+        + (SelectedItem is not null && item.Id == SelectedItem.Id ? " wa-swift-card-selected" : "");
+
+    // Row actions — shared by the table row and the phone card.
+    // stopPropagation: the actions must not also open the detail drawer.
+    RenderFragment Actions(SwiftTransferResponse item) =>
+        @<div class="d-inline-flex align-center" @onclick:stopPropagation="true">
+            @if (item.Status == SwiftTransferStatus.Pending)
+            {
+                <MudTooltip Text="Confirm bank receipt">
+                    <MudIconButton Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Color="Color.Success"
+                                   OnClick="@(() => OnMarkReceivedClicked.InvokeAsync(item))" />
+                </MudTooltip>
+            }
+
+            <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true"
+                     AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                <MudMenuItem Icon="@Icons.Material.Filled.Edit" Disabled="@IsCancelled(item)"
+                             OnClick="@(() => OnEditClicked.InvokeAsync(item))">
+                    @(IsCancelled(item) ? "Edit (cancelled)" : "Edit")
+                </MudMenuItem>
+
+                <MudMenuItem Icon="@Icons.Material.Filled.Receipt"
+                             OnClick="@(() => OnManageAttachedFilesClicked.InvokeAsync((item.Id, EntityType.SwiftTransfer)))">
+                    Attached files
+                </MudMenuItem>
+
+                <MudDivider />
+
+                @if (!IsCancelled(item))
+                {
+                    <MudMenuItem Icon="@Icons.Material.Filled.Block" Disabled="@HasPayments(item)"
+                                 OnClick="@(() => OnCancelClicked.InvokeAsync(item))">
+                        @(HasPayments(item) ? "Cancel transfer (remove payments first)" : "Cancel transfer")
+                    </MudMenuItem>
+                }
+
+                <MudMenuItem Icon="@Icons.Material.Filled.Delete" IconColor="Color.Error" Disabled="@HasPayments(item)"
+                             OnClick="@(() => OnDeleteClicked.InvokeAsync(item))">
+                    @(HasPayments(item) ? "Delete (remove payments first)" : "Delete")
+                </MudMenuItem>
+            </MudMenu>
+        </div>;
+
+    static bool IsCancelled(SwiftTransferResponse item) => item.Status == SwiftTransferStatus.Cancelled;
+    static bool HasPayments(SwiftTransferResponse item) => item.AllocatedAmount > 0;
 }
+
+<style>
+    /* ── Phone cards (the d-sm-none block) ── */
+    .wa-swift-card {
+        padding: 8px 4px 4px 12px;
+        margin-bottom: 8px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: var(--mud-default-borderradius);
+        background-color: var(--mud-palette-surface);
+        cursor: pointer;
+    }
+
+    .wa-swift-card-selected {
+        border-color: var(--mud-palette-primary);
+    }
+
+    .wa-swift-card-cancelled {
+        opacity: 0.55;
+    }
+
+    .wa-swift-card-ref {
+        font-weight: 600;
+        color: var(--mud-palette-primary);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .wa-swift-card-amount {
+        font-weight: 600;
+    }
+
+    .wa-swift-card-muted {
+        font-size: 0.75rem;
+        color: var(--mud-palette-text-secondary);
+    }
+</style>
