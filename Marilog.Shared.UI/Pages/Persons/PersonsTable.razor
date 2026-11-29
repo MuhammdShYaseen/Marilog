@@ -2,7 +2,8 @@
 @using Marilog.Kernel.Enums
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.Persons
-
+@* Desktop / tablet (>= 600px): the grid with the expandable details. *@
+<div class="d-none d-sm-block">
 <MudDataGrid T="PersonResponse"
              Items="Items"
              Dense="true"
@@ -125,7 +126,73 @@
     </NoRecordsContent>
 
 </MudDataGrid>
+</div>
 
+@* Phone (< 600px): one card per person; tapping it opens the person's own page.
+   The rating shows as a dot here — it is changed on the person's page. *@
+<div class="d-sm-none">
+    @if (!Items.Any())
+    {
+        <div class="az-muted pa-4">No persons found.</div>
+    }
+    else
+    {
+        @foreach (var person in Items)
+        {
+            <div class="az-person-card">
+                <a class="az-person-card-main" href="@($"/persons/{person.Id}")">
+                    <div class="d-flex align-center gap-2">
+                        <MudIcon Icon="@Icons.Material.Filled.Circle"
+                                 Color="@RatingColor(person.SuitabilityRating)"
+                                 Style="font-size:12px" />
+                        <span class="az-person-card-name">@person.FullName</span>
+                        <CommentBadge EntityType="EntityType.Person" EntityId="@person.Id" />
+                        <MudSpacer />
+                        <span class="az-status az-small">
+                            <MudIcon Icon="@Icons.Material.Filled.Circle"
+                                     Color="@(person.IsActive ? Color.Success : Color.Default)"
+                                     Style="font-size:10px" />
+                            @(person.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </div>
+
+                    <div class="az-muted az-small">
+                        Passport @(person.PassportNo ?? "—") · Seaman book @(person.SeamanBookNo ?? "—")
+                    </div>
+
+                    @if (person.PassportExpiry is { } expiry)
+                    {
+                        var daysLeft = expiry.DayNumber - Today.DayNumber;
+
+                        <div class="az-status az-small">
+                            <MudIcon Icon="@Icons.Material.Filled.Circle"
+                                     Color="@PassportColor(daysLeft)"
+                                     Style="font-size:10px" />
+                            Passport expiry @expiry.ToString("yyyy-MM-dd")
+                            <span class="az-muted">(@daysLeft days)</span>
+                        </div>
+                    }
+                </a>
+
+                <div class="az-person-card-actions">
+                    <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" title="Files"
+                                   OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((person.Id, EntityType.Person))" />
+                    <MudIconButton Icon="@Icons.Material.Outlined.Comment" Size="Size.Small" title="Comments"
+                                   OnClick="() => OnCommentsClicked.InvokeAsync((person.Id, EntityType.Person))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
+                                   OnClick="() => OnEditClicked.InvokeAsync(person)" />
+                    <MudIconButton Icon="@(person.IsActive ? Icons.Material.Filled.ToggleOff : Icons.Material.Filled.ToggleOn)"
+                                   Size="Size.Small"
+                                   Color="@(person.IsActive ? Color.Warning : Color.Success)"
+                                   title="@(person.IsActive ? "Deactivate" : "Activate")"
+                                   OnClick="() => ToggleActive(person)" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Delete"
+                                   OnClick="() => OnDeleteClicked.InvokeAsync(person)" />
+                </div>
+            </div>
+        }
+    }
+</div>
 @code {
     [Parameter] public IEnumerable<PersonResponse> Items { get; set; } = [];
 

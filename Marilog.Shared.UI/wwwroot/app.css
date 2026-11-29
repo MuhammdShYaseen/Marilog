@@ -44,4 +44,20 @@
     .mud-dialog .mud-dialog-content {
         padding: 8px 12px;
     }
+
+    /* SWIFT filters: one full-width control per line (their desktop widths are inline styles). */
+    .wa-swift-filters > * {
+        flex: 1 1 100%;
+    }
+
+    .wa-swift-filters [style*="width"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+    }
+
+    /* SWIFT per-currency totals: tighter spacing so two or three fit per line. */
+    .wa-swift-summary .gap-8 {
+        gap: 8px 20px !important;
+    }
 }

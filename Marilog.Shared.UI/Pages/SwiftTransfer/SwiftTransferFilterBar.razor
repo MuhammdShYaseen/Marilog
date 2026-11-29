@@ -9,7 +9,14 @@
    emits a fresh SwiftTransferFilterOptions on every change. The host decides
    what to do with it (reload via the report endpoint).
    ──────────────────────────────────────────────────────────────────────── *@
-<div class="d-flex flex-wrap align-center gap-2 mb-3">
+@* Phone: the filters fold behind one button so the list starts near the top of the screen. *@
+<MudButton Class="d-sm-none mb-2" Variant="Variant.Text" Size="Size.Small" Color="Color.Primary"
+           StartIcon="@Icons.Material.Filled.FilterList"
+           OnClick="@(() => _showFilters = !_showFilters)">
+    @(_showFilters ? "Hide filters" : HasActiveFilters ? "Filters (active)" : "Filters")
+</MudButton>
+
+<div class="@FiltersClass">
     <MudTextField T="string" Value="@_reference" ValueChanged="@OnReferenceChanged"
                   DebounceInterval="400" Clearable="true"
                   Placeholder="Search SWIFT or payment reference"
@@ -69,7 +76,12 @@
     [Parameter, EditorRequired] public EventCallback<SwiftTransferFilterOptions> OnFilterChanged { get; set; }
 
     enum StatusFilter { AllExceptCancelled, Pending, Received, Cancelled }
+    
+    // Desktop: always shown. Phone: hidden until the Filters button opens them.
+    bool _showFilters;
 
+    string FiltersClass =>
+        "wa-swift-filters flex-wrap align-center gap-2 mb-3 " + (_showFilters ? "d-flex" : "d-none d-sm-flex");
     string? _reference;
     StatusFilter _status;
     int? _senderCompanyId;

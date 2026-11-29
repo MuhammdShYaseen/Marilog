@@ -88,4 +88,51 @@
         width: 1%;
         white-space: nowrap;
     }
+
+        /* ── Phone cards (PersonsTable, the d-sm-none block) ── */
+    .az-persons .az-person-card {
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: var(--mud-default-borderradius);
+        background-color: var(--mud-palette-surface);
+        margin-bottom: 8px;
+    }
+
+    .az-persons .az-person-card-main {
+        display: block;
+        padding: 10px 12px 4px 12px;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .az-persons .az-person-card-name {
+        font-weight: 600;
+        color: var(--mud-palette-primary);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .az-persons .az-person-card-actions {
+        display: flex;
+        justify-content: flex-end;
+        padding: 0 4px 4px 4px;
+    }
+
+    @@media (max-width: 599.98px) {
+
+        /* Buttons wrap instead of running off the screen (list page and the person's page). */
+        .az-persons .az-commandbar {
+            flex-wrap: wrap;
+        }
+
+        /* The search box gets its own full-width line. */
+        .az-persons .az-commandbar .mud-input-control {
+            flex: 1 1 100%;
+        }
+
+        .az-persons .az-commandbar .mud-input {
+            max-width: none !important;
+        }
+    }
 </style>
