@@ -109,19 +109,19 @@
             <MudTh Class="text-right">Outstanding</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd Class="az-muted">@context.DocDue?.ToString("dd MMM yyyy")</MudTd>
-            <MudTd>
+            <MudTd DataLabel="Due date" Class="az-muted">@context.DocDue?.ToString("dd MMM yyyy")</MudTd>
+            <MudTd DataLabel="When">
                 @if (DocumentStatusDisplay.Due(context) is { } due)
                 {
                     <MudText Typo="Typo.body2" Color="@due.Color" Style="font-weight:600">@due.Text</MudText>
                 }
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="Doc No.">
                 <MudLink OnClick="() => OnDocumentClick.InvokeAsync(context.Id)" Class="az-link font-weight-medium">
                     @context.DocNumber
                 </MudLink>
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="Direction">
                 @if (IsIncoming(context))
                 {
                     <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Success"
@@ -134,9 +134,9 @@
                 }
             </MudTd>
             @* the other side: who we pay (expense) or who pays us (revenue) *@
-            <MudTd>@(IsIncoming(context) ? context.BuyerName : context.SupplierName)</MudTd>
-            <MudTd>@(context.VesselName ?? "—")</MudTd>
-            <MudTd Class="text-right">
+            <MudTd DataLabel="Party">@(IsIncoming(context) ? context.BuyerName : context.SupplierName)</MudTd>
+            <MudTd DataLabel="Vessel">@(context.VesselName ?? "—")</MudTd>
+            <MudTd DataLabel="Outstanding" Class="text-right">
                 <span class="az-num az-out-due">@Outstanding(context).ToString("N2")</span>
                 <span class="az-currency">@context.CurrencyCode</span>
             </MudTd>
@@ -301,28 +301,28 @@
                     }
                     else if (context.Document is not null)
                     {
-                        <MudTd>
+                        <MudTd DataLabel="Doc No.">
                             <MudLink OnClick="() => OnDocumentClick.InvokeAsync(context.Document.Id)"
                                      Class="az-link font-weight-medium">
                                 @context.Document.DocNumber
                             </MudLink>
                         </MudTd>
 
-                        <MudTd>
+                        <MudTd DataLabel="Supplier">
                             <MudText Typo="Typo.body2">@context.Document.SupplierName</MudText>
                         </MudTd>
 
-                        <MudTd>
+                        <MudTd DataLabel="Vessel">
                             <MudText Typo="Typo.body2">@context.Document.VesselName</MudText>
                         </MudTd>
 
-                        <MudTd Class="az-muted">
+                        <MudTd DataLabel="Date" Class="az-muted">
                             @context.Document.DocDate.ToString("dd MMM yyyy")
                         </MudTd>
 
                         @* ── Amount: net agreed price, with the original + adjustment
                                spelled out underneath whenever a settlement occurred ── *@
-                        <MudTd Class="text-right">
+                        <MudTd DataLabel="Amount" Class="text-right">
                             <div class="az-amount">
                                 <div>
                                     <span class="az-num">@context.Document.NetAmount.ToString("N2")</span>
@@ -341,7 +341,7 @@
                         </MudTd>
 
                         @* ── Outstanding: what is still unpaid against the net ── *@
-                        <MudTd Class="text-right">
+                        <MudTd DataLabel="Outstanding" Class="text-right">
                             @if (Outstanding(context.Document) > 0)
                             {
                                 <span class="az-num az-out-due">@Outstanding(context.Document).ToString("N2")</span>
@@ -354,14 +354,14 @@
                         </MudTd>
 
                         var payStatus = DocumentStatusDisplay.Payment(context.Document);
-                        <MudTd>
+                        <MudTd DataLabel="Status">
                             <MudChip T="string" Icon="@payStatus.Icon" Color="@payStatus.Color"
                                      Size="Size.Small" Variant="Variant.Filled">
                                 @payStatus.Text
                             </MudChip>
                         </MudTd>
 
-                        <MudTd>
+                        <MudTd DataLabel="Due">
                             @if (DocumentStatusDisplay.Due(context.Document) is { } due)
                             {
                                 <MudTooltip Text="@context.Document.DocDue?.ToString("dd MMM yyyy")">
@@ -403,29 +403,55 @@
         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@Vessels?.Count</MudChip>
     </div>
 
+    <div class="d-none d-sm-block">
     <MudTable Items="Vessels" Dense="true" Hover="true" Striped="false"
-              Bordered="false" Elevation="0" Class="az-table">
-        <HeaderContent>
-            <MudTh>Name</MudTh>
-            <MudTh>IMO</MudTh>
-            <MudTh>Flag</MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd>
-                <MudLink OnClick="() => OnVesselClick.InvokeAsync(context.Id)" Class="az-link">
-                    @context.Name
-                </MudLink>
-            </MudTd>
-            <MudTd>@context.IMONumber</MudTd>
-            <MudTd>@context.FlagCountryName</MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
+                  Bordered="false" Elevation="0" Class="az-table">
+            <HeaderContent>
+                <MudTh>Name</MudTh>
+                <MudTh>IMO</MudTh>
+                <MudTh>Flag</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Name">
+                    <MudLink OnClick="() => OnVesselClick.InvokeAsync(context.Id)" Class="az-link">
+                        @context.Name
+                    </MudLink>
+                </MudTd>
+                <MudTd DataLabel="IMO">@context.IMONumber</MudTd>
+                <MudTd DataLabel="Flag">@context.FlagCountryName</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <div class="az-empty">
+                    <MudIcon Icon="@Icons.Material.Outlined.DirectionsBoat" Size="Size.Large" Color="Color.Secondary" />
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">No vessels found.</MudText>
+                </div>
+            </NoRecordsContent>
+        </MudTable>
+    </div>
+
+    @* Phone: one short line per vessel. *@
+    <div class="d-sm-none">
+        @if (Vessels is null || Vessels.Count == 0)
+        {
             <div class="az-empty">
-                <MudIcon Icon="@Icons.Material.Outlined.DirectionsBoat" Size="Size.Large" Color="Color.Secondary" />
                 <MudText Typo="Typo.body2" Color="Color.Secondary">No vessels found.</MudText>
             </div>
-        </NoRecordsContent>
-    </MudTable>
+        }
+        else
+        {
+            @foreach (var vessel in Vessels)
+            {
+                <div class="az-mrow" @onclick="() => OnVesselClick.InvokeAsync(vessel.Id)">
+                    <div class="d-flex align-center gap-2">
+                        <span class="az-link font-weight-medium">@vessel.Name</span>
+                        <MudSpacer />
+                        <span class="az-mrow-sub">@vessel.FlagCountryName</span>
+                    </div>
+                    <div class="az-mrow-sub">IMO @vessel.IMONumber</div>
+                </div>
+            }
+        }
+    </div>
 </div>
 
 @* ── Active Voyages ────────────────────────────────────────── *@
@@ -438,40 +464,76 @@
         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@Data?.ActiveVoyages.Count</MudChip>
     </div>
 
+    <div class="d-none d-sm-block">
     <MudTable Items="Data?.ActiveVoyages" Dense="true" Hover="true" Striped="false"
-              Bordered="false" Elevation="0" Class="az-table">
-        <HeaderContent>
-            <MudTh>Voyage No.</MudTh>
-            <MudTh>Vessel</MudTh>
-            <MudTh>Voyage Start</MudTh>
-            <MudTh>Voyage End</MudTh>
-            <MudTh Class="text-right">Cargo (MT)</MudTh>
-            <MudTh>Status</MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd>
-                <MudLink OnClick="() => OnVesselClick.InvokeAsync(context.VesselId)" Class="az-link">
-                    @context.VoyageNumber
-                </MudLink>
-            </MudTd>
-            <MudTd>@context.VesselName</MudTd>
-            <MudTd Class="az-muted">@context.StartDate?.ToString("dd MMM yyyy")</MudTd>
-            <MudTd Class="az-muted">@context.EndDate?.ToString("dd MMM yyyy")</MudTd>
-            <MudTd Class="text-right az-num">@context.CargoQuantityMT?.ToString("N2")</MudTd>
-            <MudTd>
-                <MudChip T="string" Color="Color.Success" Size="Size.Small"
-                         Variant="Variant.Outlined" Class="az-status">
-                    @context.Status
-                </MudChip>
-            </MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
+                  Bordered="false" Elevation="0" Class="az-table">
+            <HeaderContent>
+                <MudTh>Voyage No.</MudTh>
+                <MudTh>Vessel</MudTh>
+                <MudTh>Voyage Start</MudTh>
+                <MudTh>Voyage End</MudTh>
+                <MudTh Class="text-right">Cargo (MT)</MudTh>
+                <MudTh>Status</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Voyage No.">
+                    <MudLink OnClick="() => OnVesselClick.InvokeAsync(context.VesselId)" Class="az-link">
+                        @context.VoyageNumber
+                    </MudLink>
+                </MudTd>
+                <MudTd DataLabel="Vessel">@context.VesselName</MudTd>
+                <MudTd DataLabel="Voyage Start" Class="az-muted">@context.StartDate?.ToString("dd MMM yyyy")</MudTd>
+                <MudTd DataLabel="Voyage End" Class="az-muted">@context.EndDate?.ToString("dd MMM yyyy")</MudTd>
+                <MudTd DataLabel="Cargo (MT)" Class="text-right az-num">@context.CargoQuantityMT?.ToString("N2")</MudTd>
+                <MudTd DataLabel="Status">
+                    <MudChip T="string" Color="Color.Success" Size="Size.Small"
+                             Variant="Variant.Outlined" Class="az-status">
+                        @context.Status
+                    </MudChip>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <div class="az-empty">
+                    <MudIcon Icon="@Icons.Material.Outlined.Map" Size="Size.Large" Color="Color.Secondary" />
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">No active voyages.</MudText>
+                </div>
+            </NoRecordsContent>
+        </MudTable>
+    </div>
+
+    @* Phone: voyage, vessel and dates in two lines. *@
+    <div class="d-sm-none">
+        @if (Data?.ActiveVoyages is not { Count: > 0 } activeVoyages)
+        {
             <div class="az-empty">
-                <MudIcon Icon="@Icons.Material.Outlined.Map" Size="Size.Large" Color="Color.Secondary" />
                 <MudText Typo="Typo.body2" Color="Color.Secondary">No active voyages.</MudText>
             </div>
-        </NoRecordsContent>
-    </MudTable>
+        }
+        else
+        {
+            @foreach (var voyage in activeVoyages)
+            {
+                <div class="az-mrow" @onclick="() => OnVesselClick.InvokeAsync(voyage.VesselId)">
+                    <div class="d-flex align-center gap-2">
+                        <span class="az-link font-weight-medium">@voyage.VoyageNumber</span>
+                        <span>@voyage.VesselName</span>
+                        <MudSpacer />
+                        <MudChip T="string" Color="Color.Success" Size="Size.Small"
+                                 Variant="Variant.Outlined" Class="az-status ma-0">
+                            @voyage.Status
+                        </MudChip>
+                    </div>
+                    <div class="az-mrow-sub">
+                        @(voyage.StartDate?.ToString("dd MMM yyyy") ?? "…") → @(voyage.EndDate?.ToString("dd MMM yyyy") ?? "…")
+                        @if (voyage.CargoQuantityMT is { } cargo)
+                        {
+                            <span> · @cargo.ToString("N2") MT</span>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
 </div>
 
 @* ── Upcoming Arrivals ─────────────────────────────────────── *@
@@ -484,31 +546,58 @@
         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@Data?.UpcomingArrivals.Count</MudChip>
     </div>
 
+    <div class="d-none d-sm-block">
     <MudTable Items="Data?.UpcomingArrivals" Dense="true" Hover="true" Striped="false"
-              Bordered="false" Elevation="0" Class="az-table">
-        <HeaderContent>
-            <MudTh>Voyage No.</MudTh>
-            <MudTh>Vessel</MudTh>
-            <MudTh>Arrival Port</MudTh>
-            <MudTh>ETA</MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd>
-                <MudLink OnClick="() => OnVoyageClick.InvokeAsync(context.VoyageId)" Class="az-link">
-                    @context.VoyageNumber
-                </MudLink>
-            </MudTd>
-            <MudTd>@context.VesselName</MudTd>
-            <MudTd>@context.ArrivalPortName</MudTd>
-            <MudTd Class="az-muted">@context.ArrivalDate?.ToString("dd MMM yyyy HH:mm")</MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
+                  Bordered="false" Elevation="0" Class="az-table">
+            <HeaderContent>
+                <MudTh>Voyage No.</MudTh>
+                <MudTh>Vessel</MudTh>
+                <MudTh>Arrival Port</MudTh>
+                <MudTh>ETA</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Voyage No.">
+                    <MudLink OnClick="() => OnVoyageClick.InvokeAsync(context.VoyageId)" Class="az-link">
+                        @context.VoyageNumber
+                    </MudLink>
+                </MudTd>
+                <MudTd DataLabel="Vessel">@context.VesselName</MudTd>
+                <MudTd DataLabel="Arrival Port">@context.ArrivalPortName</MudTd>
+                <MudTd DataLabel="ETA" Class="az-muted">@context.ArrivalDate?.ToString("dd MMM yyyy HH:mm")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <div class="az-empty">
+                    <MudIcon Icon="@Icons.Material.Outlined.Anchor" Size="Size.Large" Color="Color.Secondary" />
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">No upcoming arrivals.</MudText>
+                </div>
+            </NoRecordsContent>
+        </MudTable>
+    </div>
+
+    @* Phone: voyage, vessel, port and ETA in two lines. *@
+    <div class="d-sm-none">
+        @if (Data?.UpcomingArrivals is not { Count: > 0 } arrivals)
+        {
             <div class="az-empty">
-                <MudIcon Icon="@Icons.Material.Outlined.Anchor" Size="Size.Large" Color="Color.Secondary" />
                 <MudText Typo="Typo.body2" Color="Color.Secondary">No upcoming arrivals.</MudText>
             </div>
-        </NoRecordsContent>
-    </MudTable>
+        }
+        else
+        {
+            @foreach (var arrival in arrivals)
+            {
+                <div class="az-mrow" @onclick="() => OnVoyageClick.InvokeAsync(arrival.VoyageId)">
+                    <div class="d-flex align-center gap-2">
+                        <span class="az-link font-weight-medium">@arrival.VoyageNumber</span>
+                        <span>@arrival.VesselName</span>
+                    </div>
+                    <div class="az-mrow-sub">
+                        @arrival.ArrivalPortName · ETA @(arrival.ArrivalDate?.ToString("dd MMM yyyy HH:mm") ?? "—")
+                    </div>
+                </div>
+            }
+        }
+    </div>
 </div>
 
 @* ── Crew Contracts ────────────────────────────────────────── *@
@@ -535,10 +624,10 @@
                     <MudTh>Sign On</MudTh>
                 </HeaderContent>
                 <RowTemplate>
-                    <MudTd Class="font-weight-medium">@context.PersonFullName</MudTd>
-                    <MudTd>@context.RankName</MudTd>
-                    <MudTd>@context.VesselName</MudTd>
-                    <MudTd Class="az-muted">@context.SignOnDate.ToString("dd MMM yyyy")</MudTd>
+                    <MudTd DataLabel="Name" Class="font-weight-medium">@context.PersonFullName</MudTd>
+                    <MudTd DataLabel="Rank">@context.RankName</MudTd>
+                    <MudTd DataLabel="Vessel">@context.VesselName</MudTd>
+                    <MudTd DataLabel="Sign On" Class="az-muted">@context.SignOnDate.ToString("dd MMM yyyy")</MudTd>
                 </RowTemplate>
                 <NoRecordsContent>
                     <div class="az-empty">
@@ -570,10 +659,10 @@
                     <MudTh>Sign On</MudTh>
                 </HeaderContent>
                 <RowTemplate>
-                    <MudTd Class="font-weight-medium">@context.PersonFullName</MudTd>
-                    <MudTd>@context.RankName</MudTd>
-                    <MudTd>@context.VesselName</MudTd>
-                    <MudTd Class="az-muted">@context.SignOnDate.ToString("dd MMM yyyy")</MudTd>
+                    <MudTd DataLabel="Name" Class="font-weight-medium">@context.PersonFullName</MudTd>
+                    <MudTd DataLabel="Rank">@context.RankName</MudTd>
+                    <MudTd DataLabel="Vessel">@context.VesselName</MudTd>
+                    <MudTd DataLabel="Sign On" Class="az-muted">@context.SignOnDate.ToString("dd MMM yyyy")</MudTd>
                 </RowTemplate>
                 <NoRecordsContent>
                     <div class="az-empty">
@@ -1087,5 +1176,49 @@
 
     .text-right {
         text-align: right;
+    }
+
+    /* ── Phone lists (the d-sm-none blocks: vessels, voyages, arrivals) ── */
+    .az-mrow {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--mud-palette-table-lines);
+        cursor: pointer;
+    }
+
+        .az-mrow:last-child {
+            border-bottom: none;
+        }
+
+    .az-mrow-sub {
+        font-size: .75rem;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    @@media (max-width: 599.98px) {
+
+        /* KPI tiles: two per row, smaller numbers, no icon. */
+        .az-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .az-kpi {
+            padding: 10px 10px 10px 14px;
+        }
+
+        .az-kpi-value {
+            font-size: 1.25rem;
+            overflow-wrap: anywhere;
+        }
+
+        .az-kpi-icon {
+            display: none !important;
+        }
+
+        /* Card headers: chips and switches wrap under the title. */
+        .az-card-header {
+            flex-wrap: wrap;
+            padding: 8px 12px;
+        }
     }
 </style>
