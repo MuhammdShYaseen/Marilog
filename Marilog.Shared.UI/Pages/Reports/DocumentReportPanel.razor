@@ -335,7 +335,7 @@ else if (_documentReport is not null)
     @if (_documentReport.MonthlySummary.Any())
     {
         <div class="wa-rpt-section-title">Monthly Breakdown</div>
-        <MudTable Items="_documentReport.MonthlySummary"
+        <MudTable Breakpoint="Breakpoint.None" Items="_documentReport.MonthlySummary"
                   Dense="true" Hover="true" Striped="false"
                   Elevation="0" Class="mb-4 wa-rpt-table">
             <HeaderContent>
@@ -370,7 +370,7 @@ else if (_documentReport is not null)
     @if (_documentReport.SupplierSummary.Any())
     {
         <div class="wa-rpt-section-title">By Supplier</div>
-        <MudTable Items="_documentReport.SupplierSummary"
+        <MudTable Breakpoint="Breakpoint.None" Items="_documentReport.SupplierSummary"
                   Dense="true" Hover="true" Striped="false"
                   Elevation="0" Class="mb-4 wa-rpt-table">
             <HeaderContent>
@@ -394,7 +394,7 @@ else if (_documentReport is not null)
     @if (_documentReport.VesselSummary.Any())
     {
         <div class="wa-rpt-section-title">By Vessel</div>
-        <MudTable Items="_documentReport.VesselSummary"
+        <MudTable Breakpoint="Breakpoint.None" Items="_documentReport.VesselSummary"
                   Dense="true" Hover="true" Striped="false"
                   Elevation="0" Class="mb-4 wa-rpt-table">
             <HeaderContent>
@@ -427,7 +427,7 @@ else if (_documentReport is not null)
     @if (_documentReport.VoyageSummary.Any())
     {
         <div class="wa-rpt-section-title">By Voyage</div>
-        <MudTable Items="_documentReport.VoyageSummary"
+        <MudTable Breakpoint="Breakpoint.None" Items="_documentReport.VoyageSummary"
                   Dense="true" Hover="true" Striped="false"
                   Elevation="0" Class="mb-4 wa-rpt-table">
             <HeaderContent>
@@ -462,7 +462,7 @@ else if (_documentReport is not null)
         <div class="wa-rpt-section-title">
             Price Adjustments (@_documentReport.Adjustments.Count)
         </div>
-        <MudTable Items="_documentReport.Adjustments"
+        <MudTable Breakpoint="Breakpoint.None" Items="_documentReport.Adjustments"
                   Dense="true" Hover="true" Striped="false"
                   Elevation="0" Class="mb-4 wa-rpt-table">
             <HeaderContent>

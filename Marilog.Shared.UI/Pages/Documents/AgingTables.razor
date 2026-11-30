@@ -28,7 +28,7 @@ else
         if (!rows.Any()) continue;
 
         <MudText Typo="Typo.subtitle1" Class="mt-2 mb-1"><b>@title</b></MudText>
-        <MudTable T="AgingRow" Items="rows" Dense="true" Hover="true" Elevation="0" Class="mb-4"
+        <MudTable Breakpoint="Breakpoint.None" T="AgingRow" Items="rows" Dense="true" Hover="true" Elevation="0" Class="mb-4"
                   RowStyle="cursor:pointer"
                   OnRowClick="@(args => OpenStatement(args.Item, isExpense))">
             <HeaderContent>

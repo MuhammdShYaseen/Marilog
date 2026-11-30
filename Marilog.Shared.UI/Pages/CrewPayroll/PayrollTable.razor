@@ -21,11 +21,11 @@
         <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
-        <MudTd>@context.PersonFullName<CommentBadge EntityType="EntityType.CrewPayroll" EntityId="@context.Id" /></MudTd>
-        <MudTd>@context.VesselName</MudTd>
-        <MudTd>@context.PayrollMonth.ToString("MMM yyyy")</MudTd>
-        <MudTd>@context.GrossAmount.ToString("N2") @context.CurrencyCode</MudTd>
-        <MudTd>
+        <MudTd DataLabel="Name">@context.PersonFullName<CommentBadge EntityType="EntityType.CrewPayroll" EntityId="@context.Id" /></MudTd>
+        <MudTd DataLabel="Vessel">@context.VesselName</MudTd>
+        <MudTd DataLabel="Month">@context.PayrollMonth.ToString("MMM yyyy")</MudTd>
+        <MudTd DataLabel="Gross">@context.GrossAmount.ToString("N2") @context.CurrencyCode</MudTd>
+        <MudTd DataLabel="Balance">
             @if (context.Status == PayrollStatus.Cancelled)
             {
                 <MudText Color="Color.Secondary">—</MudText>
@@ -37,7 +37,7 @@
                 </MudText>
             }
         </MudTd>
-        <MudTd>
+        <MudTd DataLabel="Status">
             <MudChip T="string"
                      Color="@StatusColor(context.Status)"
                      Size="Size.Small">

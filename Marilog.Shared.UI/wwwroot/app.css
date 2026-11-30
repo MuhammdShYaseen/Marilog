@@ -80,4 +80,20 @@
             flex: 0 0 auto;
             width: auto !important;
         }
+
+    /* Command bars: wrap instead of running off the screen;
+       a select or search box gets its own full-width line. */
+    .az-commandbar {
+        flex-wrap: wrap;
+    }
+
+        .az-commandbar > .mud-input-control,
+        .az-commandbar > .mud-select {
+            flex: 1 1 100%;
+        }
+
+        .az-commandbar .mud-input-control,
+        .az-commandbar .mud-input {
+            max-width: none !important;
+        }
 }
