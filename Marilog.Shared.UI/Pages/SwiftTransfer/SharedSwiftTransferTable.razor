@@ -2,6 +2,7 @@
 @using Marilog.Kernel.Enums
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.SwiftTransfer
+@inject NavigationManager Nav
 @* ────────────────────────────────────────────────────────────────────────────
    SharedSwiftTransferTable
    Stateless list rendering. Data in via Items, every row action out via
@@ -74,7 +75,8 @@
     </MudTable>
 </div>
 
-@* ── Phone (< 600px): compact cards, newest first; tapping a card opens the details ── *@
+@* ── Phone (< 600px): compact cards, newest first; tapping a card opens the transfer's own page
+   (a full page: the phone's Back button returns to this list, unlike the drawer) ── *@
 <div class="d-sm-none">
     @if (IsLoading)
     {
@@ -91,7 +93,7 @@
         {
             var status = SwiftTransferStatusDisplay.For(item);
 
-            <div class="@CardClass(item)" @onclick="() => OnRowSelected.InvokeAsync(item)">
+            <div class="@CardClass(item)" @onclick="@(() => Nav.NavigateTo($"/swift-transfers/{item.Id}"))">
                 <div class="d-flex align-center gap-1">
                     <span class="wa-swift-card-ref">@item.SwiftReference</span>
                     <CommentBadge EntityType="EntityType.SwiftTransfer" EntityId="@item.Id" />

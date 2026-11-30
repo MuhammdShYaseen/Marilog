@@ -2,6 +2,7 @@
 @using Marilog.Kernel.Enums
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.Contracts
+@inject NavigationManager Nav
 
 @* Desktop / tablet (>= 600px): the grid. Phone (< 600px): one compact card per contract. *@
 <div class="d-none d-sm-block">
@@ -85,7 +86,8 @@
     </MudDataGrid>
 </div>
 
-@* ── Phone (< 600px): tapping a card opens the details, like a row click ── *@
+@* ── Phone (< 600px): tapping a card opens the record's own page
+   (a full page: the phone's Back button returns to this list, unlike the drawer) ── *@
 <div class="d-sm-none">
     @if (!Items.Any())
     {
@@ -95,7 +97,7 @@
     {
         @foreach (var contract in Items)
         {
-            <div class="@CardClass(contract)" @onclick="() => OnRowSelected.InvokeAsync(contract)">
+            <div class="@CardClass(contract)" @onclick="@(() => Nav.NavigateTo($"/contracts/{contract.Id}"))">
                 <div class="d-flex align-center gap-1">
                     <span class="wa-ct-card-no">@contract.ContractNumber</span>
                     <CommentBadge EntityType="EntityType.AContract" EntityId="@contract.Id" />
