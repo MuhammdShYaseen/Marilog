@@ -133,14 +133,6 @@ namespace Marilog.Client.Services.SystemServices
             await httpResponse.EnsureSuccessWithMessageAsync(ct);
         }
 
-        public async Task UpdateContentFromOCRAsync(
-            Guid id,
-            string content,
-            CancellationToken ct = default)
-        {
-            throw new NotSupportedException("This operation is reserved for the OCR Worker and cannot be called from the frontend.");
-        }
-
         // ── Tags ─────────────────────────────────────────────────────────────
 
         public async Task AddTagAsync(
