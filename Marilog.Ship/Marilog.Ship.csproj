@@ -8,6 +8,9 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Marilog.Ship</RootNamespace>
     <ApplicationIcon>Assets\marilog-ship.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Company>Marilog</Company>
+    <Product>Marilog Ship</Product>
   </PropertyGroup>
 
   <!-- The window icon (MainWindow.xaml) and the exe icon. -->

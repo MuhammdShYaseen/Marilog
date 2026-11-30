@@ -4,16 +4,17 @@
 ; "Evergreen Standalone Installer", x64) in this folder: ships are often offline.
 
 #define AppName "Marilog Ship"
-#define AppVersion "1.0.0"
 #define AppExe "Marilog.Ship.exe"
 #define PublishDir "..\bin\Publish"
 #define WebView2Setup "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+; The version comes from the exe (<Version> in Marilog.Ship.csproj): one place to change it.
+#define AppVersion GetVersionNumbersString(AddBackslash(SourcePath) + PublishDir + "\" + AppExe)
 
 [Setup]
 AppId={{8C7B5E2A-3F1D-4B6A-9E21-5A7C0D4F1B93}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=WKA Ocean Shipping
+AppPublisher=Marilog
 DefaultDirName={autopf}\{#AppName}
 DisableProgramGroupPage=yes
 OutputDir=Output
@@ -23,12 +24,22 @@ SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
+MinVersion=10.0.17763
 UninstallDisplayIcon={app}\{#AppExe}
 SetupIconFile=..\Assets\marilog-ship.ico
 ; The data (C:\Users\Public\Documents\Marilog Ship) is never touched by setup or uninstall.
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
+
+[Dirs]
+; Every Windows user on the ship PC can write the data, whoever opens the program first.
+Name: "{commondocs}\Marilog Ship"; Permissions: users-modify; Flags: uninsneveruninstall
+
+[InstallDelete]
+; An update replaces the whole program folder: no files left over from the old version.
+; The data is not here (see above), so nothing of the ship's records is lost.
+Type: filesandordirs; Name: "{app}\*"
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
