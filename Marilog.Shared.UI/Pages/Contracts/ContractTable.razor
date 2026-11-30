@@ -3,84 +3,146 @@
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.Contracts
 
-<MudDataGrid T="ContractSummary"
-             Items="Items"
-             Dense="true"
-             Hover="true"
-             Elevation="0"
-             Outlined="true"
-             Square="true"
-             SortMode="SortMode.None"
-             Breakpoint="Breakpoint.Sm"
-             RowClick="HandleRowClick"
-             RowStyleFunc="RowStyle">
+@* Desktop / tablet (>= 600px): the grid. Phone (< 600px): one compact card per contract. *@
+<div class="d-none d-sm-block">
+    <MudDataGrid T="ContractSummary"
+                 Items="Items"
+                 Dense="true"
+                 Hover="true"
+                 Elevation="0"
+                 Outlined="true"
+                 Square="true"
+                 SortMode="SortMode.None"
+                 Breakpoint="Breakpoint.Sm"
+                 RowClick="HandleRowClick"
+                 RowStyleFunc="RowStyle">
 
-    <Columns>
-        <PropertyColumn Property="x => x.ContractNumber" Title="Contract no.">
-            <CellTemplate>
-                @context.Item.ContractNumber<CommentBadge EntityType="EntityType.AContract" EntityId="@context.Item.Id" />
-            </CellTemplate>
-        </PropertyColumn>
-        <PropertyColumn Property="x => x.Type" Title="Type" />
+        <Columns>
+            <PropertyColumn Property="x => x.ContractNumber" Title="Contract no.">
+                <CellTemplate>
+                    @context.Item.ContractNumber<CommentBadge EntityType="EntityType.AContract" EntityId="@context.Item.Id" />
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="x => x.Type" Title="Type" />
 
-        <TemplateColumn Title="Parties">
-            <CellTemplate>
-                @if (context.Item.Parties.Count == 0)
-                {
-                    <span class="az-muted">—</span>
-                }
-                else
-                {
-                    @string.Join(" · ", context.Item.Parties.Select(p => $"{p.CompanyName} ({p.Role})"))
-                }
-            </CellTemplate>
-        </TemplateColumn>
+            <TemplateColumn Title="Parties">
+                <CellTemplate>
+                    @if (context.Item.Parties.Count == 0)
+                    {
+                        <span class="az-muted">—</span>
+                    }
+                    else
+                    {
+                        @string.Join(" · ", context.Item.Parties.Select(p => $"{p.CompanyName} ({p.Role})"))
+                    }
+                </CellTemplate>
+            </TemplateColumn>
 
-        <TemplateColumn Title="Effective">
-            <CellTemplate>@context.Item.EffectiveDate.ToString("dd MMM yyyy")</CellTemplate>
-        </TemplateColumn>
+            <TemplateColumn Title="Effective">
+                <CellTemplate>@context.Item.EffectiveDate.ToString("dd MMM yyyy")</CellTemplate>
+            </TemplateColumn>
 
-        <TemplateColumn Title="Expiry">
-            <CellTemplate>
-                <MudText Typo="Typo.body2" Color="@ContractUi.ExpiryColor(context.Item.Status, context.Item.ExpiryDate)">
-                    @(context.Item.ExpiryDate?.ToString("dd MMM yyyy") ?? "—")
-                </MudText>
-            </CellTemplate>
-        </TemplateColumn>
+            <TemplateColumn Title="Expiry">
+                <CellTemplate>
+                    <MudText Typo="Typo.body2" Color="@ContractUi.ExpiryColor(context.Item.Status, context.Item.ExpiryDate)">
+                        @(context.Item.ExpiryDate?.ToString("dd MMM yyyy") ?? "—")
+                    </MudText>
+                </CellTemplate>
+            </TemplateColumn>
 
-        <TemplateColumn Title="Status">
-            <CellTemplate>
-                <span class="az-status">
-                    <MudIcon Icon="@Icons.Material.Filled.Circle"
-                             Color="@ContractUi.StatusColor(context.Item.Status)"
-                             Style="font-size:10px" />
-                    @context.Item.Status
-                </span>
-            </CellTemplate>
-        </TemplateColumn>
+            <TemplateColumn Title="Status">
+                <CellTemplate>
+                    <span class="az-status">
+                        <MudIcon Icon="@Icons.Material.Filled.Circle"
+                                 Color="@ContractUi.StatusColor(context.Item.Status)"
+                                 Style="font-size:10px" />
+                        @context.Item.Status
+                    </span>
+                </CellTemplate>
+            </TemplateColumn>
 
-        <TemplateColumn Title="" CellClass="az-actions">
-            <CellTemplate>
-                <span @onclick:stopPropagation="true">
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                   Size="Size.Small"
-                                   title="Edit"
-                                   Disabled="@ContractUi.IsClosed(context.Item.Status)"
-                                   OnClick="() => OnEditClicked.InvokeAsync(context.Item.Id)" />
-                    <MudIconButton Icon="@Icons.Material.Filled.Receipt"
-                                   Size="Size.Small"
-                                   title="Files"
-                                   OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((context.Item.Id, EntityType.AContract))" />
-                </span>
-            </CellTemplate>
-        </TemplateColumn>
-    </Columns>
+            <TemplateColumn Title="" CellClass="az-actions">
+                <CellTemplate>
+                    <span @onclick:stopPropagation="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       title="Edit"
+                                       Disabled="@ContractUi.IsClosed(context.Item.Status)"
+                                       OnClick="() => OnEditClicked.InvokeAsync(context.Item.Id)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Receipt"
+                                       Size="Size.Small"
+                                       title="Files"
+                                       OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((context.Item.Id, EntityType.AContract))" />
+                    </span>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
 
-    <NoRecordsContent>
+        <NoRecordsContent>
+            <div class="az-muted pa-4">No contracts found.</div>
+        </NoRecordsContent>
+
+    </MudDataGrid>
+</div>
+
+@* ── Phone (< 600px): tapping a card opens the details, like a row click ── *@
+<div class="d-sm-none">
+    @if (!Items.Any())
+    {
         <div class="az-muted pa-4">No contracts found.</div>
-    </NoRecordsContent>
+    }
+    else
+    {
+        @foreach (var contract in Items)
+        {
+            <div class="@CardClass(contract)" @onclick="() => OnRowSelected.InvokeAsync(contract)">
+                <div class="d-flex align-center gap-1">
+                    <span class="wa-ct-card-no">@contract.ContractNumber</span>
+                    <CommentBadge EntityType="EntityType.AContract" EntityId="@contract.Id" />
+                    <MudSpacer />
+                    <span class="az-status">
+                        <MudIcon Icon="@Icons.Material.Filled.Circle"
+                                 Color="@ContractUi.StatusColor(contract.Status)"
+                                 Style="font-size:10px" />
+                        @contract.Status
+                    </span>
+                </div>
 
-</MudDataGrid>
+                <div class="wa-ct-card-muted d-flex flex-wrap align-center gap-1">
+                    <span>@contract.Type · @contract.EffectiveDate.ToString("dd MMM yyyy") →</span>
+                    <MudText Typo="Typo.caption" Color="@ContractUi.ExpiryColor(contract.Status, contract.ExpiryDate)">
+                        @(contract.ExpiryDate?.ToString("dd MMM yyyy") ?? "—")
+                    </MudText>
+                </div>
+
+                <div class="d-flex align-center">
+                    <div class="wa-ct-card-parties">
+                        @if (contract.Parties.Count == 0)
+                        {
+                            <span class="az-muted">No parties</span>
+                        }
+                        else
+                        {
+                            @string.Join(" · ", contract.Parties.Select(p => $"{p.CompanyName} ({p.Role})"))
+                        }
+                    </div>
+                    <MudSpacer />
+                    <span class="d-inline-flex" @onclick:stopPropagation="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       title="Edit"
+                                       Disabled="@ContractUi.IsClosed(contract.Status)"
+                                       OnClick="() => OnEditClicked.InvokeAsync(contract.Id)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Receipt"
+                                       Size="Size.Small"
+                                       title="Files"
+                                       OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((contract.Id, EntityType.AContract))" />
+                    </span>
+                </div>
+            </div>
+        }
+    }
+</div>
 
 @code {
     [Parameter] public IEnumerable<ContractSummary> Items { get; set; } = [];
@@ -97,4 +159,43 @@
         item.Id == SelectedId
             ? "cursor:pointer; background-color:var(--mud-palette-action-default-hover);"
             : "cursor:pointer;";
+
+    private string CardClass(ContractSummary item) =>
+        item.Id == SelectedId ? "wa-ct-card wa-ct-card-selected" : "wa-ct-card";
 }
+
+<style>
+    /* ── Phone cards (the d-sm-none block) ── */
+    .wa-ct-card {
+        padding: 8px 4px 4px 12px;
+        margin-bottom: 8px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: var(--mud-default-borderradius);
+        background-color: var(--mud-palette-surface);
+        cursor: pointer;
+    }
+
+    .wa-ct-card-selected {
+        border-color: var(--mud-palette-primary);
+    }
+
+    .wa-ct-card-no {
+        font-weight: 600;
+        color: var(--mud-palette-primary);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .wa-ct-card-muted {
+        font-size: 0.75rem;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .wa-ct-card-parties {
+        font-size: 0.8125rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+</style>

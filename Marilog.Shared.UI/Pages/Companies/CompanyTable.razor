@@ -3,85 +3,153 @@
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.Companies
 
-<MudDataGrid T="CompanyResponse"
-             Items="Items"
-             Dense="true"
-             Hover="true"
-             Elevation="0"
-             Outlined="true"
-             Square="true"
-             Breakpoint="Breakpoint.Sm"
-             RowClick="HandleRowClick"
-             RowStyleFunc="RowStyle">
+@* Desktop / tablet (>= 600px): the grid. Phone (< 600px): one compact card per company. *@
+<div class="d-none d-sm-block">
+    <MudDataGrid T="CompanyResponse"
+                 Items="Items"
+                 Dense="true"
+                 Hover="true"
+                 Elevation="0"
+                 Outlined="true"
+                 Square="true"
+                 Breakpoint="Breakpoint.Sm"
+                 RowClick="HandleRowClick"
+                 RowStyleFunc="RowStyle">
 
-    <Columns>
+        <Columns>
 
-        <TemplateColumn Title="Company name" SortBy="x => x.Name">
-            <CellTemplate>
-                <span class="az-status">
-                    @context.Item.Name
-                    <CommentBadge EntityType="EntityType.Company" EntityId="@context.Item.Id" />
-                    @if (context.Item.IsOwn)
+            <TemplateColumn Title="Company name" SortBy="x => x.Name">
+                <CellTemplate>
+                    <span class="az-status">
+                        @context.Item.Name
+                        <CommentBadge EntityType="EntityType.Company" EntityId="@context.Item.Id" />
+                        @if (context.Item.IsOwn)
+                        {
+                            <MudTooltip Text="Own company (runs this Marilog installation)">
+                                <MudIcon Icon="@Icons.Material.Filled.Verified"
+                                         Color="Color.Primary"
+                                         Style="font-size:14px" />
+                            </MudTooltip>
+                        }
+                    </span>
+                </CellTemplate>
+            </TemplateColumn>
+
+            <PropertyColumn Property="x => x.RegistrationNumber" Title="Reg. no." />
+            <PropertyColumn Property="x => x.ContactName" Title="Contact" />
+
+            <TemplateColumn Title="Status" SortBy="x => x.IsActive">
+                <CellTemplate>
+                    <span class="az-status">
+                        <MudIcon Icon="@Icons.Material.Filled.Circle"
+                                 Color="@(context.Item.IsActive ? Color.Success : Color.Default)"
+                                 Style="font-size:10px" />
+                        @(context.Item.IsActive ? "Active" : "Inactive")
+                    </span>
+                </CellTemplate>
+            </TemplateColumn>
+
+            <TemplateColumn Title="" Sortable="false" CellClass="az-actions">
+                <CellTemplate>
+                    <span @onclick:stopPropagation="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       title="Edit"
+                                       OnClick="() => OnEditClicked.InvokeAsync(context.Item)" />
+
+                        <MudIconButton Icon="@Icons.Material.Filled.Receipt"
+                                       Size="Size.Small"
+                                       title="Files"
+                                       OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((context.Item.Id, EntityType.Company))" />
+
+                        <MudIconButton Icon="@(context.Item.IsActive ? Icons.Material.Filled.ToggleOff : Icons.Material.Filled.ToggleOn)"
+                                       Size="Size.Small"
+                                       Color="@(context.Item.IsActive ? Color.Warning : Color.Success)"
+                                       title="@(context.Item.IsActive ? "Deactivate" : "Activate")"
+                                       OnClick="() => ToggleActive(context.Item)" />
+
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                       Size="Size.Small"
+                                       Color="Color.Error"
+                                       title="Delete"
+                                       OnClick="() => OnDeleteClicked.InvokeAsync(context.Item)" />
+                    </span>
+                </CellTemplate>
+            </TemplateColumn>
+
+        </Columns>
+
+        <NoRecordsContent>
+            <div class="az-muted pa-4">No companies found.</div>
+        </NoRecordsContent>
+
+    </MudDataGrid>
+</div>
+
+@* ── Phone (< 600px): tapping a card opens the details, like a row click ── *@
+<div class="d-sm-none">
+    @if (!Items.Any())
+    {
+        <div class="wa-co-card-muted pa-4">No companies found.</div>
+    }
+    else
+    {
+        @foreach (var company in Items)
+        {
+            <div class="@CardClass(company)" @onclick="() => OnRowSelected.InvokeAsync(company)">
+                <div class="d-flex align-center gap-1">
+                    <span class="wa-co-card-name">@company.Name</span>
+                    @if (company.IsOwn)
                     {
-                        <MudTooltip Text="Own company (runs this Marilog installation)">
-                            <MudIcon Icon="@Icons.Material.Filled.Verified"
-                                     Color="Color.Primary"
-                                     Style="font-size:14px" />
-                        </MudTooltip>
+                        <MudIcon Icon="@Icons.Material.Filled.Verified" Color="Color.Primary" Style="font-size:14px" />
                     }
-                </span>
-            </CellTemplate>
-        </TemplateColumn>
+                    <CommentBadge EntityType="EntityType.Company" EntityId="@company.Id" />
+                    <MudSpacer />
+                    <span class="az-status">
+                        <MudIcon Icon="@Icons.Material.Filled.Circle"
+                                 Color="@(company.IsActive ? Color.Success : Color.Default)"
+                                 Style="font-size:10px" />
+                        @(company.IsActive ? "Active" : "Inactive")
+                    </span>
+                </div>
 
-        <PropertyColumn Property="x => x.RegistrationNumber" Title="Reg. no." />
-        <PropertyColumn Property="x => x.ContactName" Title="Contact" />
-
-        <TemplateColumn Title="Status" SortBy="x => x.IsActive">
-            <CellTemplate>
-                <span class="az-status">
-                    <MudIcon Icon="@Icons.Material.Filled.Circle"
-                             Color="@(context.Item.IsActive ? Color.Success : Color.Default)"
-                             Style="font-size:10px" />
-                    @(context.Item.IsActive ? "Active" : "Inactive")
-                </span>
-            </CellTemplate>
-        </TemplateColumn>
-
-        <TemplateColumn Title="" Sortable="false" CellClass="az-actions">
-            <CellTemplate>
-                <span @onclick:stopPropagation="true">
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                   Size="Size.Small"
-                                   title="Edit"
-                                   OnClick="() => OnEditClicked.InvokeAsync(context.Item)" />
-
-                    <MudIconButton Icon="@Icons.Material.Filled.Receipt"
-                                   Size="Size.Small"
-                                   title="Files"
-                                   OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((context.Item.Id, EntityType.Company))" />
-
-                    <MudIconButton Icon="@(context.Item.IsActive ? Icons.Material.Filled.ToggleOff : Icons.Material.Filled.ToggleOn)"
-                                   Size="Size.Small"
-                                   Color="@(context.Item.IsActive ? Color.Warning : Color.Success)"
-                                   title="@(context.Item.IsActive ? "Deactivate" : "Activate")"
-                                   OnClick="() => ToggleActive(context.Item)" />
-
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                   Size="Size.Small"
-                                   Color="Color.Error"
-                                   title="Delete"
-                                   OnClick="() => OnDeleteClicked.InvokeAsync(context.Item)" />
-                </span>
-            </CellTemplate>
-        </TemplateColumn>
-
-    </Columns>
-
-    <NoRecordsContent>
-        <div class="az-muted pa-4">No companies found.</div>
-    </NoRecordsContent>
-
-</MudDataGrid>
+                <div class="d-flex align-center">
+                    <div class="wa-co-card-muted">
+                        @if (!string.IsNullOrWhiteSpace(company.RegistrationNumber))
+                        {
+                            <span>Reg. @company.RegistrationNumber</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(company.ContactName))
+                        {
+                            <span>@(string.IsNullOrWhiteSpace(company.RegistrationNumber) ? "" : " · ")@company.ContactName</span>
+                        }
+                    </div>
+                    <MudSpacer />
+                    <span class="d-inline-flex" @onclick:stopPropagation="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       title="Edit"
+                                       OnClick="() => OnEditClicked.InvokeAsync(company)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Receipt"
+                                       Size="Size.Small"
+                                       title="Files"
+                                       OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((company.Id, EntityType.Company))" />
+                        <MudIconButton Icon="@(company.IsActive ? Icons.Material.Filled.ToggleOff : Icons.Material.Filled.ToggleOn)"
+                                       Size="Size.Small"
+                                       Color="@(company.IsActive ? Color.Warning : Color.Success)"
+                                       title="@(company.IsActive ? "Deactivate" : "Activate")"
+                                       OnClick="() => ToggleActive(company)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                       Size="Size.Small"
+                                       Color="Color.Error"
+                                       title="Delete"
+                                       OnClick="() => OnDeleteClicked.InvokeAsync(company)" />
+                    </span>
+                </div>
+            </div>
+        }
+    }
+</div>
 
 @code {
     [Parameter] public IEnumerable<CompanyResponse> Items { get; set; } = [];
@@ -106,4 +174,46 @@
         company.IsActive
             ? OnDeactivateClicked.InvokeAsync(company)
             : OnActivateClicked.InvokeAsync(company);
+
+    private string CardClass(CompanyResponse item) =>
+        item.Id == SelectedId ? "wa-co-card wa-co-card-selected" : "wa-co-card";
 }
+
+<style>
+    /* ── Phone cards (the d-sm-none block) ── */
+    .wa-co-card {
+        padding: 8px 4px 4px 12px;
+        margin-bottom: 8px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: var(--mud-default-borderradius);
+        background-color: var(--mud-palette-surface);
+        cursor: pointer;
+    }
+
+        .wa-co-card .az-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.8125rem;
+        }
+
+    .wa-co-card-selected {
+        border-color: var(--mud-palette-primary);
+    }
+
+    .wa-co-card-name {
+        font-weight: 600;
+        color: var(--mud-palette-primary);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .wa-co-card-muted {
+        font-size: 0.75rem;
+        color: var(--mud-palette-text-secondary);
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+</style>
