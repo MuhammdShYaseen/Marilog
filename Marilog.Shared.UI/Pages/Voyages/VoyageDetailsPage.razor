@@ -43,7 +43,7 @@ else
 
     @* ── Command bar ── *@
    
-    <MudToolBar Dense="true" Gutters="false" Style="@BarStyle">
+    <MudToolBar Dense="true" Gutters="false" WrapContent="true" Style="@BarStyle">
         <MudButton Variant="Variant.Text" Size="Size.Small"
                    StartIcon="@Icons.Material.Outlined.Edit"
                    Disabled="@(IsCancelled || IsBusy)"
@@ -117,7 +117,7 @@ else
 
         @* ── Resource menu ── *@
         <MudItem xs="12" md="2">
-            <div class="d-flex flex-column" style="@NavStyle">
+            <div class="d-flex flex-column wa-voyage-nav" style="@NavStyle">
                 @foreach (var item in NavItems)
                 {
                     var section = item.Section;

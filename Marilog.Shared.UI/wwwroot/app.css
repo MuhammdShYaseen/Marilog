@@ -46,11 +46,13 @@
     }
 
     /* SWIFT filters: one full-width control per line (their desktop widths are inline styles). */
-    .wa-swift-filters > * {
+    .wa-swift-filters > *,
+    .az-filterbar > * {
         flex: 1 1 100%;
     }
 
-    .wa-swift-filters [style*="width"] {
+    .wa-swift-filters [style*="width"],
+    .az-filterbar [style*="width"] {
         width: 100% !important;
         min-width: 0 !important;
         max-width: none !important;
@@ -64,4 +66,18 @@
     .wa-doc-tabs .mud-tabs-tabbar {
         display: none;
     }
+
+    /* Voyage details: the section menu becomes one scrollable row above the content. */
+    .wa-voyage-nav {
+        flex-direction: row !important;
+        overflow-x: auto;
+        height: auto !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--mud-palette-lines-default);
+    }
+
+        .wa-voyage-nav .mud-button-root {
+            flex: 0 0 auto;
+            width: auto !important;
+        }
 }

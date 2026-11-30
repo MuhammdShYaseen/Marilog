@@ -11,7 +11,7 @@
 </div>
 
 @* ── Command bar ────────────────────────────────────────────────────────── *@
-<MudToolBar Dense="true" Gutters="false" Style="@BarStyle">
+<MudToolBar Dense="true" Gutters="false" WrapContent="true" Style="@BarStyle">
     <MudButton Variant="Variant.Text"
                Color="Color.Primary"
                Size="Size.Small"
@@ -46,7 +46,7 @@
 </MudToolBar>
 
 @* ── Filters ────────────────────────────────────────────────────────────── *@
-<div class="d-flex flex-wrap align-center gap-2 py-2">
+<div class="d-flex flex-wrap align-center gap-2 py-2 az-filterbar">
     <MudTextField T="string"
                   Value="Filter.Search"
                   ValueChanged="SetSearch"
