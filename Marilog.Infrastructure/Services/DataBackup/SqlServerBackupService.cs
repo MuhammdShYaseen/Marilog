@@ -141,11 +141,15 @@ namespace Marilog.Infrastructure.Services.DataBackup
                 var restoreSql = $@"
                 RESTORE DATABASE [{_databaseName}] FROM DISK = @path
                 WITH REPLACE,
-                MOVE {SqlLiteral(dataLogical)} TO {SqlLiteral(Path.Combine(dataDir, _databaseName + ".mdf"))},
-                MOVE {SqlLiteral(logLogical)} TO {SqlLiteral(Path.Combine(logDir, _databaseName + "_log.ldf"))}";
+                MOVE @dataLogical TO @dataPath,
+                MOVE @logLogical TO @logPath";
 
                 await using var cmd = new SqlCommand(restoreSql, connection);
                 cmd.Parameters.AddWithValue("@path", serverPath);
+                cmd.Parameters.AddWithValue("@dataLogical", dataLogical);
+                cmd.Parameters.AddWithValue("@dataPath", Path.Combine(dataDir, _databaseName + ".mdf"));
+                cmd.Parameters.AddWithValue("@logLogical", logLogical);
+                cmd.Parameters.AddWithValue("@logPath", Path.Combine(logDir, _databaseName + "_log.ldf"));
                 cmd.CommandTimeout = 0;
                 await cmd.ExecuteNonQueryAsync(ct);
 
@@ -212,8 +216,5 @@ namespace Marilog.Infrastructure.Services.DataBackup
             var engineEdition = Convert.ToInt32(result);
             return engineEdition != 4;
         }
-
-        // Escapes a value as a T-SQL Unicode string literal: N'...' with every ' doubled
-        private static string SqlLiteral(string value) => "N'" + value.Replace("'", "''") + "'";
     }
 }
