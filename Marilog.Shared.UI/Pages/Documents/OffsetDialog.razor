@@ -1,0 +1,118 @@
+@using Marilog.Contracts.DTOs.Responses
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Documents
+
+<MudDialog>
+    <TitleContent>
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+            <MudIcon Icon="@Icons.Material.Filled.Payments" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">Offset @Document.DocNumber</MudText>
+        </MudStack>
+    </TitleContent>
+
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-3">
+            Settles this document against an open document in the opposite direction between the same two companies.
+            No money moves: both documents get an offset of the same amount.
+        </MudText>
+
+        @if (Candidates.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true">
+                No open @Document.CurrencyCode document in the opposite direction between these two companies.
+            </MudAlert>
+        }
+        else
+        {
+            <MudGrid Spacing="2">
+                <MudItem xs="12">
+                    <MudSelect T="int?"
+                               Value="_otherId"
+                               ValueChanged="OnOtherChanged"
+                               ToStringFunc="Label"
+                               Label="Offset against"
+                               Required="true"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense">
+                        @foreach (var d in Candidates)
+                        {
+                            <MudSelectItem T="int?" Value="@((int?)d.Id)">@Label(d.Id)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="decimal"
+                                     @bind-Value="_amount"
+                                     Label="Amount"
+                                     Required="true"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Format="N2"
+                                     HideSpinButtons="true"
+                                     Adornment="Adornment.Start"
+                                     AdornmentText="@Document.CurrencyCode"
+                                     HelperText="@(Max is { } max ? $"Max: {max:N2}" : null)"
+                                     Error="@(Max is { } m && _amount > m)"
+                                     ErrorText="Exceeds the open balance of one of the documents" />
+                </MudItem>
+
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker @bind-Date="_date"
+                                   Label="Date"
+                                   Required="true"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense" />
+                </MudItem>
+            </MudGrid>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@(() => MudDialog.Cancel())">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Check"
+                   OnClick="Submit"
+                   Disabled="@(!IsValid)">
+            Offset
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>The document the offset starts from.</summary>
+    [Parameter, EditorRequired] public DocumentResponse Document { get; set; } = default!;
+
+    /// <summary>Open documents the other way round between the same two companies, same currency.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<DocumentResponse> Candidates { get; set; } = [];
+
+    private int? _otherId;
+    private decimal _amount;
+    private DateTime? _date = DateTime.Today;
+
+    private DocumentResponse? Other => Candidates.FirstOrDefault(d => d.Id == _otherId);
+
+    private decimal? Max => Other is null ? null : Math.Min(Document.RemainingBalance, Other.RemainingBalance);
+
+    private bool IsValid => Other is not null && _amount > 0 && _amount <= Max && _date is not null;
+
+    private string Label(int? id) =>
+        Candidates.FirstOrDefault(d => d.Id == id) is { } d
+            ? $"{d.DocNumber} · {d.DocDate:dd MMM yyyy} · {d.CurrencyCode} {d.RemainingBalance:N2} open"
+            : string.Empty;
+
+    // Picking a document proposes the largest amount both can take.
+    private void OnOtherChanged(int? id)
+    {
+        _otherId = id;
+        _amount = Max ?? 0;
+    }
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok((
+        _otherId!.Value,
+        _amount,
+        DateOnly.FromDateTime(_date!.Value))));
+}

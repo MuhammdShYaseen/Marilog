@@ -13,6 +13,8 @@ namespace Marilog.Ship.Data.Configurations
             builder.Property(x => x.Discreption).HasMaxLength(200);
             builder.Property(x => x.PaymentMethod).IsRequired();
 
+            // No offsets on board: the column exists only in the office database.
+            builder.Ignore(x => x.OffsetKey);
             // No SWIFT transfers on board (SwiftTransfer is ignored in ShipContext):
             // SwiftTransferId stays as a column, always null.
 

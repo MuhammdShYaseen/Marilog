@@ -61,6 +61,15 @@ else
                         Add payment
                     </MudButton>
                 </MudTooltip>
+                @if (OnOffsetClicked.HasDelegate)
+                {
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.Payments"
+                               Disabled="@(Document.IsFullyPaid || IsNonFinancial)"
+                               OnClick="() => OnOffsetClicked.InvokeAsync(Document)">
+                        Offset
+                    </MudButton>
+                }
                 <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
                            StartIcon="@Icons.Material.Filled.Edit"
                            OnClick="() => OnEditClicked.InvokeAsync(Document)">
@@ -392,8 +401,11 @@ else
                         <MudTd DataLabel="Amount" Class="az-num" Style="font-weight:600">@context.PaidAmount.ToString("N2")</MudTd>
                         <MudTd>
                             <div class="az-doc-row-actions">
-                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
-                                               OnClick="() => OnEditPaymentClicked.InvokeAsync((Document, context))" />
+                                @if (context.PaymentMethod != PaymentMethod.Offset)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
+                                                   OnClick="() => OnEditPaymentClicked.InvokeAsync((Document, context))" />
+                                }
                                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Delete"
                                                OnClick="() => OnRemovePaymentClicked.InvokeAsync((Document.Id, context.Id))" />
                             </div>
@@ -652,6 +664,7 @@ else
     [Parameter] public EventCallback<(int DocumentId, int AdjustmentId)> OnRemoveAdjustmentClicked { get; set; }
 
     [Parameter] public EventCallback<DocumentResponse> OnAddPaymentClicked { get; set; }
+    [Parameter] public EventCallback<DocumentResponse> OnOffsetClicked { get; set; }
     [Parameter] public EventCallback<(DocumentResponse doc, PaymentResponse Payment)> OnEditPaymentClicked { get; set; }
     [Parameter] public EventCallback<(int DocumentId, int PaymentId)> OnRemovePaymentClicked { get; set; }
 

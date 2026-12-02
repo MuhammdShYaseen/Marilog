@@ -470,7 +470,8 @@
         CreditBalance,
         CreditCard,
         Other,
-        CigarettesOnBoard   // هدايا دخان من مخزون الباخرة (بسعر الكلفة)
+        CigarettesOnBoard,  // هدايا دخان من مخزون الباخرة (بسعر الكلفة)
+        Offset              // مقاصة بين مستندين لنفس الشركتين بعكس بعض — بلا حركة مصاري
     }
     public enum DisbursementStatus { Pending, Confirmed, Cancelled }
     public enum WagesPaidBy

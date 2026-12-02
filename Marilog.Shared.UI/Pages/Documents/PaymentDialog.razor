@@ -21,7 +21,7 @@
                            Required="true"
                            Variant="Variant.Outlined"
                            Margin="Margin.Dense">
-                    @foreach (var method in Enum.GetValues<PaymentMethod>())
+                    @foreach (var method in Enum.GetValues<PaymentMethod>().Where(m => m != PaymentMethod.Offset))
                     {
                         <MudSelectItem Value="@method">@method.ToString()</MudSelectItem>
                     }

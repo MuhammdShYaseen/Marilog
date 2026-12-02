@@ -30,6 +30,10 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 .FirstOrDefaultAsync(x => x.Id == documentId, ct)
                 ?? throw new KeyNotFoundException($"Document {documentId} not found.");
 
+
+            if (create.Method == PaymentMethod.Offset)
+                throw new InvalidOperationException("Offsets are recorded with the Offset action, not as a payment.");
+
             if (create.SwiftTransferId.HasValue)
             {
                 var swift = await _swiftRepo.Query()
@@ -92,6 +96,9 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             var existingPayment = document.Payments.FirstOrDefault(x => x.Id == paymentId)
                 ?? throw new KeyNotFoundException($"Payment {paymentId} not found.");
 
+            if (existingPayment.PaymentMethod == PaymentMethod.Offset || update.Method == PaymentMethod.Offset)
+                throw new InvalidOperationException("An offset can't be edited — remove it and offset again.");
+
             if (update.SwiftTransferId.HasValue)
             {
                 var swift = await _swiftRepo.Query()
@@ -153,8 +160,74 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         public async Task RemovePaymentAsync(int documentId, int paymentId, CancellationToken ct)
         {
             var document = await GetWithPaymentsOrThrowAsync(documentId, ct);
+            var payment = document.Payments.FirstOrDefault(p => p.Id == paymentId)
+                ?? throw new KeyNotFoundException($"Payment {paymentId} not found.");
+            var offsetKey = payment.OffsetKey;
+
             document.RemovePayment(paymentId);
             _repo.Update(document);
+
+            // An offset is two payments: removing one side removes the other with it.
+            if (offsetKey is not null)
+            {
+                var other = await _repo.Query()
+                    .Include(x => x.Payments)
+                    .FirstOrDefaultAsync(x => x.Id != documentId && x.Payments.Any(p => p.OffsetKey == offsetKey), ct);
+
+                if (other is not null)
+                {
+                    other.RemovePayment(other.Payments.First(p => p.OffsetKey == offsetKey).Id);
+                    _repo.Update(other);
+                }
+            }
+
+            await _repo.SaveChangesAsync(ct);
+        }
+
+        // ══ Offset (set-off) ══════════════════════════════════════════════════════
+        // Two open documents between the same two companies in opposite directions settle each
+        // other without money moving: each gets an Offset payment of the same amount, linked by
+        // one key so they are always removed together. The statement shows both lines, net zero.
+        public async Task OffsetAsync(int documentId, OffsetPaymentRequest request, CancellationToken ct = default)
+        {
+            if (request.OtherDocumentId == documentId)
+                throw new InvalidOperationException("A document can't be offset against itself.");
+            if (request.Amount <= 0)
+                throw new ArgumentException("Offset amount must be positive.");
+
+            var docs = await _repo.Query()
+                .Include(x => x.Payments)
+                .Include(x => x.Adjustments)
+                .Where(x => x.Id == documentId || x.Id == request.OtherDocumentId)
+                .ToListAsync(ct);
+
+            var first = docs.FirstOrDefault(x => x.Id == documentId)
+                ?? throw new KeyNotFoundException($"Document {documentId} not found.");
+            var second = docs.FirstOrDefault(x => x.Id == request.OtherDocumentId)
+                ?? throw new KeyNotFoundException($"Document {request.OtherDocumentId} not found.");
+
+            if (!first.IsActive || !second.IsActive)
+                throw new InvalidOperationException("Both documents must be active.");
+
+            if (first.SupplierId is null || first.BuyerId is null ||
+                first.SupplierId != second.BuyerId || first.BuyerId != second.SupplierId)
+                throw new InvalidOperationException(
+                    "The documents must be between the same two companies, in opposite directions.");
+
+            if (first.CurrencyId != second.CurrencyId)
+                throw new InvalidOperationException("Both documents must be in the same currency.");
+
+            var max = Math.Min(first.RemainingBalance, second.RemainingBalance);
+            if (request.Amount > max)
+                throw new InvalidOperationException(
+                    $"Offset amount ({request.Amount:N2}) exceeds the open balance ({max:N2}).");
+
+            var key = Guid.NewGuid();
+            first.AddPayment(null, PaymentMethod.Offset, request.Amount, request.Date, $"Offset against {second.DocNumber}", key);
+            second.AddPayment(null, PaymentMethod.Offset, request.Amount, request.Date, $"Offset against {first.DocNumber}", key);
+
+            _repo.Update(first);
+            _repo.Update(second);
             await _repo.SaveChangesAsync(ct);
         }
 
@@ -187,6 +260,10 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             var paymentsQuery = documentsQuery.SelectMany(
                 d => d.Payments,
                 (d, payment) => new { Document = d, Payment = payment });
+
+            // An offset settles two documents without money moving — not a payment unless asked for.
+            if (options.PaymentMethod != PaymentMethod.Offset)
+                paymentsQuery = paymentsQuery.Where(x => x.Payment.PaymentMethod != PaymentMethod.Offset);
 
             // ─── فلترة على مستوى الدفعة نفسها ────────────────────────────────────
             if (options.FromDate.HasValue)

@@ -43,6 +43,12 @@ namespace Marilog.Client.Services.SystemServices
             await http.EnsureSuccessWithMessageAsync(ct);
         }
 
+
+        public async Task OffsetAsync(int documentId, OffsetPaymentRequest request, CancellationToken ct = default)
+        {
+            var http = await _http.PostAsJsonAsync($"{Base}/{documentId}/payments/offset", request, ct);
+            await http.EnsureSuccessWithMessageAsync(ct);
+        }
         public async Task<PaymentsReport> GetPaymentsReportAsync(FilterPaymentOptionsRequest options, CancellationToken ct = default)
         {
             var query = BuildPaymentQueryString(options);

@@ -2228,6 +2228,9 @@ namespace Marilog.Infrastructure.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("OffsetKey")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("PaidAmount")
                         .HasColumnType("decimal(18,2)");
 
@@ -2251,6 +2254,8 @@ namespace Marilog.Infrastructure.Migrations
 
                     b.HasIndex("Guid")
                         .IsUnique();
+
+                    b.HasIndex("OffsetKey");
 
                     b.HasIndex("SwiftTransferId");
 

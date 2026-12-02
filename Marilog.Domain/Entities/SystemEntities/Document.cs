@@ -255,7 +255,7 @@ namespace Marilog.Domain.Entities.SystemEntities
         }
 
         // ── Payments ─────────────────────────────────────────────────────────────
-        public Payment AddPayment(int? swiftTransferId, PaymentMethod method, decimal paidAmount, DateOnly paymentDate, string? discreption)
+        public Payment AddPayment(int? swiftTransferId, PaymentMethod method, decimal paidAmount, DateOnly paymentDate, string? discreption, Guid? offsetKey = null)
         {
             if (paidAmount <= 0)
                 throw new ArgumentException("PaidAmount must be positive.");
@@ -265,7 +265,7 @@ namespace Marilog.Domain.Entities.SystemEntities
             if (Side == FinancialSide.None)
                 throw new InvalidOperationException("Cann't pay for Document with Financial Side is NONE");
 
-            var payment = Payment.Create(Id, method, swiftTransferId, paidAmount, paymentDate, discreption);
+            var payment = Payment.Create(Id, method, swiftTransferId, paidAmount, paymentDate, discreption, offsetKey);
             _payments.Add(payment);
             Touch();
 

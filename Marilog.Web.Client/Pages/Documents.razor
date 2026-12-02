@@ -46,6 +46,7 @@
                                   OnEditClicked="OpenEditDialog"
                                   OnDeleteClicked="ConfirmDelete"
                                   OnAddPaymentClicked="OpenAddPaymentDialog"
+                                  OnOffsetClicked="OpenOffsetDialog"
                                   OnAddItemClicked="OpenAddItemDialog"
                                   OnEditItemClicked="OpenEditItemDialog"
                                   OnRemoveItemClicked="ConfirmRemoveItem"
@@ -81,6 +82,7 @@ else
                                   OnEditClicked="OpenEditDialog"
                                   OnDeleteClicked="ConfirmDelete"
                                   OnAddPaymentClicked="OpenAddPaymentDialog"
+                                  OnOffsetClicked="OpenOffsetDialog"
                                   OnAddItemClicked="OpenAddItemDialog"
                                   OnEditItemClicked="OpenEditItemDialog"
                                   OnRemoveItemClicked="ConfirmRemoveItem"
@@ -412,6 +414,48 @@ else
                 Discreption = discreption
             });
         Snackbar.Add("Payment updated.", Severity.Success);
+        await LoadDetail(doc.Id);
+    }
+
+    
+    private async Task OpenOffsetDialog(DocumentResponse doc)
+    {
+        if (doc.SupplierId is null || doc.BuyerId is null) return;
+
+        // Open documents the other way round between the same two companies, in the same currency.
+        var candidates = (await DocumentService.GetBySupplierAsync(doc.BuyerId.Value))
+            .Where(d => d.BuyerId == doc.SupplierId
+                        && d.CurrencyId == doc.CurrencyId
+                        && d.Side != FinancialSide.None
+                        && d.RemainingBalance > 0)
+            .ToList();
+
+        var parameters = new DialogParameters<OffsetDialog>
+        {
+            { x => x.Document, doc },
+            { x => x.Candidates, candidates }
+        };
+
+        var dialog = await DialogService.ShowAsync<OffsetDialog>("Offset", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is null) return;
+
+        var (otherId, amount, date) = ((int, decimal, DateOnly))result.Data;
+        try
+        {
+            await PaymentService.OffsetAsync(doc.Id, new OffsetPaymentRequest
+            {
+                OtherDocumentId = otherId,
+                Amount = amount,
+                Date = date
+            });
+            Snackbar.Add("Offset recorded on both documents.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+
         await LoadDetail(doc.Id);
     }
 

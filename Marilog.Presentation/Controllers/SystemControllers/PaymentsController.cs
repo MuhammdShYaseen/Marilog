@@ -25,6 +25,15 @@ namespace Marilog.Presentation.Controllers.SystemControllers
             return Ok(payment);
         }
 
+
+        [RequirePermission(EntityType.Payment, PermissionAction.Create)]
+        [HttpPost("payments/offset")]
+        public async Task<IActionResult> Offset(int documentId, [FromBody] OffsetPaymentRequest request, CancellationToken ct)
+        {
+            await _service.OffsetAsync(documentId, request, ct);
+            return NoContent();
+        }
+
         [RequirePermission(EntityType.Payment, PermissionAction.Update)]
         [HttpPut("payments/{paymentId:int}")]
         public async Task<ActionResult<PaymentResponse>> UpdatePayment(int documentId, int paymentId, [FromBody] UpdatePaymentRequest request, CancellationToken ct)
