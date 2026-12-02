@@ -2,7 +2,9 @@
 @using Marilog.Contracts.DTOs.Requests.DocumentTypeDTOs
 @using Marilog.Contracts.DTOs.Responses
 @using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Shared.UI.Components.SharedDialogs
 @using Marilog.Shared.UI.Pages.DocumentTypes
+@using Marilog.Web.Client.Common
 @inject IDocumentTypeService DocumentTypeService
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
@@ -15,6 +17,7 @@
 <SharedDocumentTypePage Items="@_documentTypes"
                         IsLoading="@_isLoading"
                         OnAddClicked="@HandleAddClickedAsync"
+                        OnImportClicked="@HandleImportClickedAsync"
                         OnEditClicked="@HandleEditClickedAsync"
                         OnActivateClicked="@HandleActivateClickedAsync"
                         OnDeactivateClicked="@HandleDeactivateClickedAsync"
@@ -158,4 +161,66 @@
         CloseButton = true,
         Position = DialogPosition.Center
     };
+
+    // ── Import JSON ──────────────────────────────────────────────────────────
+    List<CreateDocumentTypeRequest> _importRequests = [];
+
+    async Task HandleImportClickedAsync()
+    {
+        var parameters = new DialogParameters<JsonImportDialog>
+        {
+            { x => x.Title, "Import document types" },
+            { x => x.Template, JsonImportTemplates.DocumentTypes },
+            { x => x.Validate, ValidateImportAsync },
+            { x => x.Import, ImportAsync }
+        };
+
+        var dialog = await DialogService.ShowAsync<JsonImportDialog>("Import document types", parameters, JsonImport.DialogOptions);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadDocumentTypesAsync();
+    }
+
+    Task<IReadOnlyList<JsonImportRow>> ValidateImportAsync(string json)
+    {
+        var rows = JsonImport.Parse<DocumentTypeJsonRow>(json);
+        var result = new List<JsonImportRow>();
+        _importRequests = [];
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            var errors = new List<string>();
+
+            if (JsonImport.Clean(r.Code) is null) errors.Add("Code is required");
+            if (JsonImport.Clean(r.Name) is null) errors.Add("Name is required");
+            JsonImport.CheckRepeated(rows, i, x => x.Code, "Code", errors);
+            JsonImport.CheckExisting(_documentTypes.Select(d => d.Code), r.Code, "Code", errors);
+
+            result.Add(new JsonImportRow($"{r.Code} · {r.Name}", errors));
+            _importRequests.Add(new CreateDocumentTypeRequest
+            {
+                Code = JsonImport.Clean(r.Code) ?? string.Empty,
+                Name = JsonImport.Clean(r.Name) ?? string.Empty,
+                SortOrder = r.SortOrder ?? 0
+            });
+        }
+
+        return Task.FromResult<IReadOnlyList<JsonImportRow>>(result);
+    }
+
+    async Task<bool> ImportAsync()
+    {
+        try
+        {
+            await DocumentTypeService.CreateRangeAsync(_importRequests);
+            Snackbar.Add($"{_importRequests.Count} document type(s) imported.", Severity.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Import failed: {ex.Message}", Severity.Error);
+            return false;
+        }
+    }
 }

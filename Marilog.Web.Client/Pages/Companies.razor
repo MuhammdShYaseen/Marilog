@@ -8,6 +8,8 @@
 @using Marilog.Shared.UI.Pages.ContactForms
 @using Marilog.Web.Client.Services.Interfaces
 @using MudBlazor
+@using Marilog.Shared.UI.Components.SharedDialogs
+@using Marilog.Web.Client.Common
 @inject IManageComments ManageComments
 @inject ICompanyService CompanyService
 @inject ICountryService CountryService
@@ -66,6 +68,7 @@ else
                          OnActivateClicked="Activate"
                          OnDeactivateClicked="Deactivate"
                          OnVesselClick="OnVesselClicked"
+                         OnImportClicked="OpenImportDialog"
                          GetCompanyWithVessels="RowSelectedHandler"
                          OnAddBankAccountClicked="OpenAddBankAccountDialog"
                          OnAddEmailClicked="OpenAddEmailDialog"
@@ -347,4 +350,71 @@ else
         else _sharedPage?.UpdateSelected(updated);
     }
     private void OnVesselClicked(int id) => Nav.NavigateTo($"/vessels/{id}");
+
+
+    // ── Import JSON ──────────────────────────────────────────────────────────
+    private List<CreateCompanyRequest> _importRequests = [];
+
+    private async Task OpenImportDialog()
+    {
+        var parameters = new DialogParameters<JsonImportDialog>
+        {
+            { x => x.Title, "Import companies" },
+            { x => x.Template, JsonImportTemplates.Companies },
+            { x => x.Validate, ValidateImportAsync },
+            { x => x.Import, ImportAsync }
+        };
+
+        var dialog = await DialogService.ShowAsync<JsonImportDialog>("Import companies", parameters, JsonImport.DialogOptions);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadAsync();
+    }
+
+    private async Task<IReadOnlyList<JsonImportRow>> ValidateImportAsync(string json)
+    {
+        var rows = JsonImport.Parse<CompanyJsonRow>(json);
+        var countries = await CountriesList();
+        var result = new List<JsonImportRow>();
+        _importRequests = [];
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            var errors = new List<string>();
+
+            if (JsonImport.Clean(r.Name) is null) errors.Add("Name is required");
+            JsonImport.CheckRepeated(rows, i, x => x.Name, "Name", errors);
+            JsonImport.CheckExisting(_companies.Select(c => c.Name), r.Name, "Company", errors);
+            var countryId = JsonImport.Match(countries, r.Country, "Country", errors, c => c.Id, c => c.Code, c => c.Name);
+
+            result.Add(new JsonImportRow(JsonImport.Clean(r.Name) ?? "(no name)", errors));
+            _importRequests.Add(new CreateCompanyRequest
+            {
+                CompanyName = JsonImport.Clean(r.Name) ?? string.Empty,
+                RegistrationNumber = JsonImport.Clean(r.RegistrationNumber),
+                CountryId = countryId,
+                ContactName = JsonImport.Clean(r.ContactName),
+                Address = JsonImport.Clean(r.Address),
+                WebSite = JsonImport.Clean(r.WebSite)
+            });
+        }
+
+        return result;
+    }
+
+    private async Task<bool> ImportAsync()
+    {
+        try
+        {
+            await CompanyService.CreateRangeAsync(_importRequests);
+            Snackbar.Add($"{_importRequests.Count} company(ies) imported.", Severity.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Import failed: {ex.Message}", Severity.Error);
+            return false;
+        }
+    }
 }

@@ -10,11 +10,18 @@
 <MudPaper Class="pa-4" Elevation="0">
     <div class="d-flex justify-space-between align-center mb-4">
         <MudText Typo="Typo.h5">Document Types</MudText>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="@(() => OnAddClicked.InvokeAsync())">
-            New Document Type
-        </MudButton>
+        <div class="d-flex gap-2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Outlined.UploadFile"
+                       OnClick="@(() => OnImportClicked.InvokeAsync())">
+                Import JSON
+            </MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="@(() => OnAddClicked.InvokeAsync())">
+                New Document Type
+            </MudButton>
+        </div>
     </div>
 
     <SharedDocumentTypeTable Items="@Items"
@@ -28,7 +35,7 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<DocumentTypeResponse> Items { get; set; } = [];
     [Parameter] public bool IsLoading { get; set; }
-
+    [Parameter] public EventCallback OnImportClicked { get; set; }
     [Parameter, EditorRequired] public EventCallback OnAddClicked { get; set; }
     [Parameter, EditorRequired] public EventCallback<DocumentTypeResponse> OnEditClicked { get; set; }
     [Parameter, EditorRequired] public EventCallback<DocumentTypeResponse> OnActivateClicked { get; set; }

@@ -8,6 +8,8 @@
 @using Marilog.Kernel.Enums
 @using Marilog.Shared.UI.Pages.Persons
 @using Marilog.Web.Client.Services.Interfaces
+@using Marilog.Shared.UI.Components.SharedDialogs
+@using Marilog.Web.Client.Common
 @inject ICountryService CountryService
 @inject IPersonService PersonService
 @inject NavigationManager Nav
@@ -63,6 +65,7 @@ else
                       OnDeleteClicked="ConfirmDelete"
                       OnEditClicked="OpenEditDialog"
                       OnAddClicked="OpenAddDialog"
+                      OnImportClicked="OpenImportDialog"
                       OnEditBankClicked="OpenEditBankDialog"
                       CertificateNames="_certificateNames"
                       OnAddSeaServiceClicked="OpenAddSeaServiceDialog"
@@ -354,6 +357,84 @@ else
             await PersonService.RemoveSeaServiceAsync(args.person.Id, args.seaService.Index);
             Snackbar.Add("Sea service removed.", Severity.Success);
             await LoadAsync();
+        }
+    }
+
+
+    // ── Import JSON ──────────────────────────────────────────────────────────
+    private List<CreatePersonRequest> _importRequests = [];
+
+    private async Task OpenImportDialog()
+    {
+        var parameters = new DialogParameters<JsonImportDialog>
+        {
+            { x => x.Title, "Import persons" },
+            { x => x.Template, JsonImportTemplates.Persons },
+            { x => x.Validate, ValidateImportAsync },
+            { x => x.Import, ImportAsync }
+        };
+
+        var dialog = await DialogService.ShowAsync<JsonImportDialog>("Import persons", parameters, JsonImport.DialogOptions);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadAsync();
+    }
+
+    private async Task<IReadOnlyList<JsonImportRow>> ValidateImportAsync(string json)
+    {
+        var rows = JsonImport.Parse<PersonJsonRow>(json);
+        var countries = await CountriesList();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var result = new List<JsonImportRow>();
+        _importRequests = [];
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            var errors = new List<string>();
+            var name = JsonImport.Clean(r.FullName);
+            var passport = JsonImport.Clean(r.PassportNo);
+
+            if (name is null) errors.Add("Full name is required");
+            JsonImport.CheckRepeated(rows, i, x => x.PassportNo, "Passport", errors);
+            JsonImport.CheckRepeated(rows, i, x => x.SeamanBookNo, "Seaman book", errors);
+            JsonImport.CheckExisting(_persons.Select(p => p.PassportNo), r.PassportNo, "Passport", errors);
+            JsonImport.CheckExisting(_persons.Select(p => p.SeamanBookNo), r.SeamanBookNo, "Seaman book", errors);
+            var nationality = JsonImport.Match(countries, r.Nationality, "Nationality", errors, c => c.Id, c => c.Code, c => c.Name);
+
+            result.Add(new JsonImportRow($"{name ?? "(no name)"}{(passport is null ? "" : $" · {passport}")}", errors));
+            _importRequests.Add(new CreatePersonRequest
+            {
+                FullName = name ?? string.Empty,
+                Nationality = nationality,
+                PassportNo = passport,
+                PassportExpiry = r.PassportExpiry,
+                IsPassportExpired = r.PassportExpiry is { } expiry && expiry < today,
+                SeamanBookNo = JsonImport.Clean(r.SeamanBookNo),
+                DateOfBirth = r.DateOfBirth,
+                Phone = JsonImport.Clean(r.Phone),
+                Email = JsonImport.Clean(r.Email),
+                BankName = JsonImport.Clean(r.BankName),
+                IBAN = JsonImport.Clean(r.Iban),
+                BankSwiftCode = JsonImport.Clean(r.BankSwiftCode)
+            });
+        }
+
+        return result;
+    }
+
+    private async Task<bool> ImportAsync()
+    {
+        try
+        {
+            await PersonService.CreateRangeAsync(_importRequests);
+            Snackbar.Add($"{_importRequests.Count} person(s) imported.", Severity.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Import failed: {ex.Message}", Severity.Error);
+            return false;
         }
     }
 }

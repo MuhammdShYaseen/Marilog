@@ -5,6 +5,8 @@
 @using Marilog.Contracts.Interfaces.Services.SystemServices
 @using Marilog.Shared.UI.Pages.Banks
 @using Marilog.Web.Client.Services.Interfaces
+@using Marilog.Shared.UI.Components.SharedDialogs
+@using Marilog.Web.Client.Common
 @inject IBankService BankService
 @inject ICountryService CountryService
 @inject IDialogService DialogService
@@ -23,6 +25,7 @@
 <SharedBankPage Items="@_banks"
                 IsLoading="@_isLoading"
                 OnAddClicked="@HandleAddClickedAsync"
+                OnImportClicked="@HandleImportClickedAsync"
                 OnEditClicked="@HandleEditClickedAsync"
                 OnManageContactsClicked="@HandleManageContactsClickedAsync"
                 OnToggleActiveClicked="@HandleToggleActiveClickedAsync"
@@ -232,4 +235,80 @@
         CloseButton = true,
         Position = DialogPosition.Center
     };
+
+    // ── Import JSON ──────────────────────────────────────────────────────────
+    List<CreateBankRequest> _importRequests = [];
+
+    async Task HandleImportClickedAsync()
+    {
+        var parameters = new DialogParameters<JsonImportDialog>
+        {
+            { x => x.Title, "Import banks" },
+            { x => x.Template, JsonImportTemplates.Banks },
+            { x => x.Validate, ValidateImportAsync },
+            { x => x.Import, ImportAsync }
+        };
+
+        var dialog = await DialogService.ShowAsync<JsonImportDialog>("Import banks", parameters, JsonImport.DialogOptions);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadBanksAsync();
+    }
+
+    async Task<IReadOnlyList<JsonImportRow>> ValidateImportAsync(string json)
+    {
+        var rows = JsonImport.Parse<BankJsonRow>(json);
+        var parents = await BankService.GetParentBanksLookupAsync(excludeBankId: null);
+        var result = new List<JsonImportRow>();
+        _importRequests = [];
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            var errors = new List<string>();
+            var name = JsonImport.Clean(r.Name);
+            var swift = JsonImport.Clean(r.SwiftBic)?.ToUpperInvariant();
+
+            if (name is null) errors.Add("Name is required");
+            if (JsonImport.Clean(r.Country) is null) errors.Add("Country is required");
+            JsonImport.CheckRepeated(rows, i, x => x.SwiftBic, "SWIFT/BIC", errors);
+            var countryId = JsonImport.Match(_countries, r.Country, "Country", errors, c => c.Id, c => c.Code, c => c.Name);
+            var parentId = JsonImport.Match(parents, r.ParentBank, "Parent bank", errors, p => p.Id, p => p.Name);
+
+            result.Add(new JsonImportRow($"{name ?? "(no name)"}{(swift is null ? "" : $" · {swift}")}", errors));
+            _importRequests.Add(new CreateBankRequest
+            {
+                Name = name ?? string.Empty,
+                ShortName = JsonImport.Clean(r.ShortName),
+                LegalName = JsonImport.Clean(r.LegalName),
+                ParentBankId = parentId,
+                SwiftBic = swift,
+                BranchCode = JsonImport.Clean(r.BranchCode),
+                ClearingCode = JsonImport.Clean(r.ClearingCode),
+                NationalBankCode = JsonImport.Clean(r.NationalBankCode),
+                CountryId = countryId ?? 0,
+                City = JsonImport.Clean(r.City),
+                Address = JsonImport.Clean(r.Address),
+                Website = JsonImport.Clean(r.Website),
+                Note = JsonImport.Clean(r.Note)
+            });
+        }
+
+        return result;
+    }
+
+    async Task<bool> ImportAsync()
+    {
+        try
+        {
+            await BankService.CreateRangAsync(_importRequests);
+            Snackbar.Add($"{_importRequests.Count} bank(s) imported.", Severity.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Import failed: {ex.Message}", Severity.Error);
+            return false;
+        }
+    }
 }

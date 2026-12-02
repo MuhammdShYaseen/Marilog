@@ -13,11 +13,18 @@
 <MudPaper Class="pa-4" Elevation="0">
     <div class="d-flex justify-space-between align-center mb-4">
         <MudText Typo="Typo.h5">Banks</MudText>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="@(() => OnAddClicked.InvokeAsync())">
-            New Bank
-        </MudButton>
+        <div class="d-flex gap-2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Outlined.UploadFile"
+                       OnClick="@(() => OnImportClicked.InvokeAsync())">
+                Import JSON
+            </MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="@(() => OnAddClicked.InvokeAsync())">
+                New Bank
+            </MudButton>
+        </div>
     </div>
 
     <MudTextField T="string" Value="@_searchText" ValueChanged="@((string v) => _searchText = v)"
@@ -39,6 +46,7 @@
     [Parameter, EditorRequired] public IReadOnlyList<BankResponse> Items { get; set; } = [];
     [Parameter] public bool IsLoading { get; set; }
     [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
+    [Parameter] public EventCallback OnImportClicked { get; set; }
     [Parameter, EditorRequired] public EventCallback OnAddClicked { get; set; }
     [Parameter, EditorRequired] public EventCallback<BankResponse> OnEditClicked { get; set; }
     [Parameter, EditorRequired] public EventCallback<BankResponse> OnManageContactsClicked { get; set; }

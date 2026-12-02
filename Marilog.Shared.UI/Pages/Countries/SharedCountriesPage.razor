@@ -17,6 +17,11 @@
                            OnClick="OnAddClicked">
                     New country
                 </MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                           StartIcon="@Icons.Material.Outlined.UploadFile"
+                           OnClick="OnImportClicked">
+                    Import JSON
+                </MudButton>
                 <MudSpacer />
                 <MudTextField @bind-Value="_search"
                               Placeholder="Search..."
@@ -152,6 +157,7 @@
     [Parameter] public EventCallback<CountryResponse> OnDeleteClicked { get; set; }
     [Parameter] public EventCallback<CountryResponse> OnActivateClicked { get; set; }
     [Parameter] public EventCallback<CountryResponse> OnDeactivateClicked { get; set; }
+    [Parameter] public EventCallback OnImportClicked { get; set; }
 
     private CountryResponse? _selected;
     private string _search = string.Empty;

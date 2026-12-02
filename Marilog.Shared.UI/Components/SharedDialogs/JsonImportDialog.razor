@@ -1,0 +1,212 @@
+@namespace Marilog.Shared.UI.Components.SharedDialogs
+@using System.Text.Json
+@using Microsoft.JSInterop
+@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <MudStack Spacing="0">
+            <MudText Typo="Typo.h6">@Title</MudText>
+            <MudText Typo="Typo.caption">Paste the JSON array, validate it, then import. Nothing is saved until every row is ready.</MudText>
+        </MudStack>
+    </TitleContent>
+
+    <DialogContent>
+        <MudToolBar Dense="true" Gutters="false" Class="mb-2">
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.ContentCopy"
+                       Disabled="_busy" OnClick="CopyPromptAsync">
+                Copy AI prompt
+            </MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Rule"
+                       Disabled="@(_busy || string.IsNullOrWhiteSpace(_json))" OnClick="ValidateAsync">
+                Validate
+            </MudButton>
+
+            @if (_busy)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="ml-2" />
+            }
+
+            <MudSpacer />
+
+            @if (_rows.Count > 0)
+            {
+                <MudStack Row="true" Spacing="4" AlignItems="AlignItems.Center">
+                    <MudText Typo="Typo.body2">@_rows.Count item(s)</MudText>
+                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                        <MudText Typo="Typo.body2">@ReadyCount ready</MudText>
+                    </MudStack>
+                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.Error" Color="Color.Error" Size="Size.Small" />
+                        <MudText Typo="Typo.body2">@(_rows.Count - ReadyCount) need attention</MudText>
+                    </MudStack>
+                </MudStack>
+            }
+        </MudToolBar>
+
+        @if (_promptFallback is not null)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2"
+                      ShowCloseIcon="true" CloseIconClicked="@(() => _promptFallback = null)">
+                The browser blocked the clipboard — select the prompt below and copy it.
+            </MudAlert>
+            <MudTextField T="string" Value="_promptFallback" ReadOnly="true" Lines="6"
+                          Variant="Variant.Outlined" Class="mb-2"
+                          Style="font-family: Consolas, monospace; font-size: 0.8rem;" />
+        }
+
+        <MudTextField T="string" @bind-Value="_json" Immediate="true" Lines="12"
+                      Variant="Variant.Outlined" Placeholder="@Template" Disabled="_busy" Class="mb-2"
+                      Style="font-family: Consolas, monospace; font-size: 0.8rem;" />
+
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mb-2">@_error</MudAlert>
+        }
+
+        @if (_rows.Count > 0)
+        {
+            <div style="max-height: 320px; overflow-y: auto;">
+                <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true">
+                    <thead>
+                        <tr>
+                            <th style="width: 48px;">#</th>
+                            <th>Item</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < _rows.Count; i++)
+                        {
+                            var row = _rows[i];
+                            <tr>
+                                <td>@(i + 1)</td>
+                                <td>@row.Label</td>
+                                <td>
+                                    @if (row.Errors.Count == 0)
+                                    {
+                                        <MudText Typo="Typo.body2" Color="Color.Success">Ready</MudText>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var error in row.Errors)
+                                        {
+                                            <MudText Typo="Typo.body2" Color="Color.Error">@error</MudText>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@(() => MudDialog.Cancel())" Disabled="_busy">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false"
+                   OnClick="ImportAsync" Disabled="@(!CanImport)">
+            Import @_rows.Count item(s)
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    /// <summary>Dialog heading, e.g. "Import companies".</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>Sample JSON with every field name — shown as the placeholder and sent to the AI in the prompt.</summary>
+    [Parameter, EditorRequired] public string Template { get; set; } = string.Empty;
+
+    /// <summary>Host parses the JSON, matches names to ids and keeps the payloads; one row per item. Invalid JSON throws JsonException.</summary>
+    [Parameter, EditorRequired] public Func<string, Task<IReadOnlyList<JsonImportRow>>> Validate { get; set; } = default!;
+
+    /// <summary>Host posts the payloads kept by the last Validate; true closes the dialog, false keeps it open.</summary>
+    [Parameter, EditorRequired] public Func<Task<bool>> Import { get; set; } = default!;
+
+    private string _json = string.Empty;
+    private string? _validatedJson;
+    private List<JsonImportRow> _rows = [];
+    private string? _error;
+    private string? _promptFallback;
+    private bool _busy;
+
+    private int ReadyCount => _rows.Count(r => r.Errors.Count == 0);
+
+    // Import only what was validated: any edit after Validate needs a new Validate.
+    private bool CanImport => !_busy && _rows.Count > 0 && ReadyCount == _rows.Count && _validatedJson == _json;
+
+    private async Task CopyPromptAsync()
+    {
+        var prompt =
+            "Extract the records from the attached files and reply with ONLY a JSON array " +
+            "(no explanations), one object per record, using exactly these field names:\n\n" +
+            Template +
+            "\n\nRules: dates as yyyy-MM-dd; numbers without thousands separators; " +
+            "use null for anything not in the files — never guess.";
+
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", prompt);
+            _promptFallback = null;
+            Snackbar.Add("AI prompt copied.", Severity.Success);
+        }
+        catch (JSException)
+        {
+            // Browsers allow the clipboard only over HTTPS or localhost.
+            _promptFallback = prompt;
+        }
+    }
+
+    private async Task ValidateAsync()
+    {
+        _busy = true;
+        _error = null;
+        _rows = [];
+        _validatedJson = null;
+        try
+        {
+            _rows = (await Validate(_json)).ToList();
+            _validatedJson = _json;
+            if (_rows.Count == 0) _error = "The JSON array is empty.";
+        }
+        catch (JsonException ex)
+        {
+            _error = $"Invalid JSON: {ex.Message}";
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ImportAsync()
+    {
+        _busy = true;
+        bool saved;
+        try
+        {
+            saved = await Import();
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        // On failure the dialog stays open so the pasted JSON isn't lost.
+        if (saved)
+            MudDialog.Close(DialogResult.Ok(true));
+    }
+}

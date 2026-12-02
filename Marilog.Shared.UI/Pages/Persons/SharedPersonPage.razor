@@ -23,7 +23,13 @@
                            OnClick="OnAddClicked">
                     New
                 </MudButton>
-
+                <MudButton Variant="Variant.Text"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Outlined.UploadFile"
+                           OnClick="OnImportClicked">
+                    Import JSON
+                </MudButton>
                 <MudButton Variant="Variant.Text"
                            Size="Size.Small"
                            Color="@(_showExpiringOnly ? Color.Warning : Color.Default)"
@@ -102,7 +108,7 @@
     [Parameter] public IReadOnlyList<PersonResponse> FilteredPersons { get; set; } = [];
     [Parameter] public bool IsFiltering { get; set; }
     [Parameter] public EventCallback<PersonFilterOptions> OnFilterSearch { get; set; }
-
+    [Parameter] public EventCallback OnImportClicked { get; set; }
     [Parameter] public EventCallback<PersonResponse> OnEditClicked { get; set; }
     [Parameter] public EventCallback<PersonResponse> OnDeleteClicked { get; set; }
     [Parameter] public EventCallback<PersonResponse> OnActivateClicked { get; set; }
