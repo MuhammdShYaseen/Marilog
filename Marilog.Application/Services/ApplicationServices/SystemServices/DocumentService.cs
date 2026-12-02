@@ -613,7 +613,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             if (rootId is null) return null;
 
             // ── نبني الشجرة كاملة ابتداءً من الجذر ───────────────────────────────
-            var roots =  BuildTree(await IncludeDescendantsAsync(result, ct));
+            var roots = BuildTree(await IncludeDescendantsAsync(result, ct));
             return roots.FirstOrDefault(r => r.Id == rootId);
         }
 
@@ -1020,7 +1020,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
             if (options.Side.HasValue)
                 query = query.Where(x => x.Side == options.Side.Value);
-            else 
+            else
                 query = query.Where(x => x.Side == FinancialSide.Revenue || x.Side == FinancialSide.Expense);
 
             if (options.FromDate.HasValue || options.ToDate.HasValue)
@@ -1425,7 +1425,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 reference: data.Reference,
                 docType: data.DocTypeName,
                 side: data.Side,
-                dueDate : data.docDue);
+                dueDate: data.docDue);
         }
 
         // ══ Private — base currency ═══════════════════════════════════════════════
