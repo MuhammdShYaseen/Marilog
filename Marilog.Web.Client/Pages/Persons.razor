@@ -371,6 +371,7 @@ else
             { x => x.Title, "Import persons" },
             { x => x.Template, JsonImportTemplates.Persons },
             { x => x.Validate, ValidateImportAsync },
+            { x => x.PromptHints, PersonPromptHintsAsync },
             { x => x.Import, ImportAsync }
         };
 
@@ -437,4 +438,9 @@ else
             return false;
         }
     }
+
+
+    
+    private async Task<string?> PersonPromptHintsAsync() =>
+        JsonImportHints.Countries(await CountriesList(), "nationality");
 }

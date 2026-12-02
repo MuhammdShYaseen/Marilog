@@ -11,6 +11,7 @@
 @using Marilog.Contracts.Interfaces.Services.SystemServices
 @using Marilog.Shared.UI.Pages.Documents
 @using Marilog.Web.Client.Services.Interfaces
+@using Marilog.Web.Client.Common
 @using MudBlazor
 @inject HttpClient Http
 @inject IDocumentService DocumentService
@@ -634,14 +635,17 @@ else
     private async Task OpenImportDialogAsync()
     {
         var parameters = new DialogParameters<ImportDocumentsDialog>
-    {
-        { x => x.Extract, ExtractDocumentsAsync },
-        { x => x.Post, PostDocumentsAsync }
-    };
+        {
+            { x => x.Extract, ExtractDocumentsAsync },
+            { x => x.Post, PostDocumentsAsync },
+            { x => x.FromJson, DocumentsFromJsonAsync },
+            { x => x.JsonTemplate, JsonImportTemplates.Documents },
+            { x => x.PromptHints, DocumentPromptHintsAsync }
+        };
 
         var options = new DialogOptions { MaxWidth = MaxWidth.ExtraExtraLarge, FullWidth = true };
 
-        var dialog = await DialogService.ShowAsync<ImportDocumentsDialog>("Import documents from PDF", parameters, options);
+        var dialog = await DialogService.ShowAsync<ImportDocumentsDialog>("Import documents", parameters, options);
         var result = await dialog.Result;
 
         if (result is { Canceled: false })
@@ -674,6 +678,99 @@ else
             Snackbar.Add(ex.Message, Severity.Error);
             return false;
         }
+    }
+
+
+    
+    // Pasted JSON → the same rows the PDF extraction produces, so the grid handles review and fixes.
+    private async Task<ExtractionResponse?> DocumentsFromJsonAsync(string json)
+    {
+        var rows = JsonImport.Parse<DocumentJsonRow>(json);   // invalid JSON throws — the dialog shows it
+
+        try
+        {
+            var docTypes = await DocTypeService.GetAllAsync();
+            var currencies = await CurrencyService.GetAllAsync();
+            var companies = await CompanyService.GetAllAsync();
+            var vessels = await VesselService.GetAllAsLookUpAsync();
+            var ports = await PortService.GetAllAsync();
+
+            var own = companies.Where(c => c.IsOwn).ToList();
+            int? ownId = own.Count == 1 ? own[0].Id : null;
+
+            var results = new List<ExtractionResult>();
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var r = rows[i];
+                var unresolved = new List<string>();
+
+                var side = FinancialSide.None;
+                var sideText = JsonImport.Clean(r.Side);
+                if (sideText is not null
+                    && !(Enum.TryParse(sideText, ignoreCase: true, out side) && side != FinancialSide.None && Enum.IsDefined(side)))
+                {
+                    side = FinancialSide.None;
+                    unresolved.Add($"Side '{sideText}' not recognised");
+                }
+
+                var supplierId = JsonImport.Match(companies, r.Supplier, "Supplier", unresolved, c => c.Id, c => c.Name);
+                var buyerId = JsonImport.Match(companies, r.Buyer, "Buyer", unresolved, c => c.Id, c => c.Name);
+
+                // AI output usually leaves out our own company: it buys the expenses and issues the revenue.
+                if (JsonImport.Clean(r.Buyer) is null && (side is FinancialSide.Expense or FinancialSide.AssetPurchase))
+                    buyerId = ownId;
+                if (JsonImport.Clean(r.Supplier) is null && (side is FinancialSide.Revenue or FinancialSide.AssetSale))
+                    supplierId = ownId;
+
+                var payload = new CreateDocumentRequest
+                {
+                    DocNumber = JsonImport.Clean(r.DocNumber) ?? string.Empty,
+                    DocTypeId = JsonImport.Match(docTypes, r.DocType, "Type", unresolved, d => d.Id, d => d.Code, d => d.Name) ?? 0,
+                    Side = side,
+                    DocDate = r.DocDate ?? default,
+                    DocDue = r.DocDue,
+                    CurrencyId = JsonImport.Match(currencies, r.Currency, "Currency", unresolved, c => c.Id, c => c.Code, c => c.Name) ?? 0,
+                    TotalAmount = r.Total ?? 0,
+                    SupplierId = supplierId,
+                    BuyerId = buyerId,
+                    VesselId = JsonImport.Match(vessels, r.Vessel, "Vessel", unresolved, v => v.Id, v => v.Name, v => v.IMONumber),
+                    PortId = JsonImport.Match(ports, r.Port, "Port", unresolved, p => p.Id, p => p.Name, p => p.Code),
+                    Reference = JsonImport.Clean(r.Reference)
+                };
+
+                results.Add(new ExtractionResult($"JSON #{i + 1}", [], payload, unresolved, []));
+            }
+
+            var lookups = new ExtractionLookups(
+                docTypes.Select(d => new LookupItem(d.Id, d.Name ?? d.Code ?? string.Empty)).OrderBy(x => x.Name).ToList(),
+                currencies.Select(c => new LookupItem(c.Id, c.Code)).OrderBy(x => x.Name).ToList(),
+                companies.Select(c => new LookupItem(c.Id, c.Name)).OrderBy(x => x.Name).ToList(),
+                vessels.Select(v => new LookupItem(v.Id, v.Name)).OrderBy(x => x.Name).ToList(),
+                ports.Select(p => new LookupItem(p.Id, p.Name)).OrderBy(x => x.Name).ToList());
+
+            return new ExtractionResponse(results, [], lookups);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            return null;
+        }
+    }
+
+    
+    // Real codes and names from the database, so the AI copies them instead of guessing.
+    private async Task<string?> DocumentPromptHintsAsync()
+    {
+        var docTypes = await DocTypeService.GetActiveAsync();
+        var currencies = await CurrencyService.GetActiveAsync();
+        var companies = await CompanyService.GetActiveAsync();
+        var vessels = await VesselService.GetAllAsLookUpAsync();
+
+        return JsonImportHints.Join(
+            JsonImportHints.DocumentTypes(docTypes),
+            JsonImportHints.Currencies(currencies),
+            JsonImportHints.Companies(companies, "supplier", "buyer"),
+            JsonImportHints.Vessels(vessels));
     }
 
 }

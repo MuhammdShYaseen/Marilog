@@ -132,6 +132,10 @@
     /// <summary>Host posts the payloads kept by the last Validate; true closes the dialog, false keeps it open.</summary>
     [Parameter, EditorRequired] public Func<Task<bool>> Import { get; set; } = default!;
 
+    
+    /// <summary>Host loads the lists added to the AI prompt (codes and names from the database); null = none.</summary>
+    [Parameter] public Func<Task<string?>>? PromptHints { get; set; }
+
     private string _json = string.Empty;
     private string? _validatedJson;
     private List<JsonImportRow> _rows = [];
@@ -146,13 +150,20 @@
 
     private async Task CopyPromptAsync()
     {
-        var prompt =
-            "Extract the records from the attached files and reply with ONLY a JSON array " +
-            "(no explanations), one object per record, using exactly these field names:\n\n" +
-            Template +
-            "\n\nRules: dates as yyyy-MM-dd; numbers without thousands separators; " +
-            "use null for anything not in the files — never guess.";
+        string? hints = null;
+        if (PromptHints is not null)
+        {
+            try
+            {
+                hints = await PromptHints();
+            }
+            catch (HttpRequestException)
+            {
+                Snackbar.Add("Couldn't load the lists from the database — the prompt is copied without them.", Severity.Warning);
+            }
+        }
 
+        var prompt = BuildPrompt(Template, hints);
         try
         {
             await JS.InvokeVoidAsync("navigator.clipboard.writeText", prompt);
@@ -209,4 +220,16 @@
         if (saved)
             MudDialog.Close(DialogResult.Ok(true));
     }
+
+    /// <summary>The prompt sent to the AI — shared with the documents import dialog.</summary>
+    /// <summary>The prompt sent to the AI — shared with the documents import dialog.</summary>
+    /// <param name="hints">Optional extra guidance, e.g. the allowed codes taken from the database.</param>
+    public static string BuildPrompt(string template, string? hints = null) =>
+        "Extract the records from the attached files and reply with ONLY a JSON array " +
+        "(no explanations), one object per record, using exactly these field names:\n\n" +
+        template +
+        (string.IsNullOrWhiteSpace(hints) ? string.Empty : "\n\n" + hints) +
+        "\n\nRules: dates as yyyy-MM-dd; numbers without thousands separators; " +
+        "use null for anything not in the files — never guess. " +
+        "Comments after // explain the allowed values; don't copy them into the reply.";
 }

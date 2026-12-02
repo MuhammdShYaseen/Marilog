@@ -9,6 +9,8 @@
 @using Marilog.Kernel.Enums
 @using Marilog.Shared.UI.Pages.SwiftTransfer
 @using Marilog.Web.Client.Services.Interfaces
+@using Marilog.Shared.UI.Components.SharedDialogs
+@using Marilog.Web.Client.Common
 @using MudBlazor
 @inject ISwiftTransferService SwiftTransferService
 @inject IReportsService ReportsService
@@ -71,6 +73,7 @@ else
                              IsLoading="@_isLoading"
                              LoadDetailFunc="@LoadDetailAsync"
                              OnAddClicked="@HandleAddClickedAsync"
+                             OnImportClicked="@HandleImportClickedAsync"
                              OnEditClicked="@HandleEditClickedAsync"
                              OnMarkReceivedClicked="@HandleMarkReceivedClickedAsync"
                              OnCancelClicked="@HandleCancelClickedAsync"
@@ -424,4 +427,95 @@ else
             ct);
         return true;
     }
+
+    // ── Import JSON ──────────────────────────────────────────────────────────
+    List<CreateSwiftTransferRequest> _importRequests = [];
+
+    async Task HandleImportClickedAsync()
+    {
+        var parameters = new DialogParameters<JsonImportDialog>
+        {
+            { x => x.Title, "Import SWIFT transfers" },
+            { x => x.Template, JsonImportTemplates.SwiftTransfers },
+            { x => x.Validate, ValidateImportAsync },
+            { x => x.PromptHints, SwiftPromptHintsAsync },
+            { x => x.Import, ImportAsync }
+        };
+
+        var dialog = await DialogService.ShowAsync<JsonImportDialog>("Import SWIFT transfers", parameters, JsonImport.DialogOptions);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadTransfersAsync();
+    }
+
+    Task<IReadOnlyList<JsonImportRow>> ValidateImportAsync(string json)
+    {
+        var rows = JsonImport.Parse<SwiftTransferJsonRow>(json);
+        var banks = _banks.Where(b => b.BankId is not null).ToList();
+        var result = new List<JsonImportRow>();
+        _importRequests = [];
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            var errors = new List<string>();
+            var reference = JsonImport.Clean(r.SwiftReference);
+
+            if (reference is null) errors.Add("SWIFT reference is required");
+            if (r.TransactionDate is null) errors.Add("Transaction date is required");
+            if (r.Amount is not > 0m) errors.Add("Amount must be more than zero");
+            if (JsonImport.Clean(r.Currency) is null) errors.Add("Currency is required");
+
+            // A posted transfer can't be edited: both companies must be known before posting.
+            if (JsonImport.Clean(r.SenderCompany) is null) errors.Add("Sender company is required");
+            if (JsonImport.Clean(r.ReceiverCompany) is null) errors.Add("Receiver company is required");
+            JsonImport.CheckRepeated(rows, i, x => x.SwiftReference, "SWIFT reference", errors);
+
+            var currencyId = JsonImport.Match(_currencies, r.Currency, "Currency", errors, c => c.Id, c => c.Code, c => c.Name);
+            var senderId = JsonImport.Match(_companies, r.SenderCompany, "Sender company", errors, c => c.Id, c => c.Name);
+            var receiverId = JsonImport.Match(_companies, r.ReceiverCompany, "Receiver company", errors, c => c.Id, c => c.Name);
+            var senderBankId = JsonImport.Match(banks, r.SenderBank, "Sender bank", errors, b => b.BankId!.Value, b => b.BankName, b => b.SwiftBic);
+            var receiverBankId = JsonImport.Match(banks, r.ReceiverBank, "Receiver bank", errors, b => b.BankId!.Value, b => b.BankName, b => b.SwiftBic);
+
+            if (senderId is not null && senderId == receiverId)
+                errors.Add("Sender and receiver are the same company");
+
+            result.Add(new JsonImportRow($"{reference ?? "(no reference)"} · {r.Amount} {r.Currency}", errors));
+            _importRequests.Add(new CreateSwiftTransferRequest
+            {
+                SwiftReference = reference ?? string.Empty,
+                TransactionDate = r.TransactionDate ?? default,
+                CurrencyId = currencyId ?? 0,
+                Amount = r.Amount ?? 0,
+                SenderCompanyId = senderId,
+                ReceiverCompanyId = receiverId,
+                SenderBankId = senderBankId,
+                ReceiverBankId = receiverBankId,
+                PaymentReference = JsonImport.Clean(r.PaymentReference)
+            });
+        }
+
+        return Task.FromResult<IReadOnlyList<JsonImportRow>>(result);
+    }
+
+    async Task<bool> ImportAsync()
+    {
+        try
+        {
+            await SwiftTransferService.CreateRangeAsync(_importRequests);
+            Snackbar.Add($"{_importRequests.Count} SWIFT transfer(s) imported.", Severity.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Import failed: {ex.Message}", Severity.Error);
+            return false;
+        }
+    }
+
+    
+    Task<string?> SwiftPromptHintsAsync() => Task.FromResult<string?>(JsonImportHints.Join(
+        JsonImportHints.Companies(_companies, "senderCompany", "receiverCompany"),
+        JsonImportHints.Currencies(_currencies),
+        JsonImportHints.Banks(_banks, "senderBank", "receiverBank")));
 }

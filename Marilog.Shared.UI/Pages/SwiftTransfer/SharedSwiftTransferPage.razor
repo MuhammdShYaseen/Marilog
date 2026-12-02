@@ -21,6 +21,13 @@
                    OnClick="@(() => OnAddClicked.InvokeAsync())">
             New transfer
         </MudButton>
+
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Outlined.UploadFile"
+                   OnClick="@(() => OnImportClicked.InvokeAsync())">
+            Import JSON
+        </MudButton>
+
         <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
                    StartIcon="@Icons.Material.Filled.Refresh"
                    Disabled="@IsLoading"
@@ -82,7 +89,7 @@
     [Parameter, EditorRequired] public EventCallback<SwiftTransferResponse> OnDeleteClicked { get; set; }
     [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
     [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnCommentsClicked { get; set; }
-
+    [Parameter] public EventCallback OnImportClicked { get; set; }
     [Parameter] public EventCallback<SwiftTransferResponse> OnMarkReceivedClicked { get; set; }
     [Parameter] public EventCallback<SwiftTransferResponse> OnCancelClicked { get; set; }
 

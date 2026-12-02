@@ -362,6 +362,7 @@ else
             { x => x.Title, "Import companies" },
             { x => x.Template, JsonImportTemplates.Companies },
             { x => x.Validate, ValidateImportAsync },
+            { x => x.PromptHints, CompanyPromptHintsAsync },
             { x => x.Import, ImportAsync }
         };
 
@@ -417,4 +418,8 @@ else
             return false;
         }
     }
+
+    
+    private async Task<string?> CompanyPromptHintsAsync() =>
+        JsonImportHints.Countries(await CountriesList(), "country");
 }

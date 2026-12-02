@@ -3,6 +3,9 @@
 @using Marilog.Contracts.DTOs.Responses
 @using Marilog.Kernel.Enums
 @using Microsoft.AspNetCore.Components.Forms
+@using System.Text.Json
+@using Microsoft.JSInterop
+@using Marilog.Shared.UI.Components.SharedDialogs
 @using MudBlazor
 
 <style>
@@ -22,7 +25,7 @@
 <MudDialog>
     <TitleContent>
         <MudStack Spacing="0">
-            <MudText Typo="Typo.h6">Import documents from PDF</MudText>
+            <MudText Typo="Typo.h6">Import documents</MudText>
             <MudText Typo="Typo.caption">Review and correct the extracted documents, then post them.</MudText>
         </MudStack>
     </TitleContent>
@@ -37,6 +40,14 @@
             <InputFile @key="_inputKey" id="extract-pdf-input" hidden multiple accept=".pdf"
                        disabled="@_busy" OnChange="OnFilesSelectedAsync" />
 
+            @if (FromJson is not null)
+            {
+                <MudButton Variant="Variant.Text" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.ContentPaste" Disabled="_busy"
+                           OnClick="@(() => _showJson = !_showJson)">
+                    Paste JSON
+                </MudButton>
+            }
             <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.DeleteSweep"
                        Disabled="@(_busy || _rows.Count == 0)" OnClick="ClearAll">
                 Clear all
@@ -61,7 +72,46 @@
                 </MudStack>
             </MudStack>
         </MudToolBar>
+        
+        @* ── Paste JSON ──────────────────────────────────────────────── *@
+        @if (_showJson)
+        {
+            <MudPaper Outlined="true" Elevation="0" Class="pa-2 mb-2">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-1">
+                    <MudText Typo="Typo.body2">Paste a JSON array. Names are matched to records; anything unmatched you pick in the grid.</MudText>
+                    <MudSpacer />
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.ContentCopy"
+                               Disabled="_busy" OnClick="CopyPromptAsync">
+                        Copy AI prompt
+                    </MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" DropShadow="false"
+                               Disabled="@(_busy || string.IsNullOrWhiteSpace(_json))" OnClick="AddJsonRowsAsync">
+                        Add rows
+                    </MudButton>
+                </MudStack>
 
+                @if (_promptFallback is not null)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2"
+                              ShowCloseIcon="true" CloseIconClicked="@(() => _promptFallback = null)">
+                        The browser blocked the clipboard — select the prompt below and copy it.
+                    </MudAlert>
+                    <MudTextField T="string" Value="_promptFallback" ReadOnly="true" Lines="6"
+                                  Variant="Variant.Outlined" Class="mb-2"
+                                  Style="font-family: Consolas, monospace; font-size: 0.8rem;" />
+                }
+
+                <MudTextField T="string" @bind-Value="_json" Immediate="true" Lines="8"
+                              Variant="Variant.Outlined" Placeholder="@JsonTemplate" Disabled="_busy"
+                              Style="font-family: Consolas, monospace; font-size: 0.8rem;" />
+
+                @if (_jsonError is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_jsonError</MudAlert>
+                }
+            </MudPaper>
+        }
         @* ── Notes (skipped pages / files) ───────────────────────────── *@
         @if (_notes.Count > 0)
         {
@@ -130,7 +180,10 @@
                              title="@context.Item.Source.FileName">
                             <MudText Typo="Typo.body2" Inline="true">@context.Item.Source.FileName</MudText>
                         </div>
-                        <MudText Typo="Typo.caption">Page @string.Join(", ", context.Item.Source.Pages)</MudText>
+                        @if (context.Item.Source.Pages.Count > 0)
+                        {
+                            <MudText Typo="Typo.caption">Page @string.Join(", ", context.Item.Source.Pages)</MudText>
+                        }
                     </CellTemplate>
                 </TemplateColumn>
 
@@ -289,6 +342,14 @@
 
     /// <summary>Host posts the payloads; returns true when saved, false keeps the dialog open.</summary>
     [Parameter, EditorRequired] public Func<IReadOnlyList<CreateDocumentRequest>, Task<bool>> Post { get; set; } = default!;
+    
+    /// <summary>Host turns pasted JSON into rows (names matched to ids); null on failure (host reports it). Invalid JSON throws JsonException.</summary>
+    [Parameter] public Func<string, Task<ExtractionResponse?>>? FromJson { get; set; }
+    
+    /// <summary>Host loads the lists added to the AI prompt (codes and names from the database); null = none.</summary>
+    [Parameter] public Func<Task<string?>>? PromptHints { get; set; }
+    /// <summary>Sample JSON — the placeholder and the AI prompt.</summary>
+    [Parameter] public string JsonTemplate { get; set; } = string.Empty;
 
     private const long MaxFileSize = 20 * 1024 * 1024;
     private const int MaxFiles = 50;
@@ -425,4 +486,69 @@
         Task.FromResult(string.IsNullOrWhiteSpace(text)
             ? items.Take(50)
             : items.Where(i => i.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).Take(50));
+
+
+    // ── Paste JSON ───────────────────────────────────────────────────────────
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    private bool _showJson;
+    private string _json = string.Empty;
+    private string? _jsonError;
+    private string? _promptFallback;
+
+    private async Task CopyPromptAsync()
+    {
+        string? hints = null;
+        if (PromptHints is not null)
+        {
+            try
+            {
+                hints = await PromptHints();
+            }
+            catch (HttpRequestException)
+            {
+                Snackbar.Add("Couldn't load the lists from the database — the prompt is copied without them.", Severity.Warning);
+            }
+        }
+
+        var prompt = JsonImportDialog.BuildPrompt(JsonTemplate, hints);
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", prompt);
+            _promptFallback = null;
+            Snackbar.Add("AI prompt copied.", Severity.Success);
+        }
+        catch (JSException)
+        {
+            // Browsers allow the clipboard only over HTTPS or localhost.
+            _promptFallback = prompt;
+        }
+    }
+
+    private async Task AddJsonRowsAsync()
+    {
+        _busy = true;
+        _jsonError = null;
+        try
+        {
+            var response = await FromJson!(_json);
+            if (response is not null)
+            {
+                _lookups = response.Lookups;
+                _notes.AddRange(response.Notes);
+                _rows.AddRange(response.Documents.Select(d => new Row { Source = d, Payload = d.Payload }));
+                _json = string.Empty;
+                _showJson = false;
+            }
+        }
+        catch (JsonException ex)
+        {
+            _jsonError = $"Invalid JSON: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 }

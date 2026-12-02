@@ -246,6 +246,7 @@
             { x => x.Title, "Import banks" },
             { x => x.Template, JsonImportTemplates.Banks },
             { x => x.Validate, ValidateImportAsync },
+            { x => x.PromptHints, BankPromptHintsAsync },
             { x => x.Import, ImportAsync }
         };
 
@@ -310,5 +311,14 @@
             Snackbar.Add($"Import failed: {ex.Message}", Severity.Error);
             return false;
         }
+    }
+
+    
+    async Task<string?> BankPromptHintsAsync()
+    {
+        var parents = await BankService.GetParentBanksLookupAsync(excludeBankId: null);
+        return JsonImportHints.Join(
+            JsonImportHints.Countries(_countries, "country"),
+            JsonImportHints.Names(parents.Select(p => p.Name), "parentBank", "bank"));
     }
 }

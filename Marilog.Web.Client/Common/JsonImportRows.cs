@@ -58,6 +58,35 @@
         public string? BankSwiftCode { get; set; }
     }
 
+    public sealed class SwiftTransferJsonRow
+    {
+        public string? SwiftReference { get; set; }
+        public DateOnly? TransactionDate { get; set; }
+        public string? Currency { get; set; }
+        public decimal? Amount { get; set; }
+        public string? SenderCompany { get; set; }
+        public string? ReceiverCompany { get; set; }
+        public string? SenderBank { get; set; }
+        public string? ReceiverBank { get; set; }
+        public string? PaymentReference { get; set; }
+    }
+
+    public sealed class DocumentJsonRow
+    {
+        public string? Side { get; set; }
+        public string? DocType { get; set; }
+        public string? DocNumber { get; set; }
+        public string? Reference { get; set; }
+        public DateOnly? DocDate { get; set; }
+        public DateOnly? DocDue { get; set; }
+        public string? Currency { get; set; }
+        public decimal? Total { get; set; }
+        public string? Supplier { get; set; }
+        public string? Buyer { get; set; }
+        public string? Vessel { get; set; }
+        public string? Port { get; set; }
+    }
+
     /// <summary>Sample JSON per entity — the dialog placeholder and the AI prompt.</summary>
     public static class JsonImportTemplates
     {
@@ -120,6 +149,41 @@
                 "bankName": null,
                 "iban": null,
                 "bankSwiftCode": null
+              }
+            ]
+            """;
+
+        public const string SwiftTransfers = """
+            [
+              {
+                "swiftReference": "FT26330ABC123",
+                "transactionDate": "2026-11-26",
+                "currency": "USD",
+                "amount": 25000.00,
+                "senderCompany": "WKA Ocean Shipping LLC",
+                "receiverCompany": "Gulf Agency Company LLC",
+                "senderBank": "EBILAEAD",        // bank name or SWIFT/BIC
+                "receiverBank": null,            // bank name or SWIFT/BIC
+                "paymentReference": "INV-1234"
+              }
+            ]
+            """;
+
+        public const string Documents = """
+            [
+              {
+                "side": "Expense",               // Expense | Revenue | AssetPurchase | AssetSale
+                "docType": "PDA",                // document type code or name
+                "docNumber": "INV-1234",
+                "reference": null,
+                "docDate": "2026-11-20",
+                "docDue": null,
+                "currency": "USD",
+                "total": 4500.00,
+                "supplier": "Gulf Agency Company LLC", // null = our own company (on revenue)
+                "buyer": null,                   // null = our own company (on expenses)
+                "vessel": "MARIAM",              // vessel name or IMO number
+                "port": "Jebel Ali"              // port name or code
               }
             ]
             """;
