@@ -18,15 +18,18 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         private readonly IRepository<Document> _repo;
         private readonly IRepository<Currency> _currencyRepo;
         private readonly IRepository<DocumentType> _docTypeRepo;
+        private readonly IRepository<SwiftTransfer> _swiftRepo;
 
         public DocumentService(
             IRepository<Document> repo,
             IRepository<Currency> currencyRepo,
-            IRepository<DocumentType> docTypeRepo)
+            IRepository<DocumentType> docTypeRepo,
+            IRepository<SwiftTransfer> swiftRepo)
         {
             _repo = repo;
             _currencyRepo = currencyRepo;
             _docTypeRepo = docTypeRepo;
+            _swiftRepo = swiftRepo;
         }
 
         // ══ Queries ═══════════════════════════════════════════════════════════════
@@ -415,11 +418,16 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 .OrderByDescending(r => r.Total)
                 .ToList();
         }
-
-
         // ══ Statement of account ══════════════════════════════════════════════════
-        // Every document between the two parties (both directions, all sides except None),
-        // with its adjustments and payments as separate lines, in base currency.
+        // The balance between the two parties is documents (with their adjustments) against
+        // the money that actually moved between them — not against allocations:
+        //  • every SWIFT between the two is a line on its own date, allocated or not, so money
+        //    paid in advance (a PDA) or overpaid shows in the balance until a later invoice uses it;
+        //  • a payment funded by one of those SWIFTs is matching only — the SWIFT already counts;
+        //  • a payment without a SWIFT (cash, …) or funded by a SWIFT from a third company
+        //    stays a line of its own, as before.
+        // Incoming SWIFTs count once the bank confirms them (Received); our own outgoing ones count
+        // from the transaction date. Cancelled ones never count. In base currency.
         // Debit = the buyer owes more, Credit = the buyer owes less.
         public async Task<StatementReport> GetStatementAsync(
             int sellerId, int buyerId, DateOnly? from, DateOnly? to, CancellationToken ct = default)
@@ -443,9 +451,37 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     IssuedBySeller = x.SupplierId == sellerId,
                     x.Currency.ExchangeRate,
                     Adjustments = x.Adjustments.Select(a => new { a.AdjustmentDate, a.Amount, a.Reason }).ToList(),
-                    Payments = x.Payments.Select(p => new { p.PaymentDate, p.PaidAmount, p.PaymentMethod }).ToList()
+                    Payments = x.Payments.Select(p => new { p.PaymentDate, p.PaidAmount, p.PaymentMethod, p.SwiftTransferId }).ToList()
                 })
                 .ToListAsync(ct);
+
+            var transfers = (await _swiftRepo.Query()
+                .AsNoTracking()
+                .Where(s => s.IsActive && !s.IsDeleted && s.Status != SwiftTransferStatus.Cancelled &&
+                            ((s.SenderCompanyId == sellerId && s.ReceiverCompanyId == buyerId) ||
+                             (s.SenderCompanyId == buyerId && s.ReceiverCompanyId == sellerId)))
+                .Select(s => new
+                {
+                    s.Id,
+                    s.SwiftReference,
+                    s.TransactionDate,
+                    s.ReceivedDate,
+                    s.Status,
+                    s.Amount,
+                    SentBySeller = s.SenderCompanyId == sellerId,
+                    SenderIsOwn = s.SenderCompany != null && s.SenderCompany.IsOwnCompany,
+                    SenderName = s.SenderCompany != null ? s.SenderCompany.CompanyName : null,
+                    ReceiverName = s.ReceiverCompany != null ? s.ReceiverCompany.CompanyName : null,
+                    CurrencyCode = s.Currency.CurrencyCode,
+                    s.Currency.ExchangeRate,
+                    Allocated = s.Payments.Sum(p => p.PaidAmount)
+                })
+                .ToListAsync(ct))
+                // Incoming money not yet confirmed by the bank isn't on the account yet.
+                .Where(s => s.Status == SwiftTransferStatus.Received || s.SenderIsOwn)
+                .ToList();
+
+            var countedSwiftIds = transfers.Select(s => s.Id).ToHashSet();
 
             // (date, order within the day, line) — signed amount: + = buyer owes more
             var entries = new List<(DateOnly Date, int Order, string Description, int DocumentId, decimal Amount)>();
@@ -469,9 +505,23 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     Add(a.AdjustmentDate, 1, $"Adjustment — {d.DocNumber}{(string.IsNullOrWhiteSpace(a.Reason) ? "" : ": " + a.Reason)}",
                         d.Id, a.Amount * toBase * sign);
 
-                foreach (var p in d.Payments)
+                // A payment funded by a SWIFT between the two parties is matching only: the SWIFT line counts the money.
+                foreach (var p in d.Payments.Where(p => p.SwiftTransferId is null || !countedSwiftIds.Contains(p.SwiftTransferId.Value)))
                     Add(p.PaymentDate, 2, $"Payment ({p.PaymentMethod}) — {d.DocNumber}",
                         d.Id, -p.PaidAmount * toBase * sign);
+            }
+
+            foreach (var s in transfers)
+            {
+                var toBase = s.ExchangeRate / baseRate.ExchangeRate;
+                var sign = s.SentBySeller ? 1m : -1m;   // money from the buyer reduces what it owes; a refund from the seller increases it
+                var unallocated = s.Amount - s.Allocated;
+                var note = unallocated > 0
+                    ? $" — {unallocated.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} {s.CurrencyCode} not allocated"
+                    : string.Empty;
+
+                // DocumentId 0: a SWIFT line isn't a document.
+                Add(s.ReceivedDate ?? s.TransactionDate, 2, $"SWIFT {s.SwiftReference}{note}", 0, s.Amount * toBase * sign);
             }
 
             var ordered = entries.OrderBy(e => e.Date).ThenBy(e => e.Order).ThenBy(e => e.DocumentId).ToList();
@@ -493,11 +543,19 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     Balance = balance
                 });
             }
+
+            // Party names from the first document, or from the first SWIFT when there are no documents.
             var first = docs.FirstOrDefault();
+            var firstTransfer = transfers.FirstOrDefault();
+            var sellerName = first is null ? null : first.IssuedBySeller ? first.SupplierName : first.BuyerName;
+            var buyerName = first is null ? null : first.IssuedBySeller ? first.BuyerName : first.SupplierName;
+            sellerName ??= firstTransfer is null ? null : firstTransfer.SentBySeller ? firstTransfer.SenderName : firstTransfer.ReceiverName;
+            buyerName ??= firstTransfer is null ? null : firstTransfer.SentBySeller ? firstTransfer.ReceiverName : firstTransfer.SenderName;
+
             return new StatementReport
             {
-                SellerName = (first is null ? null : first.IssuedBySeller ? first.SupplierName : first.BuyerName) ?? string.Empty,
-                BuyerName = (first is null ? null : first.IssuedBySeller ? first.BuyerName : first.SupplierName) ?? string.Empty,
+                SellerName = sellerName ?? string.Empty,
+                BuyerName = buyerName ?? string.Empty,
                 From = from,
                 To = to,
                 BaseCurrencyCode = baseRate.Code,
