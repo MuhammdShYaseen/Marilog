@@ -349,10 +349,12 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             var baseRate = await GetBaseCurrencyExchangeRate(ct);
             var today = DateOnly.FromDateTime(DateTime.Today);
 
-            var open = await Operating()
+            // Every open document with a financial side, assets included: an unpaid asset purchase
+            // is a real payable, an unpaid asset sale a real receivable (they stay out of P&L only).
+            var open = await _repo.Query()
                 .AsNoTracking()
                 .Where(x => x.IsActive &&
-                            (x.Side == FinancialSide.Revenue || x.Side == FinancialSide.Expense) &&
+                            x.Side != FinancialSide.None &&
                             (x.Payments.Sum(p => (decimal?)p.PaidAmount) ?? 0m)
                             < x.TotalAmount + (x.Adjustments.Sum(a => (decimal?)a.Amount) ?? 0m))
                 .Select(x => new
@@ -371,11 +373,11 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 .ToListAsync(ct);
 
             var payables = open
-                .Where(x => x.Side == FinancialSide.Expense)
+                     .Where(x => x.Side is FinancialSide.Expense or FinancialSide.AssetPurchase)
                                 .Select(x => (x.SupplierId, x.SupplierName, x.BuyerId, x.DocDue ?? x.DocDate, x.Remaining * x.ExchangeRate / baseRate.ExchangeRate));
 
             var receivables = open
-                .Where(x => x.Side == FinancialSide.Revenue)
+                     .Where(x => x.Side is FinancialSide.Revenue or FinancialSide.AssetSale)
                                 .Select(x => (x.BuyerId, x.BuyerName, x.SupplierId, x.DocDue ?? x.DocDate, x.Remaining * x.ExchangeRate / baseRate.ExchangeRate));
 
             return new AgingReport
