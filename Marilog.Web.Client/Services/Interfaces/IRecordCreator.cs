@@ -9,5 +9,6 @@ namespace Marilog.Web.Client.Services.Interfaces
         Task<int?> CreateSwiftTransferAsync(CreateSwiftTransferRequest? prefill = null, CancellationToken ct = default);
         Task<int?> CreatePaymentAsync(int documentId, CancellationToken ct = default);
         Task<int?> CreateAdjustmentAsync(int documentId, CancellationToken ct = default);
+        Task<int?> CreateContractAsync(CancellationToken ct = default);
     }
 }

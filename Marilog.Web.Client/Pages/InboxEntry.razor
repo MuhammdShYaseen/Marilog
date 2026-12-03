@@ -5,6 +5,7 @@
 @using Marilog.Contracts.DTOs.Reports.InboxEntryReport
 @using Marilog.Contracts.DTOs.Requests.DocumentDTOs
 @using Marilog.Contracts.DTOs.Requests.InboxEntryDTOs
+@using Marilog.Contracts.DTOs.Requests.SwiftTransferDTOs
 @using Marilog.Contracts.Interfaces.Services.SystemServices
 @using Marilog.Kernel.Enums
 @using Marilog.Shared.UI.Pages.Inbox
@@ -255,7 +256,74 @@ else
             case EntityType.Document:
                 await CreateDocumentFrom(args.entry);
                 break;
+            case EntityType.SwiftTransfer:
+                await CreateSwiftFrom(args.entry);
+                break;
+            case EntityType.Payment:
+            case EntityType.DocumentAdjustment:
+                await CreateOnDocumentFrom(args.entry, args.type);
+                break;
+            case EntityType.AContract:
+                await CreateContractFrom(args.entry);
+                break;
         }
+    }
+
+    private async Task CreateSwiftFrom(InboxEntryResponse entry)
+    {
+        var id = await RecordCreator.CreateSwiftTransferAsync(new CreateSwiftTransferRequest { TransactionDate = entry.ReceivedDate });
+        if (id is null) return;
+
+        await LinkCreated(entry, EntityType.SwiftTransfer, id.Value);
+    }
+
+    // A payment or an adjustment belongs to a document: the entry's own linked document
+    // when it has exactly one, otherwise the user picks one.
+    private async Task CreateOnDocumentFrom(InboxEntryResponse entry, EntityType type)
+    {
+        var linkedDocs = entry.Links
+            .Where(l => l.EntityType == EntityType.Document)
+            .Select(l => l.EntityId)
+            .Distinct()
+            .ToList();
+
+        int documentId;
+        if (linkedDocs.Count == 1)
+        {
+            documentId = linkedDocs[0];
+        }
+        else
+        {
+            Func<EntityType, string?, Task<List<LinkCandidateResponse>>> search =
+                async (t, term) => await InboxService.SearchLinkCandidatesAsync(t, term);
+
+            var parameters = new DialogParameters<LinkRecordDialog>
+            {
+                { x => x.Search, search },
+                { x => x.FixedType, EntityType.Document },
+                { x => x.ActionText, "Continue" }
+            };
+            var dialog = await DialogService.ShowAsync<LinkRecordDialog>($"{InboxTypeNames.Of(type)} — on which document?", parameters);
+            var result = await dialog.Result;
+            if (result is null || result.Canceled) return;
+
+            (_, documentId) = ((EntityType, int))result.Data!;
+        }
+
+        var id = type == EntityType.Payment
+            ? await RecordCreator.CreatePaymentAsync(documentId)
+            : await RecordCreator.CreateAdjustmentAsync(documentId);
+        if (id is null) return;
+
+        await LinkCreated(entry, type, id.Value);
+    }
+
+    private async Task CreateContractFrom(InboxEntryResponse entry)
+    {
+        var id = await RecordCreator.CreateContractAsync();
+        if (id is null) return;
+
+        await LinkCreated(entry, EntityType.AContract, id.Value);
     }
 
     private async Task CreateDocumentFrom(InboxEntryResponse entry)

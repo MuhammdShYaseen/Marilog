@@ -7,16 +7,19 @@
 <MudDialog>
     <DialogContent>
         <MudGrid>
-            <MudItem xs="12" sm="4">
-                <MudSelect T="EntityType" Value="_type" ValueChanged="OnTypeChanged"
-                           Label="Type" Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var type in InboxLinkTargets.All)
-                    {
-                        <MudSelectItem T="EntityType" Value="type">@InboxTypeNames.Of(type)</MudSelectItem>
-                    }
-                </MudSelect>
-            </MudItem>
-            <MudItem xs="12" sm="8">
+            @if (FixedType is null)
+            {
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="EntityType" Value="_type" ValueChanged="OnTypeChanged"
+                               Label="Type" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        @foreach (var type in InboxLinkTargets.All)
+                        {
+                            <MudSelectItem T="EntityType" Value="type">@InboxTypeNames.Of(type)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            }
+            <MudItem xs="12" sm="@(FixedType is null ? 8 : 12)">
                 @* @key resets the search box when the type changes *@
                 <MudAutocomplete @key="_type"
                                  T="LinkCandidateResponse"
@@ -39,7 +42,7 @@
                    Color="Color.Primary"
                    OnClick="Submit"
                    Disabled="_selected is null">
-            Link
+            @ActionText
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -49,8 +52,19 @@
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter, EditorRequired] public Func<EntityType, string?, Task<List<LinkCandidateResponse>>> Search { get; set; } = default!;
 
+    /// <summary>Searches one type only and hides the type picker (e.g. choosing the document for a payment).</summary>
+    [Parameter] public EntityType? FixedType { get; set; }
+
+    /// <summary>Text of the confirm button.</summary>
+    [Parameter] public string ActionText { get; set; } = "Link";
+
     private EntityType _type = EntityType.Document;
     private LinkCandidateResponse? _selected;
+
+    protected override void OnInitialized()
+    {
+        if (FixedType is { } type) _type = type;
+    }
 
     private void OnTypeChanged(EntityType type)
     {

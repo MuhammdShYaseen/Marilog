@@ -49,14 +49,18 @@
 
         @if (!Entry.IsCancelled)
         {
-            @foreach (var type in CreatableTypes)
-            {
-                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Style="text-transform:none"
-                           StartIcon="@Icons.Material.Filled.Add"
-                           OnClick="@(() => OnCreateFromClicked.InvokeAsync((Entry, type)))">
-                    New @InboxTypeNames.Of(type)
-                </MudButton>
-            }
+            <MudMenu Label="New from entry"
+                     StartIcon="@Icons.Material.Filled.Add"
+                     EndIcon="@Icons.Material.Filled.ArrowDropDown"
+                     Variant="Variant.Text"
+                     Color="Color.Primary"
+                     Size="Size.Small"
+                     Dense="true">
+                @foreach (var type in CreatableTypes)
+                {
+                    <MudMenuItem OnClick="@(() => OnCreateFromClicked.InvokeAsync((Entry, type)))">@InboxTypeNames.Of(type)</MudMenuItem>
+                }
+            </MudMenu>
 
             <MudTooltip Text="The number stays reserved">
                 <MudButton Variant="Variant.Text" Color="Color.Warning" Size="Size.Small" Style="text-transform:none"
@@ -208,7 +212,8 @@
 
     [Parameter] public EventCallback<(InboxEntryResponse, EntityType)> OnCreateFromClicked { get; set; }
 
-    private static readonly EntityType[] CreatableTypes = [EntityType.Document];
+    private static readonly EntityType[] CreatableTypes =
+    [EntityType.Document, EntityType.SwiftTransfer, EntityType.Payment, EntityType.DocumentAdjustment, EntityType.AContract];
     private string StatusText =>
         Entry.IsCancelled ? "Cancelled" : Entry.IsProcessed ? "Processed" : "Pending";
 
