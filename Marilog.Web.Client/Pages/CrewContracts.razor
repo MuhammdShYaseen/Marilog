@@ -149,7 +149,7 @@ else if (!_loading)
         var req = (CreateCrewContractRequest)result.Data!;
         try
         {
-            await CrewContractService.CreateAsync(
+            var created = await CrewContractService.CreateAsync(
                 req.DurationInMonth,
                 req.PersonId,
                 req.VesselId,
@@ -158,6 +158,9 @@ else if (!_loading)
                 req.SignOnDate,
                 req.SignOnPort,
                 req.Notes);
+
+            if (req.WagesPaidBy != WagesPaidBy.Office)
+                await CrewContractService.SetWagesPaidByAsync(created.ContractId, req.WagesPaidBy);
 
             Snackbar.Add("Contract created.", Severity.Success);
             await LoadAsync();
@@ -184,7 +187,7 @@ else if (!_loading)
         var result  = await dialog.Result;
         if (result is null || result.Canceled) return;
 
-        var req     = (UpdateCrewContractRequest)result.Data!;
+        var req = (UpdateCrewContractRequest)result.Data!;
         var outcome = await CrewContractService.UpdateAsync(
             req.Id,
             req.DurationInMonth,
@@ -196,13 +199,25 @@ else if (!_loading)
             req.SignOnPort,
             req.Notes);
 
-        if (outcome.IsSuccess)
+        if (!outcome.IsSuccess)
         {
-            Snackbar.Add("Contract updated.", Severity.Success);
-            await LoadAsync();
-        }
-        else
             Snackbar.Add(outcome.Error!, Severity.Error);
+            return;
+        }
+
+        try
+        {
+            if (req.WagesPaidBy != contract.WagesPaidBy)
+                await CrewContractService.SetWagesPaidByAsync(req.Id, req.WagesPaidBy);
+
+            Snackbar.Add("Contract updated.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+
+        await LoadAsync();
     }
 
     private async Task OpenSignOffDialog(CrewContractResponse contract)

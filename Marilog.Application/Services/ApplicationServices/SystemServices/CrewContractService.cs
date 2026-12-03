@@ -311,6 +311,23 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             return Result.Ok();
         }
 
+
+        // Who pays the wages decides whether the office payroll counts as an expense in the reports,
+        // so it can't change once a payroll is approved (that would move the expense in or out).
+        public async Task<Result> SetWagesPaidByAsync(int id, WagesPaidBy wagesPaidBy, CancellationToken ct = default)
+        {
+            var contract = await GetOrThrowAsync(id, ct);
+            if (contract.WagesPaidBy == wagesPaidBy) return Result.Ok();
+
+            await EnsureNoPostedPayrollsAsync(id,
+                "Who pays the wages cannot change after a payroll has been approved. Cancel the approved payrolls first.", ct);
+
+            contract.SetWagesPaidBy(wagesPaidBy);
+            _repo.Update(contract);
+            await _repo.SaveChangesAsync(ct);
+            return Result.Ok();
+        }
+
         public async Task<Result> SignOffAsync(int id, DateOnly signOffDate, int? signOffPort = null, CancellationToken ct = default)
         {
             var contract = await GetOrThrowAsync(id, ct);
@@ -579,6 +596,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 ContractDurationMonths = x.DurationInMonth != null ? x.DurationInMonth : null,
                 IsActive = x.IsActive,
                 Notes = x.Notes,
+                WagesPaidBy = x.WagesPaidBy,
                 // Same rule as payroll (CrewWageRules) — evaluated client-side in the final projection.
                 ContractDurationDays = CrewWageRules.CountServiceDays(
                     x.SignOnDate, x.SignOffDate, x.SignOnDate, x.SignOffDate ?? today),

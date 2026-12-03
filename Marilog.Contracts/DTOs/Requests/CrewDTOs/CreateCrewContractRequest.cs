@@ -11,5 +11,8 @@
         public string? Notes { get; set; }
 
         public int DurationInMonth {  get; set; }
+
+        // Applied with SetWagesPaidByAsync after create/update (the create/update endpoints don't take it).
+        public Marilog.Kernel.Enums.WagesPaidBy WagesPaidBy { get; set; } = Marilog.Kernel.Enums.WagesPaidBy.Office;
     }
 }

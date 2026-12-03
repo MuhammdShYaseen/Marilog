@@ -156,6 +156,14 @@ namespace Marilog.Presentation.Controllers.SystemControllers
             return NoContent();
         }
 
+
+        [HttpPatch("{id:int}/wages-paid-by")]
+        public async Task<IActionResult> SetWagesPaidBy(int id, [FromBody] SetWagesPaidByRequest request, CancellationToken ct)
+        {
+            await _service.SetWagesPaidByAsync(id, request.WagesPaidBy, ct);
+            return NoContent();
+        }
+
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id, CancellationToken ct)
         {

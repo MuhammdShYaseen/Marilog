@@ -1,5 +1,6 @@
 @using Marilog.Contracts.DTOs.Requests.CrewDTOs
 @using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.CrewContracts
 
@@ -121,7 +122,18 @@
                               Variant="Variant.Outlined"
                               Margin="Margin.Dense" />
             </MudItem>
-
+            @* Wages paid by — decides whether the office payroll counts as an expense *@
+            <MudItem xs="12" sm="6">
+                <MudSelect T="WagesPaidBy"
+                           @bind-Value="_wagesPaidBy"
+                           Label="Wages paid by"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           HelperText="@(_wagesPaidBy == WagesPaidBy.Office ? "Office payroll counts as expense" : "Paid on board — payroll for checking only")">
+                    <MudSelectItem T="WagesPaidBy" Value="WagesPaidBy.Office">Office</MudSelectItem>
+                    <MudSelectItem T="WagesPaidBy" Value="WagesPaidBy.Master">Master (on board)</MudSelectItem>
+                </MudSelect>
+            </MudItem>
             @* Notes *@
             <MudItem xs="12">
                 <MudTextField @bind-Value="_notes"
@@ -163,6 +175,7 @@
     private DateTime? _signOnDate;
     private int? _signOnPort;
     private string? _notes;
+    private WagesPaidBy _wagesPaidBy = WagesPaidBy.Office;
 
     private bool IsValid =>
         _personId > 0 &&
@@ -188,6 +201,7 @@
         _signOnDate = Contract.SignOnDate.ToDateTime(TimeOnly.MinValue);
         _signOnPort = Contract.SignOnPort;
         _notes = Contract.Notes;
+        _wagesPaidBy = Contract.WagesPaidBy;
         _durationInMonth = Contract.ContractDurationMonths ?? 6;
         // DurationInMonth غير موجود في Response → نتركه بالقيمة الافتراضية
     }
@@ -207,7 +221,8 @@
                 DurationInMonth = _durationInMonth,
                 SignOnDate = DateOnly.FromDateTime(_signOnDate!.Value),
                 SignOnPort = _signOnPort,
-                Notes = _notes
+                Notes = _notes,
+                WagesPaidBy = _wagesPaidBy
             }));
         }
         else
@@ -222,7 +237,8 @@
                 DurationInMonth = _durationInMonth,
                 SignOnDate = DateOnly.FromDateTime(_signOnDate!.Value),
                 SignOnPort = _signOnPort,
-                Notes = _notes
+                Notes = _notes,
+                WagesPaidBy = _wagesPaidBy
             }));
         }
     }

@@ -123,6 +123,13 @@ namespace Marilog.Client.Services.SystemServices
             return Result.Ok();
         }
 
+        public async Task<Result> SetWagesPaidByAsync(int id, Marilog.Kernel.Enums.WagesPaidBy wagesPaidBy, CancellationToken ct = default)
+        {
+            var http = await _http.PatchAsJsonAsync($"{Base}/{id}/wages-paid-by",
+                new SetWagesPaidByRequest { WagesPaidBy = wagesPaidBy }, ct);
+            await http.EnsureSuccessWithMessageAsync(ct);
+            return Result.Ok();
+        }
         public async Task<Result> DeleteAsync(int id, CancellationToken ct = default)
         {
             var http = await _http.DeleteAsync($"{Base}/{id}", ct);

@@ -1,6 +1,7 @@
 using Marilog.Contracts.DTOs.Reports.CrewContractReports;
 using Marilog.Contracts.DTOs.Requests.CrewDTOs;
 using Marilog.Contracts.DTOs.Responses;
+using Marilog.Kernel.Enums;
 using Marilog.Kernel.Primitives;
 
 namespace Marilog.Contracts.Interfaces.Services.SystemServices
@@ -14,7 +15,7 @@ namespace Marilog.Contracts.Interfaces.Services.SystemServices
         Task<IReadOnlyList<CrewContractResponse>> GetActiveByVesselAsync(int vesselId, CancellationToken ct = default);
         Task<CrewContractResponse?>              GetActiveMasterAsync(int vesselId, CancellationToken ct = default);
         Task<IReadOnlyList<CrewContractResponse>> GetActiveOnDateAsync(DateOnly date, CancellationToken ct = default);
-
+        Task<Result> SetWagesPaidByAsync(int id, WagesPaidBy wagesPaidBy, CancellationToken ct = default);
         Task<IReadOnlyList<CrewContractResponse>> GetAllAsync(CancellationToken ct = default);
 
         // ── Commands ─────────────────────────────────────────────────────────────

@@ -33,5 +33,6 @@ namespace Marilog.Contracts.DTOs.Responses
         public PortResponse? SignOffPortNav { get;  set; } = new PortResponse();
         public CrewContractStatus ContractStatus { get; set; }
         public string? Notes { get;  set; }
+        public WagesPaidBy WagesPaidBy { get; set; }
     }
 }
