@@ -16,11 +16,14 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         private readonly IRepository<Document> _repo;
         private readonly IRepository<SwiftTransfer> _swiftRepo;
         private readonly IRepository<Currency> _currencyRepo;
-        public PaymentService(IRepository<Document> documentRepo, IRepository<SwiftTransfer> swiftRepo, IRepository<Currency> currencyRepo) 
+        private readonly IRepository<CrewPayroll> _payrollRepo;
+        public PaymentService(IRepository<Document> documentRepo, IRepository<SwiftTransfer> swiftRepo,
+            IRepository<Currency> currencyRepo, IRepository<CrewPayroll> payrollRepo)
         {
             _repo = documentRepo;
             _swiftRepo = swiftRepo;
             _currencyRepo = currencyRepo;
+            _payrollRepo = payrollRepo;
         }
         public async Task<PaymentResponse> AddPaymentAsync(int documentId, AddPaymentRequest create, CancellationToken ct = default)
         {
@@ -349,6 +352,9 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     PaymentDescription = r.PaymentDescription
                 })
                 .ToList();
+            // Office payroll payments are cash going out like any expense payment.
+            allPayments.AddRange(await GetPayrollDisbursementRowsAsync(options, baseRate.ExchangeRate, ct));
+            allPayments = allPayments.OrderByDescending(p => p.PaymentDate).ToList();
 
             // Operating payments feed every total and summary below; asset payments only feed the Investing line.
             var payments = allPayments.Where(p => p.Side is FinancialSide.Revenue or FinancialSide.Expense).ToList();
@@ -508,6 +514,88 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
         // Money in: revenue and asset sales. Money out: expenses and asset purchases.
         private static bool IsCashIn(FinancialSide side) => side is FinancialSide.Revenue or FinancialSide.AssetSale;
+
+
+        // ══ Office payroll disbursements for the payments report ══════════════════
+        // Confirmed payments of office-paid payrolls are cash going out like any expense payment.
+        // Master-paid contracts stay out (paid on board, booked as Crew Salaries documents).
+        // Filters a payroll payment can't satisfy return nothing; the rest apply as for payments.
+        private async Task<List<PaymentReportRow>> GetPayrollDisbursementRowsAsync(
+            FilterPaymentOptionsRequest options, decimal baseRate, CancellationToken ct)
+        {
+            if (options.SupplierIds.Count > 0 || options.BuyerIds.Count > 0 || options.DocTypeIds.Count > 0 ||
+                options.VoyageIds.Count > 0 || options.PaymentStatus.HasValue || options.SwiftOnly == true ||
+                (options.Side.HasValue && options.Side != FinancialSide.Expense))
+                return [];
+
+            var query = _payrollRepo.Query()
+                .AsNoTracking()
+                .Where(p => p.IsActive && p.Contract.WagesPaidBy == WagesPaidBy.Office)
+                .SelectMany(p => p.Disbursements, (p, d) => new { Payroll = p, Disbursement = d })
+                .Where(x => x.Disbursement.Status == DisbursementStatus.Confirmed);
+
+            if (options.VesselIds.Count > 0)
+                query = query.Where(x => options.VesselIds.Contains(x.Payroll.Contract.VesselID));
+
+            if (options.FromDate.HasValue)
+                query = query.Where(x => x.Disbursement.PaidOn >= options.FromDate.Value);
+
+            if (options.ToDate.HasValue)
+                query = query.Where(x => x.Disbursement.PaidOn <= options.ToDate.Value);
+
+            if (!options.FromDate.HasValue && !options.ToDate.HasValue && options.LastDays.HasValue)
+            {
+                var threshold = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-options.LastDays.Value));
+                query = query.Where(x => x.Disbursement.PaidOn >= threshold);
+            }
+
+            if (options.PaymentMethod.HasValue)
+                query = query.Where(x => x.Disbursement.Method == options.PaymentMethod.Value);
+
+            if (options.MinAmount.HasValue)
+                query = query.Where(x => x.Disbursement.Amount >= options.MinAmount.Value);
+
+            if (options.MaxAmount.HasValue)
+                query = query.Where(x => x.Disbursement.Amount <= options.MaxAmount.Value);
+
+            var rows = await query
+                .Select(x => new
+                {
+                    DisbursementId = x.Disbursement.Id,
+                    x.Disbursement.PaidOn,
+                    x.Disbursement.Amount,
+                    x.Disbursement.Method,
+                    x.Disbursement.Reference,
+                    x.Disbursement.RecipientName,
+                    x.Payroll.PayrollMonth,
+                    PersonName = x.Payroll.Contract.Person.FullName,
+                    VesselId = x.Payroll.Contract.VesselID,
+                    VesselName = x.Payroll.Contract.Vessel.VesselName,
+                    CurrencyCode = x.Payroll.Currency.CurrencyCode,
+                    x.Payroll.Currency.ExchangeRate
+                })
+                .ToListAsync(ct);
+
+            return rows
+                .Select(r => new PaymentReportRow
+                {
+                    PaymentId = r.DisbursementId,
+                    PaymentDate = r.PaidOn,
+                    PaidAmount = r.Amount,
+                    PaidAmountBase = r.Amount * r.ExchangeRate / baseRate,
+                    PaymentMethod = r.Method,
+                    DocNumber = $"Payroll {r.PayrollMonth:MMM yyyy}",
+                    DocDate = r.PayrollMonth,
+                    DocTypeName = "Crew payroll",
+                    Side = FinancialSide.Expense,
+                    CurrencyCode = r.CurrencyCode,
+                    SupplierName = r.PersonName,   // the crew member paid — not a company, so no SupplierId
+                    VesselId = r.VesselId,
+                    VesselName = r.VesselName,
+                    PaymentDescription = r.Reference ?? r.RecipientName
+                })
+                .ToList();
+        }
         private static bool IsCashOut(FinancialSide side) => side is FinancialSide.Expense or FinancialSide.AssetPurchase;
     }
 }
