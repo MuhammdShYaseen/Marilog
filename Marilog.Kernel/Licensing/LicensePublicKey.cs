@@ -11,7 +11,8 @@ namespace Marilog.Kernel.Licensing
     {
         public const string Pem = """
             -----BEGIN PUBLIC KEY-----
-            REPLACE-WITH-THE-KEY-FROM-generate-keys
+            MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE5ecTxctxQQ4yyt5XL6Z4TdZu9k3m
+            /jmLbBW+Vg3I2hr46pbP9YMZJ8mlVpCDBC7V3z/vq77Bu2a3gWCy6sAhBQ==
             -----END PUBLIC KEY-----
             """;
 

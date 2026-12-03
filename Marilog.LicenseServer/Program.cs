@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
-using System.ComponentModel;
 
 // ── Command-line jobs (run on the server, never from the web) ────────────────
 if (args is ["generate-keys", ..])
