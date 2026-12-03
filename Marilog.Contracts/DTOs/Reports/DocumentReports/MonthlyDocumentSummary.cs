@@ -12,5 +12,8 @@
         public decimal Expense { get; set; }
         public decimal NetPosition { get; set; }
         public int Count { get; set; }
+
+        /// <summary>Office-paid crew payroll included in Expense (base currency).</summary>
+        public decimal PayrollExpense { get; set; }
     }
 }

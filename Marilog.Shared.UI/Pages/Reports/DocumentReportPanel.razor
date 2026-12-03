@@ -284,7 +284,7 @@ else if (_documentReport is not null)
     }
 
     @* 3. Financial Overview ─────────────────────────────── *@
-    @if (_documentReport.RevenueSideSummary?.Any() == true || _documentReport.ExpenseSideSummary?.Any() == true)
+    @if (_documentReport.RevenueSideSummary?.Any() == true || _documentReport.ExpenseSideSummary?.Any() == true || _documentReport.PayrollExpense > 0)
     {
         <div class="wa-rpt-section-title">Financial Overview</div>
         <MudGrid Spacing="2" Class="mb-4">
@@ -307,12 +307,17 @@ else if (_documentReport is not null)
                 <div class="wa-rpt-card wa-rpt-accent-error">
                     <div class="wa-rpt-card-label">Expense</div>
                     <div class="wa-rpt-card-value wa-rpt-neg">
-                        @($"{_documentReport.ExpenseSideSummary?.Sum(x => x.TotalValue) ?? 0:N2}")
+                        @($"{(_documentReport.ExpenseSideSummary?.Sum(x => x.TotalValue) ?? 0) + _documentReport.PayrollExpense:N2}")
                         <span class="wa-rpt-card-unit">@_documentReport.BaseCurrencyCode</span>
                     </div>
                     <div class="wa-rpt-card-sub">
                         Paid @($"{_documentReport.ExpenseSideSummary?.Sum(x => x.TotalPaid) ?? 0:N2}")
                         &middot; Due @($"{_documentReport.ExpenseSideSummary?.Sum(x => x.TotalRemain) ?? 0:N2}")
+                        @if (_documentReport.PayrollExpense > 0)
+                        {
+                            <br />
+                            @($"Incl. crew payroll {_documentReport.PayrollExpense:N2}")
+                        }
                     </div>
                 </div>
             </MudItem>

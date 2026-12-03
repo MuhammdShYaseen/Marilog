@@ -19,17 +19,20 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         private readonly IRepository<Currency> _currencyRepo;
         private readonly IRepository<DocumentType> _docTypeRepo;
         private readonly IRepository<SwiftTransfer> _swiftRepo;
+        private readonly IRepository<CrewPayroll> _payrollRepo;
 
         public DocumentService(
             IRepository<Document> repo,
             IRepository<Currency> currencyRepo,
             IRepository<DocumentType> docTypeRepo,
-            IRepository<SwiftTransfer> swiftRepo)
+            IRepository<SwiftTransfer> swiftRepo,
+            IRepository<CrewPayroll> payrollRepo)
         {
             _repo = repo;
             _currencyRepo = currencyRepo;
             _docTypeRepo = docTypeRepo;
             _swiftRepo = swiftRepo;
+            _payrollRepo = payrollRepo;
         }
 
         // ══ Queries ═══════════════════════════════════════════════════════════════
@@ -1154,6 +1157,11 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
             var totalOriginalValueBase = totalValueBase - totalAdjustmentsBase;
 
+            // ─── Crew payroll (office-paid) ──────────────────────────────────────
+            // An expense of its month and vessel from approval on; kept apart from the
+            // document totals (TotalValue / Paid / Remaining stay documents only).
+            var payroll = await GetOfficePayrollAsync(options, baseRate.ExchangeRate, ct);
+            var payrollExpenseBase = payroll.Sum(p => p.AmountBase);
             // ─── Monthly ─────────────────────────────────────────────────────────
             var monthlySummary = documents
                 .GroupBy(d => new { d.DocDate.Year, d.DocDate.Month })
@@ -1172,6 +1180,21 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 })
                 .OrderBy(m => m.Year).ThenBy(m => m.Month)
                 .ToList();
+
+            foreach (var g in payroll.GroupBy(p => new { p.Month.Year, p.Month.Month }))
+            {
+                var amount = g.Sum(p => p.AmountBase);
+                var month = monthlySummary.FirstOrDefault(m => m.Year == g.Key.Year && m.Month == g.Key.Month);
+                if (month is null)
+                {
+                    month = new MonthlyDocumentSummary { Year = g.Key.Year, Month = g.Key.Month };
+                    monthlySummary.Add(month);
+                }
+                month.Expense += amount;
+                month.NetPosition -= amount;
+                month.PayrollExpense += amount;
+            }
+            monthlySummary = monthlySummary.OrderBy(m => m.Year).ThenBy(m => m.Month).ToList();
 
             // ─── Supplier ────────────────────────────────────────────────────────
             var supplierSummary = documents
@@ -1208,6 +1231,23 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 })
                 .OrderBy(v => v.VesselName)
                 .ToList();
+
+
+
+            foreach (var g in payroll.GroupBy(p => p.VesselId))
+            {
+                var amount = g.Sum(p => p.AmountBase);
+                var vessel = vesselSummary.FirstOrDefault(v => v.VesselId == g.Key);
+                if (vessel is null)
+                {
+                    vessel = new VesselDocumentSummary { VesselId = g.Key, VesselName = g.First().VesselName ?? string.Empty };
+                    vesselSummary.Add(vessel);
+                }
+                vessel.Expense += amount;
+                vessel.NetPosition -= amount;
+                vessel.PayrollExpense += amount;
+            }
+            vesselSummary = vesselSummary.OrderBy(v => v.VesselName).ToList();
 
             // ─── Voyage ──────────────────────────────────────────────────────────
             var voyageSummary = documents
@@ -1249,7 +1289,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             var none = sideSummaries.Where(x => x.Side == FinancialSide.None.ToString()).ToList();
 
             // ─── Net Position ────────────────────────────────────────────────────
-            var netPosition = revenue.Sum(x => x.TotalValue) - expense.Sum(x => x.TotalValue);
+            var netPosition = revenue.Sum(x => x.TotalValue) - expense.Sum(x => x.TotalValue) - payrollExpenseBase;
 
             return new DocumentReport
             {
@@ -1269,10 +1309,66 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 VoyageSummary = voyageSummary,
                 NoneSideSummary = none,
                 NetPosition = netPosition,
+                PayrollExpense = payrollExpenseBase,
                 BaseCurrencyCode = await GetBaseCurrencyCode(ct),
             };
         }
 
+
+        // ══ Office payroll for the reports ════════════════════════════════════════
+        private sealed record PayrollLine(DateOnly Month, int VesselId, string? VesselName, decimal AmountBase);
+
+        // Approved payrolls of office-paid contracts, in base currency. Master-paid contracts stay out:
+        // their wages are paid on board (MGA) and booked as Crew Salaries documents; their payroll is for
+        // checking only. Filters a payroll can't satisfy (supplier, buyer, type, voyage, payment or due
+        // status, a non-expense side) return nothing. Dates apply to the payroll month.
+        private async Task<List<PayrollLine>> GetOfficePayrollAsync(
+            DocumentFilterOptions options, decimal baseRate, CancellationToken ct)
+        {
+            if (options.SupplierIds.Count > 0 || options.BuyerIds.Count > 0 || options.DocTypeIds.Count > 0 ||
+                options.VoyageIds.Count > 0 || options.PaymentStatus.HasValue || options.DueStatus.HasValue ||
+                (options.Side.HasValue && options.Side != FinancialSide.Expense))
+                return [];
+
+            var query = _payrollRepo.Query()
+                .AsNoTracking()
+                .Where(p => p.IsActive &&
+                            p.Contract.WagesPaidBy == WagesPaidBy.Office &&
+                            (p.Status == PayrollStatus.Approved ||
+                             p.Status == PayrollStatus.PartiallyPaid ||
+                             p.Status == PayrollStatus.FullyPaid));
+
+            if (options.VesselIds.Count > 0)
+                query = query.Where(p => options.VesselIds.Contains(p.Contract.VesselID));
+
+            if (options.FromDate.HasValue || options.ToDate.HasValue)
+            {
+                if (options.FromDate.HasValue)
+                    query = query.Where(p => p.PayrollMonth >= options.FromDate.Value);
+                if (options.ToDate.HasValue)
+                    query = query.Where(p => p.PayrollMonth <= options.ToDate.Value);
+            }
+            else if (options.LastDays.HasValue)
+            {
+                var threshold = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-options.LastDays.Value));
+                query = query.Where(p => p.PayrollMonth >= threshold);
+            }
+            else
+            {
+                if (options.Year.HasValue)
+                    query = query.Where(p => p.PayrollMonth.Year == options.Year.Value);
+                if (options.Month.HasValue)
+                    query = query.Where(p => p.PayrollMonth.Month == options.Month.Value);
+            }
+
+            return await query
+                .Select(p => new PayrollLine(
+                    p.PayrollMonth,
+                    p.Contract.VesselID,
+                    p.Contract.Vessel.VesselName,
+                    p.GrossAmount * p.Currency.ExchangeRate / baseRate))
+                .ToListAsync(ct);
+        }
 
         // ══ Assets ════════════════════════════════════════════════════════════════
         // Asset documents only (AssetPurchase / AssetSale), newest first, one page at a time.

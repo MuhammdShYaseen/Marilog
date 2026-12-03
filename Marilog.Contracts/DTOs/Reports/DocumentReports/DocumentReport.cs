@@ -27,6 +27,9 @@ namespace Marilog.Contracts.DTOs.Reports.DocumentReports
         public IReadOnlyList<FinancelSideDocumentSummary> NoneSideSummary { get; init; } = [];
         public List<VoyageDocumentSummary> VoyageSummary { get; init; } = [];
         public decimal NetPosition { get; set; }
-       
+
+        /// <summary>Approved office-paid crew payroll in the period (base currency); included in NetPosition.</summary>
+        public decimal PayrollExpense { get; set; }
+
     }
 }
