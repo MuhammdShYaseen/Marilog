@@ -1,0 +1,12 @@
+﻿<MudItem xs="6" sm="4" md="2">
+    <MudPaper Outlined="true" Class="pa-3">
+        <MudText Typo="Typo.caption">@Title</MudText>
+        <MudText Typo="Typo.h4" Color="@Color">@Value</MudText>
+    </MudPaper>
+</MudItem>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public int Value { get; set; }
+    [Parameter] public Color Color { get; set; } = Color.Default;
+}

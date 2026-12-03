@@ -1,0 +1,33 @@
+﻿namespace Marilog.Kernel.Licensing
+{
+    /// <summary>Signed by the license server, read by Marilog (office). One per company.</summary>
+    public sealed record CompanyLicense(
+        int CompanyId,
+        string CompanyName,
+        DateTime IssuedAtUtc,
+        DateTime ExpiresAtUtc,
+        int GraceDays);
+
+    /// <summary>
+    /// Signed by the license server at the office's request, read by Marilog.Ship.
+    /// The vessel name, IMO and owner come from here and cannot be changed on board.
+    /// ShipKey = ShipUnlockRules.ShipKey(company unlock secret, IMO) — used for the 6-digit unlock codes.
+    /// </summary>
+    public sealed record ShipLicense(
+        int CompanyId,
+        string CompanyName,
+        string ImoNumber,
+        string VesselName,
+        string ShipKey,
+        DateTime IssuedAtUtc,
+        DateTime ExpiresAtUtc,
+        int GraceDays);
+
+    public enum LicenseState
+    {
+        Valid = 1,
+        ExpiringSoon = 2,   // last 30 days before expiry — warning only
+        Grace = 3,          // expired, still working during the grace days
+        Expired = 4         // read only
+    }
+}

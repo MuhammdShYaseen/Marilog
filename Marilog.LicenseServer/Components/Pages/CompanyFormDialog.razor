@@ -1,0 +1,63 @@
+﻿<MudDialog>
+    <DialogContent>
+        <MudTextField @bind-Value="Form.Name" Label="Company name" Required="true" MaxLength="200"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
+        <MudDatePicker @bind-Date="Form.ExpiresOn" Label="Valid until (last day)" DateFormat="yyyy-MM-dd"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
+        <MudGrid Spacing="2">
+            <MudItem xs="6">
+                <MudNumericField T="int" @bind-Value="Form.OfficeGraceDays" Label="Office grace days"
+                                 Min="0" Max="365" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="6">
+                <MudNumericField T="int" @bind-Value="Form.ShipGraceDays" Label="Ship grace days"
+                                 Min="0" Max="365" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
+        <MudTextField @bind-Value="Form.Notes" Label="Notes" Lines="3"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" />
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync"
+                   Disabled="@(_busy || string.IsNullOrWhiteSpace(Form.Name) || Form.ExpiresOn is null)">
+            Save
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public CompanyForm Form { get; set; } = new();
+
+    /// <summary>Saves the form. The dialog stays open with the message if it throws.</summary>
+    [Parameter] public Func<CompanyForm, Task> Save { get; set; } = default!;
+
+    private bool _busy;
+    private string? _error;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Save(Form);
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -1,0 +1,38 @@
+﻿@page "/login"
+
+<PageTitle>Sign in · Marilog License Server</PageTitle>
+
+<div class="plain-page">
+    <form class="plain-box" method="post" action="account/login">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+
+        <h1>Marilog License Server</h1>
+
+        @if (Error == "locked")
+        {
+            <p class="plain-error">Too many failed attempts. Try again in @AdminUser.LockMinutes minutes.</p>
+        }
+        else if (Error is not null)
+        {
+            <p class="plain-error">Invalid sign-in.</p>
+        }
+
+        <label for="userName">User name</label>
+        <input id="userName" name="userName" autocomplete="username" required autofocus />
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+
+        <label for="code">Authenticator code</label>
+        <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code"
+               pattern="[0-9]{6}" maxlength="6" required />
+
+        <button type="submit">Sign in</button>
+    </form>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+}

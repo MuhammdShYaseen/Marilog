@@ -1,0 +1,37 @@
+﻿@page "/ships"
+@inject AdminService Admin
+
+<PageTitle>Ship licenses · Marilog License Server</PageTitle>
+
+<div class="d-flex align-center flex-wrap gap-2 mb-4">
+    <MudText Typo="Typo.h5">Ship licenses</MudText>
+    <MudSpacer />
+    <MudTextField @bind-Value="_search" Placeholder="Vessel, IMO or company" Immediate="true"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:280px" />
+</div>
+
+<MudPaper Outlined="true" Class="pa-2">
+    @if (_ships is null)
+    {
+        <MudProgressLinear Indeterminate="true" />
+    }
+    else
+    {
+        <ShipTable Rows="Filtered" />
+    }
+</MudPaper>
+
+@code {
+    private List<ShipRow>? _ships;
+    private string? _search;
+
+    private List<ShipRow> Filtered => (_ships ?? [])
+        .Where(x => string.IsNullOrWhiteSpace(_search)
+            || x.VesselName.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase)
+            || x.ImoNumber.Contains(_search.Trim())
+            || x.CompanyName.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    protected override async Task OnInitializedAsync() => _ships = await Admin.GetShipsAsync(null);
+}

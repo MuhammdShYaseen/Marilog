@@ -1,0 +1,41 @@
+﻿<MudTable T="ActivityRow" Items="Rows" Dense="true" Hover="true" Elevation="0">
+    <HeaderContent>
+        <MudTh>Time (UTC)</MudTh>
+        @if (ShowCompany)
+        {
+            <MudTh>Company</MudTh>
+        }
+        <MudTh>Action</MudTh>
+        <MudTh>Details</MudTh>
+        <MudTh>By</MudTh>
+        <MudTh>IP</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd Style="white-space:nowrap">@UiFormat.Utc(context.AtUtc)</MudTd>
+        @if (ShowCompany)
+        {
+            <MudTd>
+                @if (context.CompanyId is not null)
+                {
+                    <MudLink Href="@($"companies/{context.CompanyId}")">@context.CompanyName</MudLink>
+                }
+            </MudTd>
+        }
+        <MudTd>
+            <MudText Typo="Typo.body2" Color="@(context.Action == ActivityAction.SignInFailed ? Color.Error : Color.Default)">
+                @UiFormat.Words(context.Action)
+            </MudText>
+        </MudTd>
+        <MudTd>@context.Details</MudTd>
+        <MudTd>@context.Actor</MudTd>
+        <MudTd>@context.IpAddress</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText Typo="Typo.body2">Nothing yet.</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    [Parameter] public IReadOnlyList<ActivityRow> Rows { get; set; } = [];
+    [Parameter] public bool ShowCompany { get; set; } = true;
+}

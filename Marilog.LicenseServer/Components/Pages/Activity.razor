@@ -1,0 +1,39 @@
+﻿@page "/activity"
+@inject AdminService Admin
+
+<PageTitle>Activity · Marilog License Server</PageTitle>
+
+<div class="d-flex align-center flex-wrap gap-2 mb-4">
+    <MudText Typo="Typo.h5">Activity</MudText>
+    <MudText Typo="Typo.body2" Class="ml-2">last 500</MudText>
+    <MudSpacer />
+    <MudTextField @bind-Value="_search" Placeholder="Search" Immediate="true"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:280px" />
+</div>
+
+<MudPaper Outlined="true" Class="pa-2">
+    @if (_rows is null)
+    {
+        <MudProgressLinear Indeterminate="true" />
+    }
+    else
+    {
+        <ActivityTable Rows="Filtered" />
+    }
+</MudPaper>
+
+@code {
+    private List<ActivityRow>? _rows;
+    private string? _search;
+
+    private List<ActivityRow> Filtered => (_rows ?? [])
+        .Where(x => string.IsNullOrWhiteSpace(_search)
+            || (x.CompanyName?.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)
+            || (x.Details?.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)
+            || x.Actor.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase)
+            || UiFormat.Words(x.Action).Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    protected override async Task OnInitializedAsync() => _rows = await Admin.GetActivityAsync(null, 500);
+}

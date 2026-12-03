@@ -1,0 +1,29 @@
+﻿@if (!IsActive)
+{
+    <MudChip T="string" Size="Size.Small" Color="Color.Dark" Variant="Variant.Outlined">Inactive</MudChip>
+}
+else
+{
+    <MudChip T="string" Size="Size.Small" Color="@ChipColor" Variant="Variant.Outlined">@Text</MudChip>
+}
+
+@code {
+    [Parameter] public LicenseState State { get; set; }
+    [Parameter] public bool IsActive { get; set; } = true;
+
+    private Color ChipColor => State switch
+    {
+        LicenseState.Valid => Color.Success,
+        LicenseState.ExpiringSoon => Color.Warning,
+        LicenseState.Grace => Color.Error,
+        _ => Color.Error
+    };
+
+    private string Text => State switch
+    {
+        LicenseState.Valid => "Valid",
+        LicenseState.ExpiringSoon => "Expiring soon",
+        LicenseState.Grace => "In grace",
+        _ => "Expired"
+    };
+}

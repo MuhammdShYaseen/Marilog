@@ -1,0 +1,195 @@
+﻿@page "/companies/{Id:int}"
+@inject AdminService Admin
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+<PageTitle>@(_company?.Name ?? "Company") · Marilog License Server</PageTitle>
+
+@if (_company is null)
+{
+    @if (_loaded)
+    {
+        <MudText Typo="Typo.h6">Company not found.</MudText>
+        <MudLink Href="companies">Back to companies</MudLink>
+    }
+    else
+    {
+        <MudProgressLinear Indeterminate="true" />
+    }
+}
+else
+{
+    <div class="d-flex align-center flex-wrap gap-2 mb-4">
+        <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Href="companies" Size="Size.Small" />
+        <MudText Typo="Typo.h5">@_company.Name</MudText>
+        <StateChip State="_company.State" IsActive="_company.IsActive" />
+        <MudSpacer />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Autorenew"
+                   OnClick="RenewAsync" Disabled="@(_busy || !_company.IsActive)">Renew 1 year</MudButton>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit"
+                   OnClick="EditAsync" Disabled="_busy">Edit</MudButton>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Key"
+                   OnClick="NewCodeAsync" Disabled="@(_busy || !_company.IsActive)">New activation code</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="@(_company.IsActive ? Color.Error : Color.Success)"
+                   OnClick="ToggleActiveAsync" Disabled="_busy">@(_company.IsActive ? "Deactivate" : "Activate")</MudButton>
+    </div>
+
+    @if (_company.ActivationCode is not null)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4">
+            <div class="d-flex align-center flex-wrap gap-2">
+                <span>Activation code:</span>
+                <b style="font-family:monospace;font-size:1.2em">@_company.ActivationCode</b>
+                <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" OnClick="CopyCodeAsync" />
+                <span>Works once, until @UiFormat.Utc(_company.ActivationCodeExpiresAtUtc) UTC. Enter it in Marilog → License.</span>
+            </div>
+        </MudAlert>
+    }
+
+    <MudGrid Spacing="3">
+        <MudItem xs="12" md="5">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Subscription</MudText>
+                <MudSimpleTable Dense="true">
+                    <tbody>
+                        <tr><td>Valid until</td><td>@UiFormat.Date(_company.ExpiresOn)</td></tr>
+                        <tr><td>Grace days (office / ship)</td><td>@_company.OfficeGraceDays / @_company.ShipGraceDays</td></tr>
+                        <tr><td>Office</td><td>@(_company.IsActivated ? $"Activated {UiFormat.Utc(_company.ActivatedAtUtc)}" : "Waiting for activation")</td></tr>
+                        <tr><td>Last seen (UTC)</td><td>@UiFormat.Utc(_company.LastSeenAtUtc)</td></tr>
+                        <tr><td>Marilog version</td><td>@(_company.LastSeenVersion ?? "—")</td></tr>
+                        <tr><td>Created (UTC)</td><td>@UiFormat.Utc(_company.CreatedAtUtc)</td></tr>
+                        <tr><td>Notes</td><td style="white-space:pre-wrap">@_company.Notes</td></tr>
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="7">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Ship licenses (@_ships.Count)</MudText>
+                <ShipTable Rows="_ships" ShowCompany="false" />
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Activity</MudText>
+                <ActivityTable Rows="_activity" ShowCompany="false" />
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private CompanyView? _company;
+    private List<ShipRow> _ships = [];
+    private List<ActivityRow> _activity = [];
+    private bool _loaded;
+    private bool _busy;
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _company = await Admin.GetCompanyAsync(Id);
+        _ships = await Admin.GetShipsAsync(Id);
+        _activity = await Admin.GetActivityAsync(Id, 200);
+        _loaded = true;
+    }
+
+    private async Task RenewAsync()
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Renew subscription",
+            $"Extend '{_company!.Name}' by one year?",
+            yesText: "Renew", cancelText: "Cancel");
+        if (confirmed != true) return;
+
+        DateOnly expiresOn = default;
+        if (await RunAsync(async () => expiresOn = await Admin.RenewAsync(Id)))
+            Snackbar.Add($"Valid until {UiFormat.Date(expiresOn)}. Marilog picks it up within a day; " +
+                         "the ship licenses must then be sent again from Marilog.", Severity.Success);
+    }
+
+    private async Task EditAsync()
+    {
+        var form = new CompanyForm
+        {
+            Name = _company!.Name,
+            ExpiresOn = _company.ExpiresOn.ToDateTime(TimeOnly.MinValue),
+            OfficeGraceDays = _company.OfficeGraceDays,
+            ShipGraceDays = _company.ShipGraceDays,
+            Notes = _company.Notes
+        };
+        var parameters = new DialogParameters
+        {
+            ["Form"] = form,
+            ["Save"] = (Func<CompanyForm, Task>)(f => Admin.UpdateCompanyAsync(Id, f))
+        };
+
+        var dialog = await DialogService.ShowAsync<CompanyFormDialog>("Edit company", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled) return;
+
+        await LoadAsync();
+    }
+
+    private async Task NewCodeAsync()
+    {
+        var message = _company!.IsActivated
+            ? "The office key in use now stops working at once. Marilog keeps its current license until it expires " +
+              "and must be activated again with the new code. Continue?"
+            : "The previous activation code stops working. Continue?";
+
+        var confirmed = await DialogService.ShowMessageBoxAsync("New activation code", message,
+            yesText: "Create code", cancelText: "Cancel");
+        if (confirmed != true) return;
+
+        await RunAsync(() => Admin.NewActivationCodeAsync(Id));
+    }
+
+    private async Task ToggleActiveAsync()
+    {
+        var activate = !_company!.IsActive;
+        var message = activate
+            ? $"Activate '{_company.Name}' again?"
+            : "No renewals and no new ship licenses from now on. Licenses already issued keep working until " +
+              "their date — to end sooner, change the date with Edit first. Deactivate?";
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(activate ? "Activate company" : "Deactivate company",
+            message, yesText: activate ? "Activate" : "Deactivate", cancelText: "Cancel");
+        if (confirmed != true) return;
+
+        await RunAsync(() => Admin.SetActiveAsync(Id, activate));
+    }
+
+    private async Task CopyCodeAsync()
+    {
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", _company!.ActivationCode);
+        Snackbar.Add("Copied.", Severity.Info);
+    }
+
+    // Runs one change, shows its error if any, and reloads the page data.
+    private async Task<bool> RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        try
+        {
+            await action();
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            return false;
+        }
+        finally
+        {
+            _busy = false;
+            await LoadAsync();
+        }
+    }
+}

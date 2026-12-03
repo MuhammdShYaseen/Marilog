@@ -1,0 +1,73 @@
+﻿@page "/companies"
+@inject AdminService Admin
+@inject IDialogService DialogService
+@inject NavigationManager Nav
+
+<PageTitle>Companies · Marilog License Server</PageTitle>
+
+<div class="d-flex align-center flex-wrap gap-2 mb-4">
+    <MudText Typo="Typo.h5">Companies</MudText>
+    <MudSpacer />
+    <MudTextField @bind-Value="_search" Placeholder="Search" Immediate="true"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:280px" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+               OnClick="CreateAsync">New company</MudButton>
+</div>
+
+<MudPaper Outlined="true">
+    <MudTable T="CompanyRow" Items="Filtered" Dense="true" Hover="true" Elevation="0" Loading="@(_companies is null)"
+              OnRowClick="RowClicked" RowStyle="cursor:pointer">
+        <HeaderContent>
+            <MudTh>Company</MudTh>
+            <MudTh>Valid until</MudTh>
+            <MudTh>Status</MudTh>
+            <MudTh>Office</MudTh>
+            <MudTh>Ships</MudTh>
+            <MudTh>Last seen (UTC)</MudTh>
+            <MudTh>Version</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Name</MudTd>
+            <MudTd>@UiFormat.Date(context.ExpiresOn)</MudTd>
+            <MudTd><StateChip State="context.State" IsActive="context.IsActive" /></MudTd>
+            <MudTd>@(context.IsActivated ? "Activated" : "Waiting for activation")</MudTd>
+            <MudTd>@context.ShipCount</MudTd>
+            <MudTd>@UiFormat.Utc(context.LastSeenAtUtc)</MudTd>
+            <MudTd>@context.LastSeenVersion</MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2">No companies.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<CompanyRow>? _companies;
+    private string? _search;
+
+    private IEnumerable<CompanyRow> Filtered =>
+        (_companies ?? []).Where(x => string.IsNullOrWhiteSpace(_search)
+            || x.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync() => _companies = await Admin.GetCompaniesAsync();
+
+    private void RowClicked(TableRowClickEventArgs<CompanyRow> args) =>
+        Nav.NavigateTo($"companies/{args.Item!.Id}");
+
+    private async Task CreateAsync()
+    {
+        int? newId = null;
+        var parameters = new DialogParameters
+        {
+            ["Save"] = (Func<CompanyForm, Task>)(async form => newId = await Admin.CreateCompanyAsync(form))
+        };
+
+        var dialog = await DialogService.ShowAsync<CompanyFormDialog>("New company", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || newId is null) return;
+
+        // The details page shows the activation code to send to the company.
+        Nav.NavigateTo($"companies/{newId}");
+    }
+}

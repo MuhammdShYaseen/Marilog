@@ -1,0 +1,180 @@
+﻿using Marilog.Kernel.Licensing;
+using Marilog.LicenseServer.Data;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.EntityFrameworkCore;
+
+namespace Marilog.LicenseServer.Services
+{
+    /// <summary>Everything the control panel reads and changes. Each change is written to the activity log.</summary>
+    public sealed class AdminService(IDbContextFactory<LicenseDbContext> dbFactory, AuthenticationStateProvider auth)
+    {
+        // ── Reads ────────────────────────────────────────────────────────────────
+
+        public async Task<DashboardView> GetDashboardAsync()
+        {
+            var companies = await GetCompaniesAsync();
+            var active = companies.Where(x => x.IsActive).ToList();
+
+            var needAttention = active
+                .Where(x => !x.IsActivated || x.State != LicenseState.Valid)
+                .OrderBy(x => x.ExpiresOn)
+                .ToList();
+
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var ships = await db.ShipLicenses.CountAsync();
+
+            return new DashboardView(
+                active.Count(x => x.State == LicenseState.Valid),
+                active.Count(x => x.State == LicenseState.ExpiringSoon),
+                active.Count(x => x.State == LicenseState.Grace),
+                active.Count(x => x.State == LicenseState.Expired),
+                companies.Count(x => !x.IsActive),
+                active.Count(x => !x.IsActivated),
+                ships,
+                needAttention,
+                await GetActivityAsync(null, 15));
+        }
+
+        public async Task<List<CompanyRow>> GetCompaniesAsync()
+        {
+            var now = DateTime.UtcNow;
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var companies = await db.Companies.AsNoTracking()
+                .Select(x => new { Company = x, ShipCount = x.Ships.Count })
+                .ToListAsync();
+
+            return companies
+                .Select(x => new CompanyRow(x.Company.Id, x.Company.Name, x.Company.ExpiresOn, x.Company.GetState(now),
+                    x.Company.IsActive, x.Company.IsActivated, x.ShipCount, x.Company.LastSeenAtUtc, x.Company.LastSeenVersion))
+                .OrderBy(x => x.Name)
+                .ToList();
+        }
+
+        public async Task<CompanyView?> GetCompanyAsync(int id)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var c = await db.Companies.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+            if (c is null) return null;
+
+            return new CompanyView(c.Id, c.Name, c.ExpiresOn, c.OfficeGraceDays, c.ShipGraceDays,
+                c.GetState(DateTime.UtcNow), c.IsActive, c.Notes, c.ActivationCode, c.ActivationCodeExpiresAtUtc,
+                c.IsActivated, c.ActivatedAtUtc, c.LastSeenAtUtc, c.LastSeenVersion, c.CreatedAtUtc);
+        }
+
+        public async Task<List<ShipRow>> GetShipsAsync(int? companyId)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            return await db.ShipLicenses.AsNoTracking()
+                .Where(x => companyId == null || x.CompanyId == companyId)
+                .OrderBy(x => x.Company.Name).ThenBy(x => x.VesselName)
+                .Select(x => new ShipRow(x.CompanyId, x.Company.Name, x.ImoNumber, x.VesselName,
+                    x.FirstIssuedAtUtc, x.LastIssuedAtUtc, x.IssueCount))
+                .ToListAsync();
+        }
+
+        public async Task<List<ActivityRow>> GetActivityAsync(int? companyId, int take)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            return await db.ActivityLogs.AsNoTracking()
+                .Where(x => companyId == null || x.CompanyId == companyId)
+                .OrderByDescending(x => x.Id)
+                .Take(take)
+                .Select(x => new ActivityRow(x.AtUtc, x.CompanyId,
+                    db.Companies.Where(c => c.Id == x.CompanyId).Select(c => c.Name).FirstOrDefault(),
+                    x.Action, x.Details, x.Actor, x.IpAddress))
+                .ToListAsync();
+        }
+
+        // ── Changes ──────────────────────────────────────────────────────────────
+
+        public async Task<int> CreateCompanyAsync(CompanyForm form)
+        {
+            var now = DateTime.UtcNow;
+            await using var db = await dbFactory.CreateDbContextAsync();
+            await EnsureNameFreeAsync(db, form.Name, null);
+
+            var company = Company.Create(form.Name, ToDate(form.ExpiresOn), form.OfficeGraceDays, form.ShipGraceDays,
+                form.Notes, now);
+            db.Companies.Add(company);
+            await db.SaveChangesAsync();
+
+            await LogAsync(db, company.Id, ActivityAction.CompanyCreated, $"Expires {company.ExpiresOn:yyyy-MM-dd}");
+            return company.Id;
+        }
+
+        public async Task UpdateCompanyAsync(int id, CompanyForm form)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var company = await FindAsync(db, id);
+            await EnsureNameFreeAsync(db, form.Name, id);
+
+            var before = $"{company.Name}, expires {company.ExpiresOn:yyyy-MM-dd}, grace {company.OfficeGraceDays}/{company.ShipGraceDays}";
+            company.Update(form.Name, ToDate(form.ExpiresOn), form.OfficeGraceDays, form.ShipGraceDays, form.Notes);
+            var after = $"{company.Name}, expires {company.ExpiresOn:yyyy-MM-dd}, grace {company.OfficeGraceDays}/{company.ShipGraceDays}";
+
+            await LogAsync(db, id, ActivityAction.CompanyUpdated, $"{before} → {after}");
+        }
+
+        public async Task<DateOnly> RenewAsync(int id)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var company = await FindAsync(db, id);
+
+            var old = company.ExpiresOn;
+            var expiresOn = company.Renew(DateTime.UtcNow);
+
+            await LogAsync(db, id, ActivityAction.Renewed, $"{old:yyyy-MM-dd} → {expiresOn:yyyy-MM-dd}");
+            return expiresOn;
+        }
+
+        public async Task<string> NewActivationCodeAsync(int id)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var company = await FindAsync(db, id);
+
+            var wasActivated = company.IsActivated;
+            var code = company.NewActivationCode(DateTime.UtcNow);
+
+            await LogAsync(db, id, ActivityAction.ActivationCodeIssued,
+                wasActivated ? "The previous office key was revoked." : null);
+            return code;
+        }
+
+        public async Task SetActiveAsync(int id, bool isActive)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var company = await FindAsync(db, id);
+            if (company.IsActive == isActive) return;
+
+            company.SetActive(isActive);
+            await LogAsync(db, id, isActive ? ActivityAction.Reactivated : ActivityAction.Deactivated, null);
+        }
+
+        // ── Helpers ──────────────────────────────────────────────────────────────
+
+        private static async Task<Company> FindAsync(LicenseDbContext db, int id) =>
+            await db.Companies.FirstOrDefaultAsync(x => x.Id == id)
+            ?? throw new KeyNotFoundException($"Company {id} not found.");
+
+        private static async Task EnsureNameFreeAsync(LicenseDbContext db, string name, int? exceptId)
+        {
+            var trimmed = name?.Trim() ?? string.Empty;
+            if (await db.Companies.AnyAsync(x => x.Name == trimmed && x.Id != exceptId))
+                throw new InvalidOperationException($"A company named '{trimmed}' already exists.");
+        }
+
+        private static DateOnly ToDate(DateTime? value) =>
+            value is null
+                ? throw new ArgumentException("The expiry date is required.")
+                : DateOnly.FromDateTime(value.Value);
+
+        // Saves the pending change together with its log line.
+        private async Task LogAsync(LicenseDbContext db, int companyId, ActivityAction action, string? details)
+        {
+            var state = await auth.GetAuthenticationStateAsync();
+            var actor = state.User.Identity?.Name ?? "?";
+            db.ActivityLogs.Add(ActivityLog.Create(companyId, action, details, actor, null, DateTime.UtcNow));
+            await db.SaveChangesAsync();
+        }
+    }
+}

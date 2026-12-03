@@ -1,0 +1,61 @@
+﻿@page "/"
+@inject AdminService Admin
+@inject NavigationManager Nav
+
+<PageTitle>Dashboard · Marilog License Server</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-4">Dashboard</MudText>
+
+@if (_view is null)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else
+{
+    <MudGrid Spacing="2" Class="mb-4">
+        <StatCard Title="Valid" Value="_view.Active" Color="Color.Success" />
+        <StatCard Title="Expiring in 30 days" Value="_view.ExpiringSoon" Color="Color.Warning" />
+        <StatCard Title="In grace" Value="_view.InGrace" Color="Color.Error" />
+        <StatCard Title="Expired" Value="_view.Expired" Color="Color.Error" />
+        <StatCard Title="Not activated yet" Value="_view.NotActivated" Color="Color.Info" />
+        <StatCard Title="Ship licenses" Value="_view.Ships" />
+    </MudGrid>
+
+    <MudPaper Outlined="true" Class="pa-4 mb-4">
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Needs attention</MudText>
+        <MudTable T="CompanyRow" Items="_view.NeedAttention" Dense="true" Hover="true" Elevation="0"
+                  OnRowClick="RowClicked" RowStyle="cursor:pointer">
+            <HeaderContent>
+                <MudTh>Company</MudTh>
+                <MudTh>Valid until</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh>Office</MudTh>
+                <MudTh>Last seen (UTC)</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Name</MudTd>
+                <MudTd>@UiFormat.Date(context.ExpiresOn)</MudTd>
+                <MudTd><StateChip State="context.State" IsActive="context.IsActive" /></MudTd>
+                <MudTd>@(context.IsActivated ? "Activated" : "Waiting for activation")</MudTd>
+                <MudTd>@UiFormat.Utc(context.LastSeenAtUtc)</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2">All subscriptions are in order.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+
+    <MudPaper Outlined="true" Class="pa-4">
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Recent activity</MudText>
+        <ActivityTable Rows="_view.RecentActivity" />
+    </MudPaper>
+}
+
+@code {
+    private DashboardView? _view;
+
+    protected override async Task OnInitializedAsync() => _view = await Admin.GetDashboardAsync();
+
+    private void RowClicked(TableRowClickEventArgs<CompanyRow> args) =>
+        Nav.NavigateTo($"companies/{args.Item!.Id}");
+}

@@ -1,0 +1,32 @@
+﻿<MudTable T="ShipRow" Items="Rows" Dense="true" Hover="true" Elevation="0">
+    <HeaderContent>
+        @if (ShowCompany)
+        {
+            <MudTh>Company</MudTh>
+        }
+        <MudTh>Vessel</MudTh>
+        <MudTh>IMO</MudTh>
+        <MudTh>First issued (UTC)</MudTh>
+        <MudTh>Last issued (UTC)</MudTh>
+        <MudTh>Times</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        @if (ShowCompany)
+        {
+            <MudTd><MudLink Href="@($"companies/{context.CompanyId}")">@context.CompanyName</MudLink></MudTd>
+        }
+        <MudTd>@context.VesselName</MudTd>
+        <MudTd>@context.ImoNumber</MudTd>
+        <MudTd>@UiFormat.Utc(context.FirstIssuedAtUtc)</MudTd>
+        <MudTd>@UiFormat.Utc(context.LastIssuedAtUtc)</MudTd>
+        <MudTd>@context.IssueCount</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText Typo="Typo.body2">No ship licenses yet.</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    [Parameter] public IReadOnlyList<ShipRow> Rows { get; set; } = [];
+    [Parameter] public bool ShowCompany { get; set; } = true;
+}
