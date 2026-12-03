@@ -1,6 +1,6 @@
 ﻿using System.Threading.RateLimiting;
 
-namespace Marilog.LicenseServer.Endpoints
+namespace Marilog.LicenseServer.Controllers
 {
     /// <summary>Per-IP limits: guessing activation codes or passwords becomes useless.</summary>
     public static class RateLimits

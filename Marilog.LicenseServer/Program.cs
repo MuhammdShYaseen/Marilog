@@ -1,7 +1,7 @@
 using Marilog.LicenseServer.Cli;
 using Marilog.LicenseServer.Components;
 using Marilog.LicenseServer.Data;
-using Marilog.LicenseServer.Endpoints;
+using Marilog.LicenseServer.Controllers;
 using Marilog.LicenseServer.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -34,6 +34,7 @@ builder.Services.AddScoped<AdminService>();
 
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddMudServices();
+builder.Services.AddControllers();
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -82,8 +83,7 @@ app.UseRateLimiter();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
-app.MapAccountEndpoints();
-app.MapClientApi();
+app.MapControllers();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 app.Run();
