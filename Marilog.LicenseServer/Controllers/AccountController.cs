@@ -1,5 +1,4 @@
 ﻿using Marilog.LicenseServer.Data;
-using Marilog.LicenseServer.Endpoints;
 using Marilog.LicenseServer.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;

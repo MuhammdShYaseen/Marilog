@@ -1,5 +1,4 @@
 ﻿using Marilog.Kernel.Licensing;
-using Marilog.LicenseServer.Endpoints;
 using Marilog.LicenseServer.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
