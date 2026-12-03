@@ -100,10 +100,10 @@ namespace Marilog.Infrastructure.Services.Qpdf
                 }
 
                 // ── Financial overview ────────────────────────────────────
-                if (report.RevenueSideSummary?.Any() == true || report.ExpenseSideSummary?.Any() == true)
+                if (report.RevenueSideSummary?.Any() == true || report.ExpenseSideSummary?.Any() == true || report.PayrollExpense > 0)
                 {
                     var revenue = report.RevenueSideSummary?.Sum(x => x.TotalValue) ?? 0m;
-                    var expense = report.ExpenseSideSummary?.Sum(x => x.TotalValue) ?? 0m;
+                    var expense = (report.ExpenseSideSummary?.Sum(x => x.TotalValue) ?? 0m) + report.PayrollExpense;
                     var net = report.NetPosition;
 
                     col.Item().Element(SectionTitle("Financial Overview"));
@@ -111,7 +111,8 @@ namespace Marilog.Infrastructure.Services.Qpdf
                     {
                         row.Spacing(8);
                         KpiTile(row.RelativeItem(), "Revenue", $"{revenue:N2}", null, Az.Success);
-                        KpiTile(row.RelativeItem(), "Expense", $"{expense:N2}", null, Az.Error);
+                        KpiTile(row.RelativeItem(), "Expense", $"{expense:N2}",
+                                report.PayrollExpense > 0 ? $"incl. crew payroll {report.PayrollExpense:N2}" : null, Az.Error);
                         KpiTile(row.RelativeItem(), "Net Position", $"{net:N2}", "revenue minus expense",
                                 net >= 0 ? Az.Success : Az.Error);
                     });
