@@ -99,7 +99,7 @@ namespace Marilog.Presentation.Controllers.SystemControllers
             var result = await _service.GetLastAddedAsync(days, treeView, ct);
             return result is null ? NotFound() : Ok(ApiResponse<IReadOnlyList<DocumentResponse>>.Ok(result));
         }
-
+        [HttpGet("last-updated/{days:int}")]
         public async Task<IActionResult> GetLastUpdated(int days, [FromQuery] bool treeView = false, CancellationToken ct = default)
         {
             var result = await _service.GetLastUpdatedAsync(days, treeView, ct);
