@@ -94,11 +94,18 @@ namespace Marilog.Presentation.Controllers.SystemControllers
         }
 
         [HttpGet("last-added/{days:int}")]
-        public async Task<IActionResult> GetLastAdded( int days, [FromQuery] bool treeView = false, CancellationToken ct = default)
+        public async Task<IActionResult> GetLastAdded(int days, [FromQuery] bool treeView = false, CancellationToken ct = default)
         {
             var result = await _service.GetLastAddedAsync(days, treeView, ct);
             return result is null ? NotFound() : Ok(ApiResponse<IReadOnlyList<DocumentResponse>>.Ok(result));
         }
+
+        public async Task<IActionResult> GetLastUpdated(int days, [FromQuery] bool treeView = false, CancellationToken ct = default)
+        {
+            var result = await _service.GetLastUpdatedAsync(days, treeView, ct);
+            return result is null ? NotFound() : Ok(ApiResponse<IReadOnlyList<DocumentResponse>>.Ok(result));
+        }
+
         [HttpGet("by-voyage/{voyageId:int}")]
         public async Task<ActionResult<IReadOnlyList<DocumentResponse>>> GetByVoyage(int voyageId, CancellationToken ct, [FromQuery] bool treeView = false)
         {

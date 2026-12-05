@@ -213,6 +213,25 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             return BuildTree(await IncludeDescendantsAsync(result, ct));
         }
 
+
+        public async Task<IReadOnlyList<DocumentResponse>> GetLastUpdatedAsync(
+            int days, bool treeView = false, CancellationToken ct = default)
+        {
+            var result = await Operating()
+                .AsNoTracking()
+                .Where(x => x.UpdatedAt >= DateTime.Today.AddDays(-days) && x.IsActive)
+                .OrderByDescending(x => x.UpdatedAt)
+                .Select(ToResponse())
+                .ToListAsync(ct);
+
+            await ApplyBaseRateAsync(result, ct);
+
+            if (treeView == false)
+                return result;
+
+            await ApplyBaseRateToTreeAsync(result, ct);
+            return BuildTree(await IncludeDescendantsAsync(result, ct));
+        }
         public async Task<IReadOnlyList<DocumentResponse>> GetByVoyageAsync(
             int voyageId, bool treeView = false, CancellationToken ct = default)
         {

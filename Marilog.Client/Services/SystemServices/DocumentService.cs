@@ -77,6 +77,14 @@ namespace Marilog.Client.Services.SystemServices
             var response = await _http.GetCheckedAsync<ApiResponse<IReadOnlyList<DocumentResponse>>>($"{Base}/last-added/{days}?treeView={treeView}", ct);
             return response?.Data ?? [];
         }
+
+        public async Task<IReadOnlyList<DocumentResponse>> GetLastUpdatedAsync(int days, bool treeView = false, CancellationToken ct = default)
+        {
+            var response = await _http.GetCheckedAsync<ApiResponse<IReadOnlyList<DocumentResponse>>>(
+                $"{Base}/last-updated/{days}?treeView={treeView}", ct);
+
+            return response?.Data ?? [];
+        }
         public async Task<IReadOnlyList<DocumentResponse>> GetByVoyageAsync(int voyageId, bool treeView = false, CancellationToken ct = default)
         {
             var response = await _http.GetCheckedAsync<ApiResponse<IReadOnlyList<DocumentResponse>>>($"{Base}/by-voyage/{voyageId}?treeView={treeView}", ct);
