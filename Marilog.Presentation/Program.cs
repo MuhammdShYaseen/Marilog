@@ -149,8 +149,8 @@ namespace Marilog.Presentation
             app.UseHttpsRedirection();
 
             app.UseAuthentication();
-            app.UseLicenseGuard();
             app.UseAuthorization();
+            app.UseLicenseGuard();
 
 
             app.MapControllers();
