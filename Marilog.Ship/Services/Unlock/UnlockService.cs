@@ -86,6 +86,8 @@ namespace Marilog.Ship.Services.Unlock
             var shipKey = ShipLicenseGate.ReadSaved(setup.LicenseProtected)?.ShipKey
                 ?? throw new InvalidOperationException("No valid ship license is saved on this ship.");
 
+            if (!ShipUnlockRules.IsUnlockCodeCorrect(shipKey, log.RequestCode, unlockCode))
+                throw new InvalidOperationException("The unlock code is not correct.");
             switch (log.Target)
             {
                 case UnlockTarget.InitialSetup:
