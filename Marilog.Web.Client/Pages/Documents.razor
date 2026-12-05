@@ -117,6 +117,7 @@ else
                      DocTypes="_docTypes"
                      OnSearch="HandelSearchAsync"
                      OnLoadLastAdded="HandelGetLastAddAsync"
+                     OnLoadLastUpdated="HandelGetLastUpdatedAsync"
                      UnpaidPage="_unpaidPage"
                      UnpaidTotalPages="_unpaidTotalPages"
                      OnUnpaidPageChanged="LoadUnpaidPageAsync"
@@ -533,6 +534,11 @@ else
     private async Task<IReadOnlyList<DocumentResponse>> HandelGetLastAddAsync(int addDays, bool isTreeView)
     {
         return await DocumentService.GetLastAddedAsync(addDays, isTreeView);
+    }
+    
+    private async Task<IReadOnlyList<DocumentResponse>> HandelGetLastUpdatedAsync(int days, bool isTreeView)
+    {
+        return await DocumentService.GetLastUpdatedAsync(days, isTreeView);
     }
     private Task OnDetailDrawerOpenChanged(bool open)
     {

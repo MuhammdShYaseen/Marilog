@@ -25,7 +25,7 @@
                Label="View" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
                Class="d-sm-none mb-2">
         <MudSelectItem T="int" Value="0">Unpaid</MudSelectItem>
-        <MudSelectItem T="int" Value="1">Last Added</MudSelectItem>
+        <MudSelectItem T="int" Value="1">Recent</MudSelectItem>
         <MudSelectItem T="int" Value="2">Search</MudSelectItem>
         <MudSelectItem T="int" Value="3">By Vessel</MudSelectItem>
         <MudSelectItem T="int" Value="4">By Supplier</MudSelectItem>
@@ -47,12 +47,24 @@
                            OnManageAttachedFilesClicked="OnManageAttachedFilesClicked" />
         </MudTabPanel>
 
-        @* ── Last Added ────────────────────────────────────────────── *@
-        <MudTabPanel Text="Last Added">
+        @* ── Recent (last added / last updated) ─────────────────────── *@
+        <MudTabPanel Text="Recent">
 
             <MudPaper Class="pa-3 mb-4" Elevation="0" Outlined="true">
                 <MudGrid Spacing="2" Class="align-center">
-                    <MudItem xs="12" sm="6" md="7">
+                    <MudItem xs="6" sm="3" md="3">
+                        <MudSelect T="bool"
+                                   Value="_recentByUpdated"
+                                   ValueChanged="OnRecentModeChanged"
+                                   Label="Show"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Dense="true">
+                            <MudSelectItem T="bool" Value="false">Last added</MudSelectItem>
+                            <MudSelectItem T="bool" Value="true">Last updated</MudSelectItem>
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="6" sm="3" md="4">
                         <MudNumericField T="int"
                                          @bind-Value="_lastAddedDays"
                                          Label="Days"
@@ -234,6 +246,7 @@
     [Parameter] public EventCallback<int?> OnTypeSelected { get; set; }
     [Parameter] public Func<string, bool, Task<IReadOnlyList<DocumentResponse>>>? OnSearch { get; set; }
     [Parameter] public Func<int, bool, Task<IReadOnlyList<DocumentResponse>>>? OnLoadLastAdded { get; set; }
+    [Parameter] public Func<int, bool, Task<IReadOnlyList<DocumentResponse>>>? OnLoadLastUpdated { get; set; }
     [Parameter] public int UnpaidPage { get; set; } = 1;
     [Parameter] public int UnpaidTotalPages { get; set; }
     [Parameter] public EventCallback<int> OnUnpaidPageChanged { get; set; }
@@ -243,7 +256,8 @@
     private int? _selectedSupplierId;
     private int? _selectedTypeId;
     private string? _searchText;
-    private int _lastAddedDays;
+    private int _lastAddedDays = 5;
+    private bool _recentByUpdated;
     private bool _loadingLastAdded;
     private bool _isTreeView;
     private bool _searchingDocuments;
@@ -298,9 +312,16 @@
         }
     }
 
+    private async Task OnRecentModeChanged(bool byUpdated)
+    {
+        _recentByUpdated = byUpdated;
+        await RunGetLastAddAsync();
+    }
+
     private async Task RunGetLastAddAsync()
     {
-        if (OnLoadLastAdded is null)
+        var load = _recentByUpdated ? OnLoadLastUpdated : OnLoadLastAdded;
+        if (load is null)
             return;
 
         _loadingLastAdded = true;
@@ -308,7 +329,7 @@
 
         try
         {
-            _lastAddResult = await OnLoadLastAdded.Invoke(_lastAddedDays < 0 ? 5 : _lastAddedDays, _isTreeView);
+            _lastAddResult = await load.Invoke(_lastAddedDays < 1 ? 5 : _lastAddedDays, _isTreeView);
         }
         finally
         {
