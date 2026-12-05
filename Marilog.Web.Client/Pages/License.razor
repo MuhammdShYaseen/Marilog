@@ -1,0 +1,67 @@
+﻿@attribute [Authorize(Roles = CookieAuthStateProvider.SuperAdminRole)]
+@page "/admin/license"
+@using Marilog.Contracts.DTOs.LicenseDTOs
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Shared.UI.Pages.License
+@inject ILicenseService LicenseService
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<SharedLicensePage Status="@_status"
+                   Busy="@_busy"
+                   OnActivateClicked="ActivateAsync"
+                   OnRefreshClicked="RefreshAsync" />
+
+@code {
+    private LicenseStatusResponse? _status;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _status = await LicenseService.GetStatusAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    private async Task ActivateAsync(string code)
+    {
+        _busy = true;
+        try
+        {
+            await LicenseService.ActivateAsync(new ActivateLicenseRequest(code));
+            // Full reload: the banner above every page reads the new status.
+            Nav.NavigateTo(Nav.Uri, forceLoad: true);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        _busy = true;
+        try
+        {
+            _status = await LicenseService.RefreshAsync();
+            Snackbar.Add("The license was checked with the server.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

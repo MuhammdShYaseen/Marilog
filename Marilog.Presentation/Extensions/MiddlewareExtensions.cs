@@ -1,4 +1,5 @@
 ﻿using Marilog.Presentation.Middlewares.ErrorHandler;
+using Marilog.Presentation.Middlewares.Licensing;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marilog.Presentation.Extensions
@@ -40,6 +41,10 @@ namespace Marilog.Presentation.Extensions
         public static IApplicationBuilder UseRequestResponseLogging(this IApplicationBuilder app)
         {
             return app.UseMiddleware<RequestResponseLoggingMiddleware>();
+        }
+        public static IApplicationBuilder UseLicenseGuard(this IApplicationBuilder app)
+        {
+            return app.UseMiddleware<LicenseGuardMiddleware>();
         }
 
     }

@@ -1,4 +1,5 @@
 ﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.LicenseDTOs;
 using Marilog.Contracts.Interfaces.Services.SystemServices;
 
 namespace Marilog.Client.Services.SystemServices
@@ -10,12 +11,12 @@ namespace Marilog.Client.Services.SystemServices
 
         public ShipUnlockService(HttpClient http) => _http = http;
 
-        public async Task<string> GetShipKeyAsync(string imoNumber, CancellationToken ct = default)
-        {
-            var response = await _http.GetCheckedAsync<ApiResponse<string>>(
-                $"{Base}/key?imo={Uri.EscapeDataString(imoNumber)}", ct);
-            return response?.Data ?? string.Empty;
-        }
+        public async Task<ShipLicenseFileResponse> IssueShipLicenseAsync(int vesselId, CancellationToken ct = default)
+            => await _http.PostApiAsync<ShipLicenseFileResponse>($"{Base}/license/{vesselId}", new { }, ct)
+               ?? throw new InvalidOperationException("The ship license could not be created.");
+
+        public Task<IReadOnlyList<IssuedShipLicenseResponse>> GetShipLicensesAsync(CancellationToken ct = default)
+            => _http.GetApiListAsync<IssuedShipLicenseResponse>($"{Base}/licenses", ct);
 
         public async Task<string> GetUnlockCodeAsync(string imoNumber, string requestCode, CancellationToken ct = default)
         {

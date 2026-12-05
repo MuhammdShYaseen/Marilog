@@ -6,6 +6,7 @@ using Marilog.Application.Services.ApplicationServices.AuditLog;
 using Marilog.Application.Services.ApplicationServices.DocumentExtraction;
 using Marilog.Application.Services.ApplicationServices.LaytimeServices.LaytimeHelppers;
 using Marilog.Application.Services.ApplicationServices.LaytimeServices.LaytimeServices;
+using Marilog.Application.Services.ApplicationServices.Licensing;
 using Marilog.Application.Services.ApplicationServices.NotifiServices;
 using Marilog.Application.Services.ApplicationServices.SystemServices;
 using Marilog.Application.Services.ApplicationServices.UserIdenty;
@@ -46,6 +47,9 @@ namespace Marilog.Application
             services.AddScoped<ICargoTypeService, CargoTypeService>();
             services.AddScoped<IVesselTypeService, VesselTypeService>();
             services.AddScoped<IShipUnlockService, ShipUnlockService>();
+            services.AddSingleton<LicenseGate>();
+            services.AddScoped<LicenseService>();
+            services.AddScoped<ILicenseService>(sp => sp.GetRequiredService<LicenseService>());
             // ── Core ──────────────────────────────────────────────────────────────
             services.AddScoped<ICompanyService, CompanyService>();
             services.AddScoped<IPersonService, PersonService>();

@@ -15,8 +15,7 @@
     public sealed record ActivateResponse(string CompanyKey, string License);
 
     public sealed record LicenseResponse(string License);
-
-    public sealed record IssueShipLicenseRequest(string ImoNumber, string VesselName, string ShipKey);
+    public sealed record IssueShipLicenseRequest(string ImoNumber, string VesselName, string OwnerCompanyName, string ShipKey);
     public sealed record ShipLicenseItem(string ImoNumber, string VesselName, DateTime FirstIssuedAtUtc,
         DateTime LastIssuedAtUtc, int IssueCount);
 

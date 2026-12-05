@@ -11,11 +11,13 @@
     /// <summary>
     /// Signed by the license server at the office's request, read by Marilog.Ship.
     /// The vessel name, IMO and owner come from here and cannot be changed on board.
+    /// CompanyName = the subscriber (management company); OwnerCompanyName = the vessel's owner in Marilog.
     /// ShipKey = ShipUnlockRules.ShipKey(company unlock secret, IMO) — used for the 6-digit unlock codes.
     /// </summary>
     public sealed record ShipLicense(
         int CompanyId,
         string CompanyName,
+        string OwnerCompanyName,
         string ImoNumber,
         string VesselName,
         string ShipKey,

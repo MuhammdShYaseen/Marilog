@@ -1,10 +1,13 @@
+@using Marilog.Contracts.DTOs.LicenseDTOs
 @using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Licensing
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.ShipUnlock
 
-<MudText Typo="Typo.h5" Class="mb-1">Ship Program — Keys &amp; Unlock Codes</MudText>
+<MudText Typo="Typo.h5" Class="mb-1">Ship Program — Licenses &amp; Unlock Codes</MudText>
 <MudText Typo="Typo.body2" Class="mb-4">
-    The ship key is typed into the ship program once, at installation. An unlock code opens one edit on board.
+    The ship program is installed with a ship license: send it to the master, who pastes it or opens the file.
+    An unlock code opens one edit on board.
 </MudText>
 
 <MudGrid>
@@ -19,20 +22,32 @@
     </MudItem>
     <MudItem xs="12" sm="6">
         <MudTextField @bind-Value="_imo" Label="IMO Number" Variant="Variant.Outlined" Margin="Margin.Dense"
-                      HelperText="Filled from the vessel, or typed for a vessel not in Marilog." />
+                      HelperText="Filled from the vessel, or typed for an unlock code." />
     </MudItem>
 </MudGrid>
 
 <MudGrid Class="mt-2">
-    @* ── Ship key ────────────────────────────────────────────────────────── *@
+    @* ── Ship license ────────────────────────────────────────────────────── *@
     <MudItem xs="12" md="6">
         <MudPaper Outlined="true" Class="pa-4">
-            <MudText Typo="Typo.subtitle1" Class="mb-2">Ship key (installation)</MudText>
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(Busy || string.IsNullOrWhiteSpace(_imo))"
-                       OnClick="@(() => OnShowKeyClicked.InvokeAsync(_imo!.Trim()))">Show ship key</MudButton>
-            @if (!string.IsNullOrEmpty(ShipKey))
+            <MudText Typo="Typo.subtitle1" Class="mb-2">Ship license (installation)</MudText>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(Busy || _vesselId is null)"
+                       OnClick="@(() => OnIssueClicked.InvokeAsync(_vesselId!.Value))">Issue ship license</MudButton>
+
+            @if (ShipLicense is not null)
             {
-                <MudText Typo="Typo.h5" Class="mt-3" Style="font-family:monospace">@ShipKey</MudText>
+                <MudText Typo="Typo.body2" Class="mt-3">
+                    @ShipLicense.VesselName (IMO @ShipLicense.ImoNumber)
+                </MudText>
+                <MudTextField T="string" Value="@ShipLicense.License" ReadOnly="true" Lines="4"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-1"
+                              Style="font-family:monospace;font-size:0.8rem" />
+                <div class="d-flex gap-2 mt-2">
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy"
+                               OnClick="@(() => OnCopyClicked.InvokeAsync(ShipLicense.License))">Copy</MudButton>
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Download"
+                               OnClick="@(() => OnDownloadClicked.InvokeAsync(ShipLicense))">Download .lic</MudButton>
+                </div>
             }
         </MudPaper>
     </MudItem>
@@ -52,16 +67,53 @@
             }
         </MudPaper>
     </MudItem>
+
+    @* ── Issued ship licenses ────────────────────────────────────────────── *@
+    <MudItem xs="12">
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.subtitle1" Class="mb-1">Ship licenses issued</MudText>
+            <MudText Typo="Typo.body2" Class="mb-2">After the yearly renewal, issue each license again and send it to the ship.</MudText>
+            <MudTable T="IssuedShipLicenseResponse" Items="IssuedLicenses" Dense="true" Hover="true" Elevation="0">
+                <HeaderContent>
+                    <MudTh>Vessel</MudTh>
+                    <MudTh>IMO</MudTh>
+                    <MudTh>Last issued (UTC)</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.VesselName</MudTd>
+                    <MudTd>@context.ImoNumber</MudTd>
+                    <MudTd>@context.LastIssuedAtUtc.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                    <MudTd Style="text-align:right">
+                        @{
+                            var vesselId = VesselIdOf(context.ImoNumber);
+                        }
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                   Disabled="@(Busy || vesselId is null)"
+                                   OnClick="@(() => OnIssueClicked.InvokeAsync(vesselId!.Value))">Issue again</MudButton>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2">No ship licenses yet.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </MudPaper>
+    </MudItem>
 </MudGrid>
 
 @code {
     [Parameter] public IReadOnlyList<VesselResponse> Vessels { get; set; } = [];
-    [Parameter] public string? ShipKey { get; set; }
+    [Parameter] public IReadOnlyList<IssuedShipLicenseResponse> IssuedLicenses { get; set; } = [];
+    [Parameter] public ShipLicenseFileResponse? ShipLicense { get; set; }
     [Parameter] public string? UnlockCode { get; set; }
     [Parameter] public bool Busy { get; set; }
 
-    /// <summary>IMO number.</summary>
-    [Parameter] public EventCallback<string> OnShowKeyClicked { get; set; }
+    /// <summary>Vessel Id.</summary>
+    [Parameter] public EventCallback<int> OnIssueClicked { get; set; }
+
+    /// <summary>License text.</summary>
+    [Parameter] public EventCallback<string> OnCopyClicked { get; set; }
+    [Parameter] public EventCallback<ShipLicenseFileResponse> OnDownloadClicked { get; set; }
 
     /// <summary>(IMO number, request code).</summary>
     [Parameter] public EventCallback<(string Imo, string RequestCode)> OnGetCodeClicked { get; set; }
@@ -75,4 +127,8 @@
         _vesselId = vesselId;
         _imo = Vessels.FirstOrDefault(x => x.Id == vesselId)?.IMONumber;
     }
+
+    // Issued licenses come from the license server by IMO; "Issue again" needs the vessel in Marilog.
+    private int? VesselIdOf(string imo) =>
+        Vessels.FirstOrDefault(x => LicenseRules.NormalizeImo(x.IMONumber) == imo)?.Id;
 }

@@ -1,12 +1,14 @@
 ﻿
+@using Marilog.Contracts.DTOs.LicenseDTOs
 @using Marilog.Contracts.Interfaces.FrontendServices
 @using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Shared.UI.Components.Licensing
 @using Marilog.Shared.UI.Layout
 @using Marilog.Shared.UI.Services
 @using Marilog.Web.Client.Auth
+@using Marilog.Web.Client.Services.Implementation
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.JSInterop
-@using Marilog.Web.Client.Services.Implementation
 @inject UnreadCommentsState UnreadState
 @inject IJSRuntime JS
 @inject INavigationService NavService
@@ -14,6 +16,7 @@
 @inject AppStateService AppState
 @inject CookieAuthStateProvider AuthProvider
 @inject ICompanyService CompanyService
+@inject ILicenseService LicenseService
 @implements IDisposable
 @inherits LayoutComponentBase
 
@@ -31,6 +34,7 @@
             <NotificationBell />
         </AppBarActions>
         <ChildContent>
+          <LicenseBanner Status="_license" />
             @Body
         </ChildContent>
 
@@ -40,7 +44,7 @@
     private const string ThemeStorageKey = "marilog.themeId";
 
     private string _CompanyName = "";
-
+    private LicenseStatusResponse? _license;
 
     protected override async Task OnInitializedAsync()
     {
@@ -50,6 +54,14 @@
         var savedThemeId = await GetSavedThemeIdAsync();
         var getCompany = await CompanyService.GetOwnCompanyNameAsync();
         _CompanyName = getCompany != null ? getCompany.Name : "";
+        try
+        {
+            _license = await LicenseService.GetStatusAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Reading the license status failed: {ex.Message}");
+        }
         await AppState.InitializeAsync(
             loadNav: () => NavService.GetAsync(),
             loadThemes: () => ThemeService.GetActiveAsync(),

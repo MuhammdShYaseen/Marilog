@@ -1,5 +1,6 @@
 
 using Marilog.Application;
+using Marilog.Application.Services.ApplicationServices.Licensing;
 using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Marilog.Contracts.Options;
 using Marilog.Infrastructure;
@@ -121,6 +122,7 @@ namespace Marilog.Presentation
                 AuditEntityTypes.ValidateAll(db);
                 db.Database.Migrate();
                 IdentitySeeder.SeedAdminAsync(scope.ServiceProvider, builder.Configuration).GetAwaiter().GetResult();
+                scope.ServiceProvider.GetRequiredService<LicenseService>().LoadAsync().GetAwaiter().GetResult();
             }
             using (var scope = app.Services.CreateScope())
             {
@@ -147,6 +149,7 @@ namespace Marilog.Presentation
             app.UseHttpsRedirection();
 
             app.UseAuthentication();
+            app.UseLicenseGuard();
             app.UseAuthorization();
 
 

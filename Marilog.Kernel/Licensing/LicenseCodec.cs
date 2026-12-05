@@ -14,11 +14,19 @@ namespace Marilog.Kernel.Licensing
     {
         private const string CompanyPrefix = "MLC1";
         private const string ShipPrefix = "MLS1";
+        private const string NoSignature = "UNSIGNED";
 
         private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
         public static string Sign(CompanyLicense license, ECDsa privateKey) => Sign(CompanyPrefix, license, privateKey);
         public static string Sign(ShipLicense license, ECDsa privateKey) => Sign(ShipPrefix, license, privateKey);
+
+        /// <summary>
+        /// Builds without protection only (LicenseSwitch.RunWithoutLicense): a ship license made by the office
+        /// itself, without the license server. A protected ship program never accepts it.
+        /// </summary>
+        public static string Unsigned(ShipLicense license) =>
+            ShipPrefix + "." + Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(license, Json)) + "." + NoSignature;
 
         /// <summary>Null when the text is not a genuine company license.</summary>
         public static CompanyLicense? ReadCompany(string? text) => Read<CompanyLicense>(CompanyPrefix, text);
@@ -44,6 +52,11 @@ namespace Marilog.Kernel.Licensing
 
             try
             {
+                if (parts[2] == NoSignature)
+                    return LicenseSwitch.RunWithoutLicense && prefix == ShipPrefix
+                        ? JsonSerializer.Deserialize<T>(Base64Url.DecodeFromChars(parts[1]), Json)
+                        : null;
+
                 var signature = Base64Url.DecodeFromChars(parts[2]);
                 using var publicKey = LicensePublicKey.Create();
                 var body = Encoding.ASCII.GetBytes(parts[0] + "." + parts[1]);

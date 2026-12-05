@@ -4,6 +4,7 @@ using Marilog.Client.Services.DataManagment;
 using Marilog.Client.Services.EmailNotification;
 using Marilog.Client.Services.FunctionaltyServices;
 using Marilog.Client.Services.LaytimeServices;
+using Marilog.Client.Services.License;
 using Marilog.Client.Services.Logging;
 using Marilog.Client.Services.NotifiServices;
 using Marilog.Client.Services.SystemServices;
@@ -58,6 +59,7 @@ namespace Marilog.Client.Extensions
             services.AddScoped<ICargoTypeService, CargoTypeService>();
             services.AddScoped<IVesselTypeService, VesselTypeService>();
             services.AddScoped<IShipUnlockService, ShipUnlockService>();
+            services.AddScoped<ILicenseService, LicenseService>();
             services.AddScoped<ICommentService, CommentService>();
             services.AddScoped<IDocumentTemplateService, DocumentTemplateService>();
             services.AddScoped<IRecordLinkService, RecordLinkService>();

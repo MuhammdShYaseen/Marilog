@@ -68,14 +68,21 @@ namespace Marilog.LicenseServer.Services
         {
             if (!LicenseRules.IsValidImo(request.ImoNumber))
                 throw new LicenseApiException(StatusCodes.Status400BadRequest, "The IMO number is not valid.");
+
             if (!ShipUnlockRules.IsValidKey(request.ShipKey))
                 throw new LicenseApiException(StatusCodes.Status400BadRequest, "The ship key is not valid.");
+
             var vesselName = request.VesselName?.Trim();
             if (string.IsNullOrWhiteSpace(vesselName) || vesselName.Length > 200)
                 throw new LicenseApiException(StatusCodes.Status400BadRequest, "The vessel name is required (200 characters at most).");
 
+            var ownerName = request.OwnerCompanyName?.Trim();
+            if (string.IsNullOrWhiteSpace(ownerName) || ownerName.Length > 200)
+                throw new LicenseApiException(StatusCodes.Status400BadRequest, "The owner company is required (200 characters at most).");
+
             var now = DateTime.UtcNow;
             await using var db = await dbFactory.CreateDbContextAsync(ct);
+
             var company = await FindCompanyAsync(db, companyKey, ct);
             if (company.GetState(now) == LicenseState.Expired)
                 throw new LicenseApiException(StatusCodes.Status403Forbidden,
@@ -93,7 +100,7 @@ namespace Marilog.LicenseServer.Services
             await db.SaveChangesAsync(ct);
 
             var shipKey = request.ShipKey.Trim().ToUpperInvariant();
-            return new LicenseResponse(signer.Sign(company.ToShipLicense(imo, vesselName, shipKey, now)));
+            return new LicenseResponse(signer.Sign(company.ToShipLicense(imo, vesselName, ownerName, shipKey, now)));
         }
 
         private static async Task<Company> FindCompanyAsync(LicenseDbContext db, string? companyKey, CancellationToken ct)

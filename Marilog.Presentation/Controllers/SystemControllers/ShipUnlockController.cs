@@ -1,4 +1,5 @@
 ﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.LicenseDTOs;
 using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,9 +14,13 @@ namespace Marilog.Presentation.Controllers.SystemControllers
 
         public ShipUnlockController(IShipUnlockService service) => _service = service;
 
-        [HttpGet("key")]
-        public async Task<ActionResult<ApiResponse<string>>> GetShipKey([FromQuery] string imo, CancellationToken ct)
-            => Ok(ApiResponse<string>.Ok(data: await _service.GetShipKeyAsync(imo, ct)));
+        [HttpPost("license/{vesselId:int}")]
+        public async Task<ActionResult<ApiResponse<ShipLicenseFileResponse>>> IssueShipLicense(int vesselId, CancellationToken ct)
+            => Ok(ApiResponse<ShipLicenseFileResponse>.Ok(data: await _service.IssueShipLicenseAsync(vesselId, ct)));
+
+        [HttpGet("licenses")]
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<IssuedShipLicenseResponse>>>> GetShipLicenses(CancellationToken ct)
+            => Ok(ApiResponse<IReadOnlyList<IssuedShipLicenseResponse>>.Ok(data: await _service.GetShipLicensesAsync(ct)));
 
         [HttpGet("code")]
         public async Task<ActionResult<ApiResponse<string>>> GetUnlockCode(

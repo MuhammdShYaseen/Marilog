@@ -1,0 +1,15 @@
+@using Marilog.Contracts.DTOs.LicenseDTOs
+@using MudBlazor
+@namespace Marilog.Shared.UI.Components.Licensing
+
+@* Shown above every page when the subscription needs attention. Nothing in a build without protection. *@
+@if (Status is { ProtectionEnabled: true, Message: not null })
+{
+    <MudAlert Severity="@(Status.CanWrite ? Severity.Warning : Severity.Error)" Dense="true" Square="true" Class="mb-3">
+        @Status.Message
+    </MudAlert>
+}
+
+@code {
+    [Parameter] public LicenseStatusResponse? Status { get; set; }
+}

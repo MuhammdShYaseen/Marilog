@@ -1,22 +1,29 @@
 ﻿@attribute [Authorize(Roles = CookieAuthStateProvider.SuperAdminRole)]
 @page "/admin/ship-unlock"
+@using System.Text
+@using Marilog.Contracts.DTOs.LicenseDTOs
 @using Marilog.Contracts.DTOs.Responses
 @using Marilog.Contracts.Interfaces.Services.SystemServices
 @using Marilog.Shared.UI.Pages.ShipUnlock
 @inject IShipUnlockService ShipUnlockService
 @inject IVesselService VesselService
+@inject IJSRuntime JS
 @inject ISnackbar Snackbar
 
 <SharedShipUnlockPage Vessels="@_vessels"
-                      ShipKey="@_shipKey"
+                      IssuedLicenses="@_issued"
+                      ShipLicense="@_license"
                       UnlockCode="@_unlockCode"
                       Busy="@_busy"
-                      OnShowKeyClicked="ShowKeyAsync"
+                      OnIssueClicked="IssueAsync"
+                      OnCopyClicked="CopyAsync"
+                      OnDownloadClicked="DownloadAsync"
                       OnGetCodeClicked="GetCodeAsync" />
 
 @code {
     private IReadOnlyList<VesselResponse> _vessels = [];
-    private string? _shipKey;
+    private IReadOnlyList<IssuedShipLicenseResponse> _issued = [];
+    private ShipLicenseFileResponse? _license;
     private string? _unlockCode;
     private bool _busy;
 
@@ -25,6 +32,7 @@
         try
         {
             _vessels = await VesselService.GetAllAsync();
+            _issued = await ShipUnlockService.GetShipLicensesAsync();
         }
         catch (Exception ex)
         {
@@ -32,12 +40,14 @@
         }
     }
 
-    private async Task ShowKeyAsync(string imo)
+    private async Task IssueAsync(int vesselId)
     {
         _busy = true;
+        _license = null;
         try
         {
-            _shipKey = await ShipUnlockService.GetShipKeyAsync(imo);
+            _license = await ShipUnlockService.IssueShipLicenseAsync(vesselId);
+            _issued = await ShipUnlockService.GetShipLicensesAsync();
         }
         catch (Exception ex)
         {
@@ -46,6 +56,26 @@
         finally
         {
             _busy = false;
+        }
+    }
+
+    private async Task CopyAsync(string text)
+    {
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+        Snackbar.Add("Copied.", Severity.Info);
+    }
+
+    private async Task DownloadAsync(ShipLicenseFileResponse file)
+    {
+        try
+        {
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(file.License));
+            using var streamRef = new DotNetStreamReference(stream);
+            await JS.InvokeVoidAsync("downloadFileFromStream", file.FileName, streamRef);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Download failed: {ex.Message}", Severity.Error);
         }
     }
 

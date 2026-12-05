@@ -1,0 +1,94 @@
+@using Marilog.Contracts.DTOs.LicenseDTOs
+@using Marilog.Kernel.Licensing
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.License
+
+<MudText Typo="Typo.h5" Class="mb-1">License</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">The Marilog subscription of this installation.</MudText>
+
+@if (Status is null)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (!Status.ProtectionEnabled)
+{
+    <MudAlert Severity="Severity.Info">This Marilog build runs without a license. Nothing needs to be activated.</MudAlert>
+}
+else
+{
+    <MudGrid>
+        @* ── Subscription ─────────────────────────────────────────────────── *@
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Subscription</MudText>
+                <MudSimpleTable Dense="true">
+                    <tbody>
+                        <tr>
+                            <td>Status</td>
+                            <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@StateColor">@StateText</MudChip></td>
+                        </tr>
+                        <tr><td>Licensed to</td><td>@(Status.CompanyName ?? "—")</td></tr>
+                        <tr><td>Valid until</td><td>@(Status.ExpiresAtUtc?.ToString("yyyy-MM-dd") ?? "—")</td></tr>
+                        <tr><td>Grace days</td><td>@(Status.GraceDays?.ToString() ?? "—")</td></tr>
+                        <tr><td>Last check with the license server (UTC)</td><td>@(Status.LastRefreshUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td></tr>
+                    </tbody>
+                </MudSimpleTable>
+
+                @if (Status.Message is not null)
+                {
+                    <MudAlert Severity="@(Status.CanWrite ? Severity.Warning : Severity.Error)" Dense="true" Class="mt-3">
+                        @Status.Message
+                    </MudAlert>
+                }
+
+                @if (Status.IsActivated)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mt-3"
+                               StartIcon="@Icons.Material.Filled.Refresh" Disabled="Busy"
+                               OnClick="@(() => OnRefreshClicked.InvokeAsync())">Check now</MudButton>
+                }
+            </MudPaper>
+        </MudItem>
+
+        @* ── Activation ───────────────────────────────────────────────────── *@
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">@(Status.IsActivated ? "Activate again" : "Activate")</MudText>
+                <MudText Typo="Typo.body2" Class="mb-3">
+                    Enter the activation code from your provider. It looks like XXXX-XXXX-XXXX-XXXX and works once.
+                </MudText>
+                <MudTextField @bind-Value="_code" Label="Activation code" MaxLength="19"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3"
+                           Disabled="@(Busy || string.IsNullOrWhiteSpace(_code))"
+                           OnClick="@(() => OnActivateClicked.InvokeAsync(_code!.Trim()))">Activate</MudButton>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter] public LicenseStatusResponse? Status { get; set; }
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>Activation code as typed.</summary>
+    [Parameter] public EventCallback<string> OnActivateClicked { get; set; }
+    [Parameter] public EventCallback OnRefreshClicked { get; set; }
+
+    private string? _code;
+
+    private string StateText => !Status!.IsActivated ? "Not activated" : Status.State switch
+    {
+        LicenseState.Valid => "Valid",
+        LicenseState.ExpiringSoon => "Expiring soon",
+        LicenseState.Grace => "In grace days",
+        _ => "Read only"
+    };
+
+    private Color StateColor => !Status!.IsActivated ? Color.Default : Status.State switch
+    {
+        LicenseState.Valid => Color.Success,
+        LicenseState.ExpiringSoon => Color.Warning,
+        _ => Color.Error
+    };
+}

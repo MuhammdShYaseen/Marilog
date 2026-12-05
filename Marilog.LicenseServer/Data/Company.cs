@@ -106,7 +106,8 @@ namespace Marilog.LicenseServer.Data
         public CompanyLicense ToLicense(DateTime nowUtc) =>
             new(Id, Name, nowUtc, ExpiresAtUtc, OfficeGraceDays);
 
-        public ShipLicense ToShipLicense(string imoNumber, string vesselName, string shipKey, DateTime nowUtc) =>
-            new(Id, Name, imoNumber, vesselName, shipKey, nowUtc, ExpiresAtUtc, ShipGraceDays);
+        public ShipLicense ToShipLicense(string imoNumber, string vesselName, string ownerCompanyName, string shipKey,
+            DateTime nowUtc) =>
+            new(Id, Name, ownerCompanyName, imoNumber, vesselName, shipKey, nowUtc, ExpiresAtUtc, ShipGraceDays);
     }
 }

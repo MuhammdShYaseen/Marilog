@@ -5,6 +5,7 @@ using Marilog.Application.Interfaces.DocumentExtraction;
 using Marilog.Application.Interfaces.DocumentTemplates;
 using Marilog.Application.Interfaces.Encryption;
 using Marilog.Application.Interfaces.Events;
+using Marilog.Application.Interfaces.Licensing;
 using Marilog.Application.Interfaces.MapTiles;
 using Marilog.Application.Interfaces.OnlineCurrencyRate;
 using Marilog.Application.Interfaces.UserIdentity;
@@ -38,6 +39,7 @@ using Marilog.Infrastructure.Services.Audit;
 using Marilog.Infrastructure.Services.DataBackup;
 using Marilog.Infrastructure.Services.DocumentExtraction;
 using Marilog.Infrastructure.Services.EmailNotification;
+using Marilog.Infrastructure.Services.Licensing;
 using Marilog.Infrastructure.Services.MapTiles;
 using Marilog.Infrastructure.Services.OnlineCurrencyProvider;
 using Marilog.Infrastructure.Services.Qpdf;
@@ -71,7 +73,7 @@ namespace Marilog.Infrastructure
             // ──Repository — covers all Aggregate Roots ───────────────────
             services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
             services.AddScoped<IAuditLogRepository, AuditLogRepository>();
-
+            services.AddScoped<IProductLicenseRepository, ProductLicenseRepository>();
             services.AddScoped<ILogReaderService, LogReaderService>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
 
@@ -169,6 +171,16 @@ namespace Marilog.Infrastructure
             services.AddHostedService<MapTileSeeder>();
 
 
+            //======Licensing=========================================================================
+            services.AddHttpClient<ILicenseServerClient, LicenseServerClient>(client =>
+            {
+                var url = configuration["Licensing:ServerUrl"];
+                if (!string.IsNullOrWhiteSpace(url))
+                    client.BaseAddress = new Uri(url.TrimEnd('/') + "/");
+                client.Timeout = TimeSpan.FromSeconds(20);
+            });
+            services.AddHostedService<LicenseRefreshJob>();
+
             //======UserIdenty=======================================================================
             services.AddHttpContextAccessor();
             services.AddScoped<IAuthService, AuthService>();
@@ -184,7 +196,6 @@ namespace Marilog.Infrastructure
 
 
             //====ExchangeOnlineService==============================================================
-            services.Configure<ShipUnlockOptions>(configuration.GetSection(ShipUnlockOptions.SectionName));
             services.Configure<ExchangeRatesOptions>(configuration.GetSection(ExchangeRatesOptions.SectionName));
             services.AddHttpClient<IExchangeRateProvider, OpenExchangeRatesProvider>((sp, http) =>
             {
