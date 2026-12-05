@@ -9,6 +9,6 @@
     /// </summary>
     public static class LicenseSwitch
     {
-        public static readonly bool RunWithoutLicense = true;
+        public static readonly bool RunWithoutLicense = false;
     }
 }

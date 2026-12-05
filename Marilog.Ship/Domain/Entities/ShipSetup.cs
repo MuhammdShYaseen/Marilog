@@ -16,7 +16,12 @@ namespace Marilog.Ship.Domain.Entities
         public WagesPaidBy DefaultWagesPaidBy { get; private set; }
         public bool IsCompleted { get; private set; }
         public DateTime? CompletedAt { get; private set; }
-        public string? ShipKeyEncrypted { get; private set; }   // key from the office, encrypted (ShipKeyProtector)
+
+        /// <summary>Ship license from the office (LicenseCodec text), encrypted with ShipKeyProtector.</summary>
+        public string? LicenseProtected { get; private set; }
+
+        /// <summary>Latest time the program ran — a date going backwards means the clock was turned back.</summary>
+        public DateTime? LastSeenUtc { get; private set; }
 
         private ShipSetup() { }
 
@@ -41,19 +46,28 @@ namespace Marilog.Ship.Domain.Entities
             Touch();
         }
 
-        public void SetShipKey(string shipKeyEncrypted)
+        /// <summary>
+        /// Also after the setup is locked: a renewed license comes every year.
+        /// ShipSetupService checks that a renewal is for the same vessel.
+        /// </summary>
+        public void SetLicense(string licenseProtected)
         {
-            EnsureNotCompleted();
-            ArgumentException.ThrowIfNullOrWhiteSpace(shipKeyEncrypted);
-            ShipKeyEncrypted = shipKeyEncrypted;
+            ArgumentException.ThrowIfNullOrWhiteSpace(licenseProtected);
+            LicenseProtected = licenseProtected;
             Touch();
+        }
+
+        /// <summary>Moves forward only: turning the clock back never lowers it.</summary>
+        public void Seen(DateTime nowUtc)
+        {
+            if (LastSeenUtc is null || nowUtc > LastSeenUtc) LastSeenUtc = nowUtc;
         }
 
         public void Complete()
         {
             EnsureNotCompleted();
-            if (ShipKeyEncrypted is null)
-                throw new InvalidOperationException("Enter the ship key from the office before completing the setup.");
+            if (LicenseProtected is null)
+                throw new InvalidOperationException("Paste the ship license from the office before completing the setup.");
 
             IsCompleted = true;
             CompletedAt = DateTime.UtcNow;

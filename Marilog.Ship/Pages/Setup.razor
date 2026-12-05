@@ -27,6 +27,16 @@ else if (_status?.IsCompleted == true)
         The initial setup is completed and locked for @_status.VesselName.
     </MudAlert>
 
+    @* ── Ship license (renewal) ───────────────────────────────────────────── *@
+    <MudPaper Outlined="true" Class="pa-4 mt-3" Style="max-width:560px">
+        <MudText Typo="Typo.subtitle1" Class="mb-1">Ship license</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2">@LicenseLine</MudText>
+        <ShipLicenseInput @bind-Text="_licenseText" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-2"
+                   Disabled="@(_busy || string.IsNullOrWhiteSpace(_licenseText))"
+                   OnClick="ImportLicenseAsync">Save New License</MudButton>
+    </MudPaper>
+
     @* ── One-time unlock ──────────────────────────────────────────────────── *@
     <MudPaper Outlined="true" Class="pa-4 mt-3" Style="max-width:560px">
         <MudText Typo="Typo.subtitle1" Class="mb-2">Edit the setup</MudText>
@@ -80,17 +90,15 @@ else
             case 0:
                 @* ── Step 1: vessel & settings ─────────────────────────────── *@
                 <MudGrid>
-                    <MudItem xs="12" sm="6">
-                        <MudTextField @bind-Value="_ownerName" Label="Owner Company" Required="true"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    </MudItem>
-                    <MudItem xs="12" sm="6">
-                        <MudTextField @bind-Value="_vesselName" Label="Vessel Name" Required="true"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudTextField @bind-Value="_imo" Label="IMO Number"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudItem xs="12">
+                        <ShipLicenseInput @bind-Text="_licenseText" />
+                        @if (string.IsNullOrWhiteSpace(_licenseText) && _status?.HasLicense == true)
+                        {
+                            <MudText Typo="Typo.caption">
+                                Saved license: @_status.VesselName — IMO @_status.ImoNumber — owner @_status.OwnerCompanyName.
+                                Leave the box empty to keep it.
+                            </MudText>
+                        }
                     </MudItem>
                     <MudItem xs="12" sm="4">
                         <MudNumericField T="decimal?" @bind-Value="_grossTonnage" Label="Gross Tonnage"
@@ -124,11 +132,6 @@ else
                                 <MudSelectItem T="int" Value="c.Id">@c.Code — @c.Name</MudSelectItem>
                             }
                         </MudSelect>
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudTextField @bind-Value="_shipKey" Label="Ship Key (from the office)"
-                                      InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                      HelperText="@(_status?.HasShipKey == true ? "A key is saved. Leave empty to keep it." : "XXXX-XXXX-XXXX-XXXX")" />
                     </MudItem>
                     <MudItem xs="12" sm="4">
                         <MudSelect T="WagesPaidBy" @bind-Value="_defaultWagesPaidBy" Label="Wages normally paid by"
@@ -316,10 +319,10 @@ else
                                       Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2" />
                     }
 
-                    @if (_status?.HasShipKey != true)
+                    @if (_status?.HasLicense != true)
                     {
                         <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">
-                            Enter the ship key from the office in step 1 before completing.
+                            Paste the ship license from the office in step 1 before completing.
                         </MudAlert>
                     }
 
@@ -331,7 +334,7 @@ else
                 <div class="d-flex justify-space-between mt-4">
                     <MudButton Variant="Variant.Text" OnClick="@(() => _step = 2)">Back</MudButton>
                     <MudButton Variant="Variant.Filled" Color="Color.Success"
-                               Disabled="@(_busy || _check is null || _status?.HasShipKey != true || (_check.Difference != 0 && string.IsNullOrWhiteSpace(_differenceReason)))"
+                               Disabled="@(_busy || _check is null || _status?.HasLicense != true || (_check.Difference != 0 && string.IsNullOrWhiteSpace(_differenceReason)))"
                                OnClick="CompleteAsync">Complete Setup</MudButton>
                 </div>
                 break;
@@ -368,16 +371,13 @@ else
     private IReadOnlyList<RankResponse> _ranks = [];
     private IReadOnlyList<PortResponse> _ports = [];
 
-    // Step 1
-    private string _ownerName = string.Empty;
-    private string _vesselName = string.Empty;
-    private string? _imo;
+    // Step 1 (vessel name, IMO and owner come from the ship license)
+    private string? _licenseText;
     private decimal? _grossTonnage;
     private int? _flagCountryId;
     private int? _vesselTypeId;
     private int _baseCurrencyId;
     private WagesPaidBy _defaultWagesPaidBy = WagesPaidBy.Master;
-    private string? _shipKey;
 
     // Step 2
     private IReadOnlyList<CrewContractResponse> _contracts = [];
@@ -417,9 +417,6 @@ else
             _ranks = await RankService.GetActiveAsync();
             _ports = await PortService.GetActiveAsync();
 
-            _ownerName = _status.OwnerCompanyName ?? string.Empty;
-            _vesselName = _status.VesselName ?? string.Empty;
-            _imo = _status.ImoNumber;
             _grossTonnage = _status.GrossTonnage;
             _flagCountryId = _status.FlagCountryId;
             _vesselTypeId = _status.VesselTypeId;
@@ -451,23 +448,43 @@ else
         _ => false
     };
 
+    // ── Ship license (setup completed) ───────────────────────────────────────
+
+    private string LicenseLine => _status?.LicenseExpiresAtUtc switch
+    {
+        null => "No valid ship license is saved.",
+        { Year: 9999 } => "A ship license without an end date is saved.",
+        var expires => $"The ship license is valid until {expires.Value:yyyy-MM-dd}. Paste the new one from the office when it is renewed."
+    };
+
+    private async Task ImportLicenseAsync()
+    {
+        await RunAsync(async () =>
+        {
+            await SetupService.ImportLicenseAsync(_licenseText!);
+            _licenseText = null;
+            _status = await SetupService.GetStatusAsync();
+            Snackbar.Add("The new ship license is saved.", Severity.Success);
+        });
+    }
+
     // ── Step 1 ───────────────────────────────────────────────────────────────
 
     private async Task SaveVesselAsync()
     {
-        if (string.IsNullOrWhiteSpace(_ownerName) || string.IsNullOrWhiteSpace(_vesselName) || _baseCurrencyId <= 0)
+        if ((string.IsNullOrWhiteSpace(_licenseText) && _status?.HasLicense != true) || _baseCurrencyId <= 0)
         {
-            Snackbar.Add("Owner company, vessel name and base currency are required.", Severity.Warning);
+            Snackbar.Add("The ship license and the base currency are required.", Severity.Warning);
             return;
         }
 
         await RunAsync(async () =>
         {
             await SetupService.SaveVesselAsync(new SaveShipVesselRequest(
-                _ownerName, _vesselName, _imo, _grossTonnage, _flagCountryId, _vesselTypeId,
-                _baseCurrencyId, _defaultWagesPaidBy, _shipKey));
+                _licenseText, _grossTonnage, _flagCountryId, _vesselTypeId,
+                _baseCurrencyId, _defaultWagesPaidBy));
 
-            _shipKey = null;
+            _licenseText = null;
             _status = await SetupService.GetStatusAsync();
             _currencies = await CurrencyService.GetActiveAsync();
             await LoadCrewAsync();

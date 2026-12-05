@@ -1843,8 +1843,11 @@ namespace Marilog.Ship.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("ShipKeyEncrypted")
-                        .HasMaxLength(200)
+                    b.Property<DateTime?>("LastSeenUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LicenseProtected")
+                        .HasMaxLength(4000)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("UpdatedAt")

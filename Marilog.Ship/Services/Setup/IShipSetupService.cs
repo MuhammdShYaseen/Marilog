@@ -6,8 +6,11 @@ namespace Marilog.Ship.Services.Setup
     {
         Task<ShipSetupStatusResponse> GetStatusAsync(CancellationToken ct = default);
 
-        /// <summary>Step 1+2: owner company, vessel, base currency, default WagesPaidBy.</summary>
+        /// <summary>Step 1: ship license (vessel, IMO, owner), base currency, default WagesPaidBy.</summary>
         Task SaveVesselAsync(SaveShipVesselRequest request, CancellationToken ct = default);
+
+        /// <summary>A renewed ship license from the office, after the setup is completed. Same vessel only.</summary>
+        Task ImportLicenseAsync(string licenseText, CancellationToken ct = default);
 
         /// <summary>Crew contracts are created with CrewContractService; this sets Master/Office on one.</summary>
         Task SetContractWagesPaidByAsync(int crewContractId, WagesPaidBy wagesPaidBy, CancellationToken ct = default);

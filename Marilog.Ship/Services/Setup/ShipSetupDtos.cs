@@ -15,18 +15,17 @@ namespace Marilog.Ship.Services.Setup
      int? BaseCurrencyId,
      string? BaseCurrencyCode,
      bool HasOpening,
-     bool HasShipKey);
+     bool HasLicense,
+     DateTime? LicenseExpiresAtUtc);
 
+    // Vessel name, IMO and owner come from the ship license, not from the crew.
     public record SaveShipVesselRequest(
-        string OwnerCompanyName,
-        string VesselName,
-        string? ImoNumber,
+        string? License,    // from the office; empty = keep the saved license
         decimal? GrossTonnage,
         int? FlagCountryId,
         int? VesselTypeId,
         int BaseCurrencyId,
-        WagesPaidBy DefaultWagesPaidBy,
-        string? ShipKey);   // from the office; empty = keep the saved key
+        WagesPaidBy DefaultWagesPaidBy);
 
     // All balances in the ship's base currency; cash in its own currency.
     public record OpeningCrewBalanceItem(int CrewContractId, decimal Balance);

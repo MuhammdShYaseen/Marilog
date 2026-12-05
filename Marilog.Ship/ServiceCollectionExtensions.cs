@@ -17,6 +17,7 @@ using Marilog.Ship.Services.CrewAccount;
 using Marilog.Ship.Services.DeductionTypes;
 using Marilog.Ship.Services.Files;
 using Marilog.Ship.Services.GeneralAccount;
+using Marilog.Ship.Services.License;
 using Marilog.Ship.Services.OwnerRemittances;
 using Marilog.Ship.Services.Purchases;
 using Marilog.Ship.Services.Setup;
@@ -33,8 +34,11 @@ namespace Marilog.Ship
             services.AddLogging();
 
             // ── DbContext (SQLite file on the ship PC) ───────────────────────────
-            services.AddDbContext<ShipContext>(options =>
-                options.UseSqlite(ShipDatabase.ConnectionString));
+            // ShipLicenseInterceptor: read only when the ship license does not allow changes.
+            services.AddSingleton<ShipLicenseGate>();
+            services.AddDbContext<ShipContext>((sp, options) =>
+                options.UseSqlite(ShipDatabase.ConnectionString)
+                       .AddInterceptors(new ShipLicenseInterceptor(sp.GetRequiredService<ShipLicenseGate>())));
 
             services.AddScoped(typeof(IRepository<>), typeof(ShipRepository<>));
 

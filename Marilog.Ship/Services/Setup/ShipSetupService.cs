@@ -1,9 +1,10 @@
 ﻿using Marilog.Domain.Entities.SystemEntities;
 using Marilog.Domain.Interfaces.Repositories;
 using Marilog.Kernel.Enums;
-using Marilog.Kernel.Rules;
+using Marilog.Kernel.Licensing;
 using Marilog.Ship.Domain.Entities;
 using Marilog.Ship.Domain.Enums;
+using Marilog.Ship.Services.License;
 using Marilog.Ship.Services.Unlock;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +19,7 @@ namespace Marilog.Ship.Services.Setup
         private readonly IRepository<Currency> _currencyRepo;
         private readonly IRepository<CrewContract> _contractRepo;
         private readonly IRepository<UnlockLog> _unlockLogRepo;
+        private readonly ShipLicenseGate _licenseGate;
 
         public ShipSetupService(
             IRepository<ShipSetup> setupRepo,
@@ -26,7 +28,8 @@ namespace Marilog.Ship.Services.Setup
             IRepository<Company> companyRepo,
             IRepository<Currency> currencyRepo,
             IRepository<CrewContract> contractRepo,
-            IRepository<UnlockLog> unlockLogRepo)
+            IRepository<UnlockLog> unlockLogRepo,
+            ShipLicenseGate licenseGate)
         {
             _setupRepo = setupRepo;
             _mgaRepo = mgaRepo;
@@ -35,6 +38,7 @@ namespace Marilog.Ship.Services.Setup
             _currencyRepo = currencyRepo;
             _contractRepo = contractRepo;
             _unlockLogRepo = unlockLogRepo;
+            _licenseGate = licenseGate;
         }
 
         // ── Status ───────────────────────────────────────────────────────────────
@@ -52,7 +56,7 @@ namespace Marilog.Ship.Services.Setup
 
             if (setup is null)
                 return new ShipSetupStatusResponse(false, null, null, null, null, null, null, null,
-                    WagesPaidBy.Master, baseCurrency?.Id, baseCurrency?.CurrencyCode, hasOpening, false);
+                    WagesPaidBy.Master, baseCurrency?.Id, baseCurrency?.CurrencyCode, hasOpening, false, null);
 
             var vessel = await _vesselRepo.Query().AsNoTracking()
                 .Where(x => x.Id == setup.VesselId)
@@ -71,29 +75,30 @@ namespace Marilog.Ship.Services.Setup
                 setup.IsCompleted, setup.VesselId, vessel.VesselName, vessel.CompanyName,
                 vessel.IMONumber, vessel.GrossTonnage, vessel.FlagCountryID, vessel.VesselTypeId,
                 setup.DefaultWagesPaidBy, baseCurrency?.Id, baseCurrency?.CurrencyCode, hasOpening,
-                setup.ShipKeyEncrypted is not null);
+                setup.LicenseProtected is not null,
+                ShipLicenseGate.ReadSaved(setup.LicenseProtected)?.ExpiresAtUtc);
         }
 
-        // ── Step 1+2: vessel, owner, base currency ───────────────────────────────
+        // ── Step 1: ship license, vessel details, base currency ──────────────────
 
         public async Task SaveVesselAsync(SaveShipVesselRequest request, CancellationToken ct = default)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(request.OwnerCompanyName);
-            ArgumentException.ThrowIfNullOrWhiteSpace(request.VesselName);
-            if (!string.IsNullOrWhiteSpace(request.ShipKey) && !ShipUnlockRules.IsValidKey(request.ShipKey))
-                throw new InvalidOperationException("The ship key is not valid. It looks like XXXX-XXXX-XXXX-XXXX.");
-
             var setup = await _setupRepo.Query().FirstOrDefaultAsync(ct);
             EnsureNotCompleted(setup);
+
+            // A pasted license replaces the saved one (wrong vessel pasted earlier → paste the right one).
+            var license = string.IsNullOrWhiteSpace(request.License) ? null : ReadPasted(request.License);
+            if (license is null && setup?.LicenseProtected is null)
+                throw new InvalidOperationException("Paste the ship license from the office first.");
 
             if (setup is null)
             {
                 // First save: owner company → vessel → setup (each needs the Id of the one before).
-                var company = Company.Create(null, null, request.OwnerCompanyName.Trim(), null);
+                var company = Company.Create(null, null, license!.OwnerCompanyName, null);
                 await _companyRepo.AddAsync(company, ct);
                 await _companyRepo.SaveChangesAsync(ct);
 
-                var vessel = Vessel.Create(company.Id, request.VesselName.Trim(), request.ImoNumber,
+                var vessel = Vessel.Create(company.Id, license.VesselName, license.ImoNumber,
                     request.GrossTonnage, request.FlagCountryId, null, request.VesselTypeId);
                 await _vesselRepo.AddAsync(vessel, ct);
                 await _vesselRepo.SaveChangesAsync(ct);
@@ -105,22 +110,82 @@ namespace Marilog.Ship.Services.Setup
             {
                 var vessel = await _vesselRepo.GetByIdAsync(setup.VesselId, ct)
                     ?? throw new KeyNotFoundException($"Vessel {setup.VesselId} not found.");
-                var company = await _companyRepo.GetByIdAsync(vessel.CompanyID, ct)
-                    ?? throw new KeyNotFoundException($"Company {vessel.CompanyID} not found.");
 
-                company.Update(company.Website, company.RegistrationNumber, request.OwnerCompanyName.Trim(),
-                    company.CountryId, company.ContactName, company.Address);
-                vessel.Update(request.VesselName.Trim(), request.ImoNumber, request.GrossTonnage,
+                if (license is not null)
+                    await ApplyIdentityAsync(vessel, license, ct);
+
+                vessel.Update(vessel.VesselName, vessel.IMONumber, request.GrossTonnage,
                     request.FlagCountryId, vessel.Notes, request.VesselTypeId);
                 setup.Update(request.DefaultWagesPaidBy);
             }
 
-            if (!string.IsNullOrWhiteSpace(request.ShipKey))
-                setup.SetShipKey(ShipKeyProtector.Protect(ShipUnlockRules.NormalizeKey(request.ShipKey)));
+            if (license is not null)
+            {
+                setup.SetLicense(ShipKeyProtector.Protect(request.License!.Trim()));
+                UseLicense(license, setup);
+            }
 
             await _setupRepo.SaveChangesAsync(ct);
             await SetBaseCurrencyAsync(request.BaseCurrencyId, ct);
         }
+
+        // ── Renewed license (setup completed) ────────────────────────────────────
+
+        public async Task ImportLicenseAsync(string licenseText, CancellationToken ct = default)
+        {
+            var license = ReadPasted(licenseText);
+
+            var setup = await _setupRepo.Query().FirstOrDefaultAsync(ct)
+                ?? throw new InvalidOperationException("Complete the initial setup first.");
+
+            var vessel = await _vesselRepo.GetByIdAsync(setup.VesselId, ct)
+                ?? throw new KeyNotFoundException($"Vessel {setup.VesselId} not found.");
+
+            var current = ShipLicenseGate.ReadSaved(setup.LicenseProtected);
+            var currentImo = current?.ImoNumber ?? vessel.IMONumber;
+            if (!string.Equals(currentImo, license.ImoNumber, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    $"This license is for another vessel (IMO {license.ImoNumber}). This program belongs to IMO {currentImo}.");
+            if (current is not null && current.CompanyId != license.CompanyId)
+                throw new InvalidOperationException("This license belongs to another company.");
+
+            // Renamed vessel or new owner in the office: the license brings the current names.
+            await ApplyIdentityAsync(vessel, license, ct);
+            setup.SetLicense(ShipKeyProtector.Protect(licenseText.Trim()));
+            UseLicense(license, setup);
+
+            await _setupRepo.SaveChangesAsync(ct);
+        }
+
+        // Vessel name, IMO and owner always come from the license.
+        private async Task ApplyIdentityAsync(Vessel vessel, ShipLicense license, CancellationToken ct)
+        {
+            var company = await _companyRepo.GetByIdAsync(vessel.CompanyID, ct)
+                ?? throw new KeyNotFoundException($"Company {vessel.CompanyID} not found.");
+
+            company.Update(company.Website, company.RegistrationNumber, license.OwnerCompanyName,
+                company.CountryId, company.ContactName, company.Address);
+            vessel.Update(license.VesselName, license.ImoNumber, vessel.GrossTonnage,
+                vessel.FlagCountryID, vessel.Notes, vessel.VesselTypeId);
+        }
+
+        private static ShipLicense ReadPasted(string licenseText)
+        {
+            var license = LicenseCodec.ReadShip(licenseText)
+                ?? throw new InvalidOperationException(
+                    "This is not a valid ship license. Copy the whole text from the office's email, or open the .lic file.");
+
+            if (!LicenseSwitch.RunWithoutLicense
+                && LicenseRules.GetState(license.ExpiresAtUtc, license.GraceDays, DateTime.UtcNow) == LicenseState.Expired)
+                throw new InvalidOperationException(
+                    $"This ship license ended on {license.ExpiresAtUtc:yyyy-MM-dd}. Ask the office for the new one.");
+
+            return license;
+        }
+
+        // Before saving: an expired program must be able to save the renewal that ends its read-only state.
+        private void UseLicense(ShipLicense license, ShipSetup setup) =>
+            _licenseGate.Load(license, true, setup.LastSeenUtc);
 
         // Only one base currency is allowed by a unique index, so the old one is
         // cleared and saved before the new one is set.

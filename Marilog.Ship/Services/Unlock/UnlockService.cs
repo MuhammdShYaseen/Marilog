@@ -2,6 +2,7 @@
 using Marilog.Kernel.Rules;
 using Marilog.Ship.Domain.Entities;
 using Marilog.Ship.Domain.Enums;
+using Marilog.Ship.Services.License;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marilog.Ship.Services.Unlock
@@ -38,9 +39,9 @@ namespace Marilog.Ship.Services.Unlock
             var setup = await _setupRepo.Query().FirstOrDefaultAsync(ct);
             if (setup is not { IsCompleted: true })
                 throw new InvalidOperationException("The setup is not locked.");
-            if (setup.ShipKeyEncrypted is null)
+            if (ShipLicenseGate.ReadSaved(setup.LicenseProtected) is null)
                 throw new InvalidOperationException(
-                    "No ship key is saved on this ship, so it cannot be unlocked. Reinstall with a ship key from the office.");
+                    "No valid ship license is saved on this ship, so it cannot be unlocked. Paste the ship license from the office first.");
 
             switch (target)
             {
@@ -81,12 +82,9 @@ namespace Marilog.Ship.Services.Unlock
 
             var setup = await _setupRepo.Query().FirstOrDefaultAsync(ct)
                 ?? throw new InvalidOperationException("The setup has not been started.");
-            if (setup.ShipKeyEncrypted is null)
-                throw new InvalidOperationException("No ship key is saved on this ship.");
 
-            var shipKey = ShipKeyProtector.Unprotect(setup.ShipKeyEncrypted);
-            if (!ShipUnlockRules.IsUnlockCodeCorrect(shipKey, log.RequestCode, unlockCode))
-                throw new InvalidOperationException("The unlock code is not correct.");
+            var shipKey = ShipLicenseGate.ReadSaved(setup.LicenseProtected)?.ShipKey
+                ?? throw new InvalidOperationException("No valid ship license is saved on this ship.");
 
             switch (log.Target)
             {

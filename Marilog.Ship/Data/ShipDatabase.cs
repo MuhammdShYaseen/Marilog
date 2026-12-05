@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Marilog.Ship.Domain.Entities;
+using Marilog.Ship.Services.License;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Marilog.Ship.Data
@@ -30,6 +32,23 @@ namespace Marilog.Ship.Data
             var db = scope.ServiceProvider.GetRequiredService<ShipContext>();
             db.Database.Migrate();
             ShipSeedData.Seed(db);
+
+            LoadLicense(db, provider.GetRequiredService<ShipLicenseGate>());
+        }
+
+        // Records that the program ran (clock check) and loads the ship license for every save.
+        // After the seed on purpose: the seed must never be stopped by an expired license.
+        private static void LoadLicense(ShipContext db, ShipLicenseGate gate)
+        {
+            var setup = db.Set<ShipSetup>().FirstOrDefault();
+            if (setup is null) return;
+
+            setup.Seen(DateTime.UtcNow);
+            db.SaveChanges();
+
+            gate.Load(ShipLicenseGate.ReadSaved(setup.LicenseProtected),
+                setup.IsCompleted || setup.LicenseProtected is not null,
+                setup.LastSeenUtc);
         }
     }
 }

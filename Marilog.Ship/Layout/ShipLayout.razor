@@ -1,10 +1,12 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Ship.Services.License
 @using Marilog.Ship.Services.Setup
 @using Microsoft.Extensions.DependencyInjection
 @inject IServiceScopeFactory ScopeFactory
 @inject NavigationManager Nav
+@inject ShipLicenseGate LicenseGate
 
 @* The ship's own shell (not SharedMainLayout): the app bar is also the window's title bar,
    with the ship, company and master on it and the window buttons on the right. *@
@@ -134,6 +136,13 @@
             }
             else if (_setupCompleted == true || IsSetupPage)
             {
+                var license = LicenseGate.Check(DateTime.UtcNow);
+                if (license.Message is not null)
+                {
+                    <MudAlert Severity="@(license.CanWrite ? Severity.Warning : Severity.Error)" Dense="true" Class="mb-3">
+                        @license.Message
+                    </MudAlert>
+                }
                 @Body
             }
         </MudContainer>

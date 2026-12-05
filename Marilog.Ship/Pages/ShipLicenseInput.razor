@@ -1,0 +1,57 @@
+@using Marilog.Kernel.Licensing
+@using Microsoft.AspNetCore.Components.Forms
+
+@* The ship license from the office: pasted from the email, or opened from the .lic file. *@
+
+<MudTextField T="string" Value="@Text" ValueChanged="OnTextChanged" Immediate="true" Lines="4"
+              Label="Ship license (from the office)" Variant="Variant.Outlined" Margin="Margin.Dense"
+              Style="font-family:monospace;font-size:0.8rem"
+              HelperText="Paste the whole text from the office's email, or open the .lic file." />
+
+<MudFileUpload T="IBrowserFile" FilesChanged="OnFileChangedAsync" Accept=".lic" Class="mt-1">
+    <ActivatorContent>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.FileOpen">
+            Open .lic file
+        </MudButton>
+    </ActivatorContent>
+</MudFileUpload>
+
+@if (!string.IsNullOrWhiteSpace(Text))
+{
+    var license = LicenseCodec.ReadShip(Text);
+    if (license is null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">This is not a valid ship license.</MudAlert>
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Success" Dense="true" Class="mt-2">
+            @license.VesselName — IMO @license.ImoNumber — owner @license.OwnerCompanyName
+            @if (!LicenseSwitch.RunWithoutLicense)
+            {
+                <span> — valid until @license.ExpiresAtUtc.ToString("yyyy-MM-dd")</span>
+            }
+        </MudAlert>
+    }
+}
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public EventCallback<string?> TextChanged { get; set; }
+
+    private Task OnTextChanged(string? value)
+    {
+        Text = value;
+        return TextChanged.InvokeAsync(value);
+    }
+
+    private async Task OnFileChangedAsync(IBrowserFile? file)
+    {
+        if (file is null) return;
+
+        // A license is a few hundred characters; anything bigger is the wrong file.
+        await using var stream = file.OpenReadStream(maxAllowedSize: 64 * 1024);
+        using var reader = new StreamReader(stream);
+        await OnTextChanged(await reader.ReadToEndAsync());
+    }
+}
