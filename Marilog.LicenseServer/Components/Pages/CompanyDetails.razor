@@ -53,6 +53,7 @@ else
                 <MudText Typo="Typo.subtitle1" Class="mb-2">Subscription</MudText>
                 <MudSimpleTable Dense="true">
                     <tbody>
+                        <tr><td>Plan</td><td>@(_company.IsTrial ? "Trial (Renew 1 year makes it paid)" : "Paid")</td></tr>
                         <tr><td>Valid until</td><td>@UiFormat.Date(_company.ExpiresOn)</td></tr>
                         <tr><td>Grace days (office / ship)</td><td>@_company.OfficeGraceDays / @_company.ShipGraceDays</td></tr>
                         <tr><td>Office</td><td>@(_company.IsActivated ? $"Activated {UiFormat.Utc(_company.ActivatedAtUtc)}" : "Waiting for activation")</td></tr>

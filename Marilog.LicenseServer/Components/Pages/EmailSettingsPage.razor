@@ -1,0 +1,113 @@
+﻿@page "/email-settings"
+@using Marilog.LicenseServer.Services.Email
+@inject EmailSettingsStore Store
+@inject EmailSender Sender
+@inject AdminService Admin
+@inject ISnackbar Snackbar
+
+<PageTitle>Email settings · Marilog License Server</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-1">Email settings</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    The account that sends verification codes and activation codes to portal customers.
+    Kept in its own encrypted file, apart from appsettings.
+</MudText>
+
+@if (_settings is null)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else
+{
+    <MudPaper Outlined="true" Class="pa-4" Style="max-width:640px">
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="8">
+                <MudTextField @bind-Value="_settings.SmtpHost" Label="SMTP server" Placeholder="smtp.gmail.com"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudNumericField T="int" @bind-Value="_settings.SmtpPort" Label="Port" Min="1" Max="65535"
+                                 HelperText="587 or 465" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_settings.Username" Label="User name"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_settings.Password" Label="Password" InputType="InputType.Password"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_settings.FromEmail" Label="From email" Placeholder="noreply@example.com"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_settings.FromName" Label="From name"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
+
+        <div class="d-flex flex-wrap gap-2 align-center mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="SaveAsync">Save</MudButton>
+            <MudSpacer />
+            <MudTextField @bind-Value="_testTo" Placeholder="Send a test to…" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Style="max-width:240px" />
+            <MudButton Variant="Variant.Outlined" Disabled="@(_busy || string.IsNullOrWhiteSpace(_testTo))"
+                       OnClick="TestAsync">Send test</MudButton>
+        </div>
+    </MudPaper>
+}
+
+@code {
+    private EmailSettings? _settings;
+    private string? _testTo;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _settings = await Store.GetAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            _settings = new EmailSettings();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        try
+        {
+            await Store.SaveAsync(_settings!);
+            await Admin.RecordAsync(ActivityAction.EmailSettingsChanged, $"{_settings!.SmtpHost}:{_settings.SmtpPort}, from {_settings.FromEmail}");
+            Snackbar.Add("Saved.", Severity.Success);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // Uses the values on the screen, so they can be tried before saving.
+    private async Task TestAsync()
+    {
+        _busy = true;
+        try
+        {
+            await Sender.SendAsync(_settings!, _testTo!.Trim(), "Marilog License Server — test",
+                "This is a test from the Marilog License Server. The email settings work.");
+            Snackbar.Add($"Sent to {_testTo}.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Not sent: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

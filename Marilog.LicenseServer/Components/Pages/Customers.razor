@@ -1,0 +1,59 @@
+﻿@page "/customers"
+@inject AdminService Admin
+
+<PageTitle>Customers · Marilog License Server</PageTitle>
+
+<div class="d-flex align-center flex-wrap gap-2 mb-4">
+    <MudText Typo="Typo.h5">Customers</MudText>
+    <MudText Typo="Typo.body2" Class="ml-2">registered on the portal</MudText>
+    <MudSpacer />
+    <MudTextField @bind-Value="_search" Placeholder="Email, name or company" Immediate="true"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:280px" />
+</div>
+
+<MudPaper Outlined="true">
+    <MudTable T="CustomerRow" Items="Filtered" Dense="true" Hover="true" Elevation="0" Loading="@(_rows is null)">
+        <HeaderContent>
+            <MudTh>Email</MudTh>
+            <MudTh>Name</MudTh>
+            <MudTh>Company</MudTh>
+            <MudTh>Email confirmed</MudTh>
+            <MudTh>Registered (UTC)</MudTh>
+            <MudTh>Last sign-in (UTC)</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Email</MudTd>
+            <MudTd>@context.ContactName</MudTd>
+            <MudTd>
+                @if (context.CompanyId is not null)
+                {
+                    <MudLink Href="@($"companies/{context.CompanyId}")">@context.CompanyName</MudLink>
+                }
+                else
+                {
+                    @context.CompanyName
+                }
+            </MudTd>
+            <MudTd>@(context.IsVerified ? "Yes" : "No")</MudTd>
+            <MudTd>@UiFormat.Utc(context.CreatedAtUtc)</MudTd>
+            <MudTd>@UiFormat.Utc(context.LastLoginAtUtc)</MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2">Nobody has registered yet.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<CustomerRow>? _rows;
+    private string? _search;
+
+    private IEnumerable<CustomerRow> Filtered => (_rows ?? [])
+        .Where(x => string.IsNullOrWhiteSpace(_search)
+            || x.Email.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase)
+            || x.ContactName.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase)
+            || x.CompanyName.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync() => _rows = await Admin.GetCustomersAsync();
+}

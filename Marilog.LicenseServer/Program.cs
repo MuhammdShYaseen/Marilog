@@ -1,12 +1,15 @@
 using Marilog.LicenseServer.Cli;
 using Marilog.LicenseServer.Components;
-using Marilog.LicenseServer.Data;
 using Marilog.LicenseServer.Controllers;
+using Marilog.LicenseServer.Data;
 using Marilog.LicenseServer.Services;
+using Marilog.LicenseServer.Services.Email;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using MudBlazor.Services;
 
 // ── Command-line jobs (run on the server, never from the web) ────────────────
@@ -22,22 +25,35 @@ var builder = WebApplication.CreateBuilder(isCreateAdmin ? [] : args);
 // ── Database ─────────────────────────────────────────────────────────────────
 var connectionString = builder.Configuration.GetConnectionString("LicenseDb")
     ?? throw new InvalidOperationException("ConnectionStrings:LicenseDb is not set.");
-var dbFolder = Path.GetDirectoryName(Path.GetFullPath(new SqliteConnectionStringBuilder(connectionString).DataSource));
-if (!string.IsNullOrEmpty(dbFolder)) Directory.CreateDirectory(dbFolder);
+var dbFolder = Path.GetDirectoryName(Path.GetFullPath(new SqliteConnectionStringBuilder(connectionString).DataSource))
+    ?? builder.Environment.ContentRootPath;
+Directory.CreateDirectory(dbFolder);
 
 builder.Services.AddDbContextFactory<LicenseDbContext>(options => options.UseSqlite(connectionString));
+
+// Keys for the cookies and the encrypted email settings, kept next to the database:
+// sign-ins and the email password survive a restart.
+builder.Services.AddDataProtection()
+    .SetApplicationName("Marilog.LicenseServer")
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dbFolder, "keys")));
 
 // ── Services ─────────────────────────────────────────────────────────────────
 builder.Services.AddSingleton<LicenseSigner>();
 builder.Services.AddScoped<ClientApiService>();
 builder.Services.AddScoped<AdminService>();
+builder.Services.AddSingleton<EmailSettingsStore>();
+builder.Services.AddScoped<EmailSender>();
+builder.Services.AddScoped<ReleaseService>();
+builder.Services.AddScoped<CustomerService>();
 
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddMudServices();
 builder.Services.AddControllers();
 
 builder.Services.AddCascadingAuthenticationState();
+var securePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    // The control panel (you).
     .AddCookie(options =>
     {
         options.LoginPath = "/login";
@@ -46,9 +62,18 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.Name = "MarilogLicense";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
-        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-            ? CookieSecurePolicy.SameAsRequest
-            : CookieSecurePolicy.Always;
+        options.Cookie.SecurePolicy = securePolicy;
+    })
+    // The portal (customers): a separate cookie, never valid on the control panel.
+    .AddCookie(CustomerAuth.Scheme, options =>
+    {
+        options.LoginPath = "/portal/login";
+        options.ExpireTimeSpan = TimeSpan.FromDays(14);
+        options.SlidingExpiration = true;
+        options.Cookie.Name = "MarilogCustomer";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;   // links from emails keep the customer signed in
+        options.Cookie.SecurePolicy = securePolicy;
     });
 builder.Services.AddAuthorization();
 builder.Services.AddLicenseRateLimits();
@@ -79,6 +104,17 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 app.UseHttpsRedirection();
+
+// Public update feed for the Velopack programs: /updates/{Product}/releases.win.json + .nupkg files.
+var releasesRoot = ReleaseService.RootFolder(app.Configuration, app.Environment);
+Directory.CreateDirectory(releasesRoot);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(releasesRoot),
+    RequestPath = "/updates",
+    ServeUnknownFileTypes = true   // .nupkg has no registered content type
+});
+
 app.UseRateLimiter();
 app.UseAntiforgery();
 

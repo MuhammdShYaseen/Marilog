@@ -4,11 +4,15 @@ using Marilog.LicenseServer.Data;
 namespace Marilog.LicenseServer.Services
 {
     public sealed record CompanyRow(int Id, string Name, DateOnly ExpiresOn, LicenseState State, bool IsActive,
-        bool IsActivated, int ShipCount, DateTime? LastSeenAtUtc, string? LastSeenVersion);
+     bool IsActivated, int ShipCount, DateTime? LastSeenAtUtc, string? LastSeenVersion, bool IsTrial);
 
     public sealed record CompanyView(int Id, string Name, DateOnly ExpiresOn, int OfficeGraceDays, int ShipGraceDays,
         LicenseState State, bool IsActive, string? Notes, string? ActivationCode, DateTime? ActivationCodeExpiresAtUtc,
-        bool IsActivated, DateTime? ActivatedAtUtc, DateTime? LastSeenAtUtc, string? LastSeenVersion, DateTime CreatedAtUtc);
+               bool IsActivated, DateTime? ActivatedAtUtc, DateTime? LastSeenAtUtc, string? LastSeenVersion, DateTime CreatedAtUtc,
+        bool IsTrial);
+
+    public sealed record CustomerRow(int Id, string Email, string ContactName, string CompanyName, int? CompanyId,
+        bool IsVerified, DateTime CreatedAtUtc, DateTime? LastLoginAtUtc);
 
     public sealed record ShipRow(int CompanyId, string CompanyName, string ImoNumber, string VesselName,
         DateTime FirstIssuedAtUtc, DateTime LastIssuedAtUtc, int IssueCount);

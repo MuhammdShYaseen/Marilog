@@ -1,0 +1,110 @@
+﻿@page "/portal"
+@using Microsoft.AspNetCore.Authentication
+@inject CustomerService Customers
+@inject NavigationManager Nav
+
+<PageTitle>Marilog</PageTitle>
+
+<div class="plain-page">
+    <div class="plain-box plain-wide">
+        @if (_view is not null)
+        {
+            <div class="portal-head">
+                <h1>@_view.CompanyName</h1>
+                <form method="post" action="customer/logout">
+                    <AntiforgeryToken />
+                    <button type="submit" class="link-button">Sign out</button>
+                </form>
+            </div>
+
+            @if (Error is not null)
+            {
+                <p class="plain-error">@Error</p>
+            }
+
+            <h2>Subscription</h2>
+            <table class="plain-table">
+                <tr><td>Plan</td><td>@(_view.IsTrial ? "Free trial" : "Subscription")</td></tr>
+                <tr><td>Valid until</td><td>@_view.ExpiresOn.ToString("yyyy-MM-dd")</td></tr>
+                <tr><td>Status</td><td>@StateText</td></tr>
+            </table>
+
+            <h2>Activation</h2>
+            @if (_view.IsActivated)
+            {
+                <p>Marilog is activated with this subscription.</p>
+            }
+            else
+            {
+                @if (_view.ActivationCode is not null && _view.ActivationCodeExpiresAtUtc > DateTime.UtcNow)
+                {
+                    <p class="plain-code">@_view.ActivationCode</p>
+                    <p class="plain-note">
+                        After installing, enter this code in Marilog on the License page.
+                        It works once, until @_view.ActivationCodeExpiresAtUtc?.ToString("yyyy-MM-dd HH:mm") UTC.
+                    </p>
+                }
+                else
+                {
+                    <p class="plain-note">The activation code has expired.</p>
+                }
+                <form method="post" action="customer/new-code">
+                    <AntiforgeryToken />
+                    <button type="submit" class="link-button">Get a new activation code</button>
+                </form>
+            }
+
+            <h2>Downloads</h2>
+            @foreach (var d in _view.Downloads)
+            {
+                <div class="download-row">
+                    <div>
+                        <b>@d.Title</b>
+                        @if (d.Version is not null)
+                        {
+                            <span class="plain-note"> — version @d.Version, @d.PublishedAtUtc?.ToString("yyyy-MM-dd")</span>
+                            @if (d.Notes is not null)
+                            {
+                                <div class="plain-note" style="white-space:pre-wrap">@d.Notes</div>
+                            }
+                        }
+                    </div>
+                    @if (d.Version is not null)
+                    {
+                        <a class="plain-button" href="customer/download/@d.Product">Download</a>
+                    }
+                    else
+                    {
+                        <span class="plain-note">Coming soon</span>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+
+    private PortalView? _view;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await HttpContext.AuthenticateAsync(CustomerAuth.Scheme);
+        var customerId = auth.Succeeded ? CustomerAuth.CustomerId(auth.Principal!) : null;
+        if (customerId is not null)
+            _view = await Customers.GetPortalAsync(customerId.Value);
+
+        if (_view is null)
+            Nav.NavigateTo("/portal/login");
+    }
+
+    private string StateText => !_view!.IsActive ? "Not active — contact us" : _view.State switch
+    {
+        LicenseState.Valid => "Active",
+        LicenseState.ExpiringSoon => "Ends soon — contact us to subscribe",
+        LicenseState.Grace => "Ended — read only soon, contact us to subscribe",
+        _ => "Ended — read only, contact us to subscribe"
+    };
+}

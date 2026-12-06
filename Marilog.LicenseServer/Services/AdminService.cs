@@ -45,7 +45,8 @@ namespace Marilog.LicenseServer.Services
 
             return companies
                 .Select(x => new CompanyRow(x.Company.Id, x.Company.Name, x.Company.ExpiresOn, x.Company.GetState(now),
-                    x.Company.IsActive, x.Company.IsActivated, x.ShipCount, x.Company.LastSeenAtUtc, x.Company.LastSeenVersion))
+                    x.Company.IsActive, x.Company.IsActivated, x.ShipCount, x.Company.LastSeenAtUtc, x.Company.LastSeenVersion,
+                    x.Company.IsTrial))
                 .OrderBy(x => x.Name)
                 .ToList();
         }
@@ -58,7 +59,7 @@ namespace Marilog.LicenseServer.Services
 
             return new CompanyView(c.Id, c.Name, c.ExpiresOn, c.OfficeGraceDays, c.ShipGraceDays,
                 c.GetState(DateTime.UtcNow), c.IsActive, c.Notes, c.ActivationCode, c.ActivationCodeExpiresAtUtc,
-                c.IsActivated, c.ActivatedAtUtc, c.LastSeenAtUtc, c.LastSeenVersion, c.CreatedAtUtc);
+                c.IsActivated, c.ActivatedAtUtc, c.LastSeenAtUtc, c.LastSeenVersion, c.CreatedAtUtc, c.IsTrial);
         }
 
         public async Task<List<ShipRow>> GetShipsAsync(int? companyId)
@@ -85,13 +86,31 @@ namespace Marilog.LicenseServer.Services
                 .ToListAsync();
         }
 
+        public async Task<List<CustomerRow>> GetCustomersAsync()
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            return await db.Customers.AsNoTracking()
+                .OrderByDescending(x => x.CreatedAtUtc)
+                .Select(x => new CustomerRow(x.Id, x.Email, x.ContactName, x.CompanyName, x.CompanyId,
+                    x.EmailVerifiedAtUtc != null, x.CreatedAtUtc, x.LastLoginAtUtc))
+                .ToListAsync();
+        }
+
         // ── Changes ──────────────────────────────────────────────────────────────
+
+        /// <summary>A change that belongs to no company (email settings, …) in the activity log.</summary>
+        public async Task RecordAsync(ActivityAction action, string? details)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var state = await auth.GetAuthenticationStateAsync();
+            db.ActivityLogs.Add(ActivityLog.Create(null, action, details, state.User.Identity?.Name ?? "?", null, DateTime.UtcNow));
+            await db.SaveChangesAsync();
+        }
 
         public async Task<int> CreateCompanyAsync(CompanyForm form)
         {
             var now = DateTime.UtcNow;
             await using var db = await dbFactory.CreateDbContextAsync();
-            await EnsureNameFreeAsync(db, form.Name, null);
 
             var company = Company.Create(form.Name, ToDate(form.ExpiresOn), form.OfficeGraceDays, form.ShipGraceDays,
                 form.Notes, now);
@@ -106,7 +125,6 @@ namespace Marilog.LicenseServer.Services
         {
             await using var db = await dbFactory.CreateDbContextAsync();
             var company = await FindAsync(db, id);
-            await EnsureNameFreeAsync(db, form.Name, id);
 
             var before = $"{company.Name}, expires {company.ExpiresOn:yyyy-MM-dd}, grace {company.OfficeGraceDays}/{company.ShipGraceDays}";
             company.Update(form.Name, ToDate(form.ExpiresOn), form.OfficeGraceDays, form.ShipGraceDays, form.Notes);
@@ -155,13 +173,6 @@ namespace Marilog.LicenseServer.Services
         private static async Task<Company> FindAsync(LicenseDbContext db, int id) =>
             await db.Companies.FirstOrDefaultAsync(x => x.Id == id)
             ?? throw new KeyNotFoundException($"Company {id} not found.");
-
-        private static async Task EnsureNameFreeAsync(LicenseDbContext db, string name, int? exceptId)
-        {
-            var trimmed = name?.Trim() ?? string.Empty;
-            if (await db.Companies.AnyAsync(x => x.Name == trimmed && x.Id != exceptId))
-                throw new InvalidOperationException($"A company named '{trimmed}' already exists.");
-        }
 
         private static DateOnly ToDate(DateTime? value) =>
             value is null

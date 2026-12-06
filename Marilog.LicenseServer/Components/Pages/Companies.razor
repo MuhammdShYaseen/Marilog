@@ -20,6 +20,7 @@
               OnRowClick="RowClicked" RowStyle="cursor:pointer">
         <HeaderContent>
             <MudTh>Company</MudTh>
+            <MudTh>Plan</MudTh>
             <MudTh>Valid until</MudTh>
             <MudTh>Status</MudTh>
             <MudTh>Office</MudTh>
@@ -29,6 +30,7 @@
         </HeaderContent>
         <RowTemplate>
             <MudTd>@context.Name</MudTd>
+            <MudTd>@(context.IsTrial ? "Trial" : "Paid")</MudTd>
             <MudTd>@UiFormat.Date(context.ExpiresOn)</MudTd>
             <MudTd><StateChip State="context.State" IsActive="context.IsActive" /></MudTd>
             <MudTd>@(context.IsActivated ? "Activated" : "Waiting for activation")</MudTd>

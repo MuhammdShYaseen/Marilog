@@ -13,7 +13,7 @@ namespace Marilog.LicenseServer.Data
         public int ShipGraceDays { get; private set; }
         public bool IsActive { get; private set; }
         public string? Notes { get; private set; }
-
+        public bool IsTrial { get; private set; }               // from portal registration; false after the first Renew
         public string? ActivationCode { get; private set; }      // XXXX-XXXX-XXXX-XXXX until used
         public DateTime? ActivationCodeExpiresAtUtc { get; private set; }
         public string? CompanyKeyHash { get; private set; }      // SHA-256 of the office key
@@ -38,7 +38,14 @@ namespace Marilog.LicenseServer.Data
             company.NewActivationCode(nowUtc);
             return company;
         }
-
+        /// <summary>Made when a portal customer verifies the email: full program for the trial days.</summary>
+        public static Company CreateTrial(string name, int trialDays, string? notes, DateTime nowUtc)
+        {
+            var company = Create(name, DateOnly.FromDateTime(nowUtc).AddDays(trialDays),
+                LicenseRules.DefaultOfficeGraceDays, LicenseRules.DefaultShipGraceDays, notes, nowUtc);
+            company.IsTrial = true;
+            return company;
+        }
         public void Update(string name, DateOnly expiresOn, int officeGraceDays, int shipGraceDays, string? notes)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -62,6 +69,7 @@ namespace Marilog.LicenseServer.Data
             var today = DateOnly.FromDateTime(nowUtc);
             var from = ExpiresOn >= today.AddDays(-OfficeGraceDays) ? ExpiresOn : today;
             ExpiresOn = from.AddYears(1);
+            IsTrial = false;   // paid from now on
             return ExpiresOn;
         }
 

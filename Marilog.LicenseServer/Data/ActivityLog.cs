@@ -11,7 +11,11 @@
         Reactivated = 7,
         ShipLicenseIssued = 8,
         SignInSucceeded = 9,
-        SignInFailed = 10
+        SignInFailed = 10,
+        CustomerRegistered = 11,
+        CustomerVerified = 12,
+        ReleasePublished = 13,
+        EmailSettingsChanged = 14
     }
 
     /// <summary>Everything that changes a subscription, plus sign-ins to this panel.</summary>

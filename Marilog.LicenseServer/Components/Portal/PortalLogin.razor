@@ -1,0 +1,30 @@
+﻿@page "/portal/login"
+
+<PageTitle>Sign in · Marilog</PageTitle>
+
+<div class="plain-page">
+    <form class="plain-box" method="post" action="customer/login">
+        <AntiforgeryToken />
+        <h1>Marilog</h1>
+        <p class="plain-note">Sign in to download Marilog and see your subscription.</p>
+
+        @if (Error is not null)
+        {
+            <p class="plain-error">@Error</p>
+        }
+
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required autofocus />
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+
+        <button type="submit">Sign in</button>
+
+        <p class="plain-links">No account yet? <a href="portal/register">Register for a free 3-month trial</a></p>
+    </form>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+}

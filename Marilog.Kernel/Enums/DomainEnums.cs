@@ -237,7 +237,10 @@
         // ===== Other Operational =====
         MinimumSafeManningDocument,
         GarbageManagementPlanCertificate,
-        OilRecordBookCertificate
+        OilRecordBookCertificate,
+        WreckRemovalConventionCertificate,   // 32 - Nairobi WRC 2007
+        MlcFinancialSecurityCertificate,     // 33 - MLC Reg 2.5 / 4.2
+        FdAndDCertificateOfCover             // 34 - FD&D
     }
     public enum PhoneType { Office, Mobile, Fax, WhatsApp }
     public enum EmailRole { General, Operations, Accounts, Legal, Technical }

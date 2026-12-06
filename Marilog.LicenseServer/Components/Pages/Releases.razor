@@ -1,0 +1,106 @@
+﻿@page "/releases"
+@inject ReleaseService Service
+
+<PageTitle>Releases · Marilog License Server</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-4">Releases</MudText>
+
+@if (Published is not null)
+{
+    <MudAlert Severity="Severity.Success" Dense="true" Class="mb-3">Published: @Published</MudAlert>
+}
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3">@Error</MudAlert>
+}
+
+<MudGrid Spacing="2" Class="mb-4">
+    @foreach (var product in Enum.GetValues<ReleaseProduct>())
+    {
+        var latest = _latest.FirstOrDefault(x => x.Product == product);
+        <MudItem xs="12" md="4">
+            <MudPaper Outlined="true" Class="pa-3">
+                <MudText Typo="Typo.subtitle1">@ReleaseService.Title(product)</MudText>
+                @if (latest is null)
+                {
+                    <MudText Typo="Typo.body2">Nothing published yet.</MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2">Version @latest.Version — @UiFormat.Utc(latest.PublishedAtUtc) UTC</MudText>
+                    <MudText Typo="Typo.caption">Installer: @latest.SetupFileName</MudText>
+                }
+                <MudText Typo="Typo.caption" Style="display:block">Update feed: /updates/@product/</MudText>
+            </MudPaper>
+        </MudItem>
+    }
+</MudGrid>
+
+<MudPaper Outlined="true" Class="pa-4 mb-4">
+    <MudText Typo="Typo.subtitle1" Class="mb-1">Publish a release</MudText>
+    <MudText Typo="Typo.body2" Class="mb-3">
+        Choose every file in the output folder of <code>vpk pack</code> (the Setup.exe, the .nupkg files and releases.win.json).
+        Files with the same name are replaced; older .nupkg files stay, so updates can download only the difference.
+    </MudText>
+
+    @* A plain form post (not the live page): installers are large. *@
+    <form method="post" action="admin/releases" enctype="multipart/form-data" class="admin-form">
+        <AntiforgeryToken />
+
+        <label for="product">Program</label>
+        <select id="product" name="product" required>
+            @foreach (var product in Enum.GetValues<ReleaseProduct>())
+            {
+                <option value="@product">@ReleaseService.Title(product)</option>
+            }
+        </select>
+
+        <label for="version">Version</label>
+        <input id="version" name="version" type="text" maxlength="30" placeholder="1.0.0" required />
+
+        <label for="notes">What is new</label>
+        <textarea id="notes" name="notes" rows="3" maxlength="4000"></textarea>
+
+        <label for="files">Files</label>
+        <input id="files" name="files" type="file" multiple required />
+
+        <button type="submit">Publish</button>
+    </form>
+</MudPaper>
+
+<MudPaper Outlined="true" Class="pa-4">
+    <MudText Typo="Typo.subtitle1" Class="mb-2">All releases</MudText>
+    <MudTable T="Release" Items="_all" Dense="true" Hover="true" Elevation="0">
+        <HeaderContent>
+            <MudTh>Program</MudTh>
+            <MudTh>Version</MudTh>
+            <MudTh>Published (UTC)</MudTh>
+            <MudTh>By</MudTh>
+            <MudTh>What is new</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@ReleaseService.Title(context.Product)</MudTd>
+            <MudTd>@context.Version</MudTd>
+            <MudTd>@UiFormat.Utc(context.PublishedAtUtc)</MudTd>
+            <MudTd>@context.PublishedBy</MudTd>
+            <MudTd Style="white-space:pre-wrap">@context.Notes</MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2">Nothing published yet.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    [SupplyParameterFromQuery(Name = "published")] public string? Published { get; set; }
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+
+    private List<Release> _latest = [];
+    private List<Release> _all = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _latest = await Service.GetLatestAsync();
+        _all = await Service.GetAllAsync();
+    }
+}

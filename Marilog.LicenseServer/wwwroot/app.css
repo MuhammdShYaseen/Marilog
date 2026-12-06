@@ -61,3 +61,145 @@
     margin: 0 0 6px;
     font-size: .85rem;
 }
+
+
+
+/* Portal pages */
+.plain-wide {
+    width: 640px;
+}
+
+.plain-box h2 {
+    font-size: 1rem;
+    font-weight: 500;
+    margin: 22px 0 8px;
+    padding-top: 14px;
+    border-top: 1px solid #e3e6ea;
+}
+
+.plain-note {
+    color: #555;
+    font-size: .85rem;
+    margin: 4px 0;
+}
+
+.plain-info {
+    color: #0b5e3b;
+    background: #e6f4ea;
+    padding: 8px 10px;
+    margin: 0 0 6px;
+    font-size: .85rem;
+}
+
+.plain-code {
+    font-family: Consolas, monospace;
+    font-size: 1.4rem;
+    letter-spacing: 1px;
+    margin: 6px 0;
+}
+
+.plain-links {
+    margin-top: 16px;
+    font-size: .85rem;
+}
+
+    .plain-links a, .link-button {
+        color: #0e9999;
+    }
+
+.plain-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.link-button {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font-size: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.plain-box .link-button {
+    margin-top: 0;
+    padding: 0;
+    background: none;
+    color: #0e9999;
+}
+
+    .plain-box .link-button:hover {
+        background: none;
+        color: #092c4d;
+    }
+
+.plain-table {
+    border-collapse: collapse;
+    font-size: .9rem;
+}
+
+    .plain-table td {
+        padding: 4px 16px 4px 0;
+    }
+
+        .plain-table td:first-child {
+            color: #555;
+        }
+
+.portal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.download-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eef0f2;
+}
+
+.plain-button {
+    padding: 8px 14px;
+    background: #092c4d;
+    color: #fff;
+    text-decoration: none;
+    font-size: .9rem;
+    white-space: nowrap;
+}
+
+    .plain-button:hover {
+        background: #0e9999;
+    }
+
+/* Release upload form (control panel) */
+.admin-form {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 10px 14px;
+    align-items: center;
+    max-width: 720px;
+}
+
+    .admin-form select, .admin-form input[type=text], .admin-form textarea {
+        padding: 6px 8px;
+        border: 1px solid #c4c8ce;
+        font: inherit;
+    }
+
+    .admin-form button {
+        grid-column: 2;
+        justify-self: start;
+        padding: 8px 16px;
+        border: 0;
+        background: #092c4d;
+        color: #fff;
+        cursor: pointer;
+    }
+
+        .admin-form button:hover {
+            background: #0e9999;
+        }

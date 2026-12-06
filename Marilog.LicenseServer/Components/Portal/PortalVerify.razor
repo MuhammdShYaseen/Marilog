@@ -1,0 +1,41 @@
+﻿@page "/portal/verify"
+
+<PageTitle>Confirm your email · Marilog</PageTitle>
+
+<div class="plain-page">
+    <div class="plain-box">
+        <form method="post" action="customer/verify" class="plain-form">
+            <AntiforgeryToken />
+            <input type="hidden" name="email" value="@Email" />
+            <h1>Confirm your email</h1>
+            <p class="plain-note">We sent a 6-digit code to <b>@Email</b>. It is valid for 15 minutes.</p>
+
+            @if (Error is not null)
+            {
+                <p class="plain-error">@Error</p>
+            }
+            else if (Sent == 1)
+            {
+                <p class="plain-info">A new code was sent.</p>
+            }
+
+            <label for="code">Code</label>
+            <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code"
+                   pattern="[0-9]{6}" maxlength="6" required autofocus />
+
+            <button type="submit">Confirm</button>
+        </form>
+
+        <form method="post" action="customer/resend" class="plain-links">
+            <AntiforgeryToken />
+            <input type="hidden" name="email" value="@Email" />
+            No email? Check the spam folder, or <button type="submit" class="link-button">send a new code</button>
+        </form>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "email")] public string? Email { get; set; }
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "sent")] public int? Sent { get; set; }
+}
