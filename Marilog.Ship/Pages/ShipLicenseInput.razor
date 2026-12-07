@@ -9,11 +9,13 @@
               HelperText="Paste the whole text from the office's email, or open the .lic file." />
 
 <MudFileUpload T="IBrowserFile" FilesChanged="OnFileChangedAsync" Accept=".lic" Class="mt-1">
-    <ActivatorContent>
-        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.FileOpen">
+    <CustomContent>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small"
+                   StartIcon="@Icons.Material.Filled.FileOpen"
+                   OnClick="@context.OpenFilePickerAsync">
             Open .lic file
         </MudButton>
-    </ActivatorContent>
+    </CustomContent>
 </MudFileUpload>
 
 @if (!string.IsNullOrWhiteSpace(Text))
