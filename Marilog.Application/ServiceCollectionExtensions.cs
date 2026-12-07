@@ -3,7 +3,6 @@ using Marilog.Application.Interfaces.Ai;
 using Marilog.Application.Interfaces.Services.Laytime;
 using Marilog.Application.Services.ApplicationServices.AiServices;
 using Marilog.Application.Services.ApplicationServices.AuditLog;
-using Marilog.Application.Services.ApplicationServices.DocumentExtraction;
 using Marilog.Application.Services.ApplicationServices.LaytimeServices.LaytimeHelppers;
 using Marilog.Application.Services.ApplicationServices.LaytimeServices.LaytimeServices;
 using Marilog.Application.Services.ApplicationServices.Licensing;
@@ -18,7 +17,6 @@ using Marilog.Contracts.Interfaces.NotifiServices;
 using Marilog.Contracts.Interfaces.Services.AiProviderServices;
 using Marilog.Contracts.Interfaces.Services.AuditLog;
 using Marilog.Contracts.Interfaces.Services.CharterLaytimeServices;
-using Marilog.Contracts.Interfaces.Services.DocumentExtraction;
 using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Marilog.Contracts.Interfaces.Services.UserIdenty;
 using Microsoft.Extensions.DependencyInjection;
@@ -139,9 +137,6 @@ namespace Marilog.Application
 
             //---Inbox Entry----------------------------------
             services.AddScoped<IInboxService, InboxService>();
-
-            //----DocumentExtraction--------------------------
-            services.AddScoped<IDocumentExtractionService, DocumentExtractionService>();
 
             //---Notifi------------------------------------
             services.AddScoped<INotificationService, NotificationService>();

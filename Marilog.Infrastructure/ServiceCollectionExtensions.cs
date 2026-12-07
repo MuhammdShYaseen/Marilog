@@ -1,7 +1,6 @@
 ﻿using Marilog.Application.EventHandlers;
 using Marilog.Application.Interfaces.Ai;
 using Marilog.Application.Interfaces.DataManagment;
-using Marilog.Application.Interfaces.DocumentExtraction;
 using Marilog.Application.Interfaces.DocumentTemplates;
 using Marilog.Application.Interfaces.Encryption;
 using Marilog.Application.Interfaces.Events;
@@ -37,7 +36,6 @@ using Marilog.Infrastructure.Services;
 using Marilog.Infrastructure.Services.Ai;
 using Marilog.Infrastructure.Services.Audit;
 using Marilog.Infrastructure.Services.DataBackup;
-using Marilog.Infrastructure.Services.DocumentExtraction;
 using Marilog.Infrastructure.Services.EmailNotification;
 using Marilog.Infrastructure.Services.Licensing;
 using Marilog.Infrastructure.Services.MapTiles;
@@ -209,13 +207,6 @@ namespace Marilog.Infrastructure
 
                 http.Timeout = TimeSpan.FromSeconds(30);
             });
-
-
-            //====Document Extraction=============================================================
-            services.AddSingleton<IPdfWordReader, PdfPigWordReader>();
-
-
-            //========Ai==========================================================================
             //====AI Providers======================================================================
             services.AddHttpClient<IAiProviderClient, AiProviderClient>(c => c.Timeout = TimeSpan.FromSeconds(120));
 
