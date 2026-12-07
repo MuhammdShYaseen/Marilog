@@ -27,16 +27,10 @@
                               Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="6">
-                <MudSelect T="int"
-                           @bind-Value="_currencyId"
-                           Label="Currency"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-                    @foreach (var currency in Currencies)
-                    {
-                        <MudSelectItem T="int" Value="@currency.Id">@currency.Code</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CurrencyResponse" TValue="int" @bind-Value="_currencyId"
+                              Items="Currencies" ItemValue="c => c.Id" ItemText="@(c => $"{c.Code} — {c.Name}")"
+                              Label="Currency"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="6">
                 <MudTextField @bind-Value="_accountHolderName"

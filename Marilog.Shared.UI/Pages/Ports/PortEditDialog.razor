@@ -36,13 +36,10 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="int?" @bind-Value="_countryId" Label="Country"
-                               Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
-                        @foreach (var country in Countries)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)country.Id)">@country.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="CountryResponse" TValue="int?" @bind-Value="_countryId"
+                                  Items="Countries" ItemValue="c => c.Id" ItemText="c => c.Name"
+                                  Label="Country" Clearable="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
             </MudGrid>
         </MudForm>

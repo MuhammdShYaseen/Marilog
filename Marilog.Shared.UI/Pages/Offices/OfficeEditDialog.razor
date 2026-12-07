@@ -30,14 +30,10 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="int?" @bind-Value="_countryId" Label="Country"
-                               Variant="Variant.Outlined" Margin="Margin.Dense"
-                               Required="true" RequiredError="Country is required">
-                        @foreach (var country in Countries)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)country.Id)">@country.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="CountryResponse" TValue="int?" @bind-Value="_countryId"
+                                  Items="Countries" ItemValue="c => c.Id" ItemText="c => c.Name"
+                                  Label="Country" Required="true" RequiredError="Country is required"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
                     <MudTextField T="string" @bind-Value="_phone" Label="Phone"

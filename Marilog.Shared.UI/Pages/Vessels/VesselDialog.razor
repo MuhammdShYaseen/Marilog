@@ -20,22 +20,11 @@
         <MudGrid>
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="int"
-                           @bind-Value="_companyId"
-                           Label="Company"
-                           Required="true"
-                           Disabled="@(Vessel is not null)"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-                    @if (Vessel is not null && !Companies.Any(c => c.Id == Vessel.CompanyId))
-                    {
-                        <MudSelectItem T="int" Value="Vessel.CompanyId">@(Vessel.CompanyName ?? "—")</MudSelectItem>
-                    }
-                    @foreach (var c in Companies)
-                    {
-                        <MudSelectItem T="int" Value="c.Id">@c.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CompanyResponse" TValue="int" @bind-Value="_companyId"
+                              Items="CompanyOptions" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Company" Required="true"
+                              Disabled="@(Vessel is not null)"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             <MudItem xs="12" sm="6">
@@ -64,33 +53,18 @@
             </MudItem>
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="int?"
-                           @bind-Value="_flagCountryId"
-                           Label="Flag Country"
-                           Clearable="true"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-                    <MudSelectItem T="int?" Value="null">— None —</MudSelectItem>
-                    @foreach (var c in Countries)
-                    {
-                        <MudSelectItem T="int?" Value="(int?)c.Id">@c.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CountryResponse" TValue="int?" @bind-Value="_flagCountryId"
+                              Items="Countries" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Flag Country" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="int?"
-                           @bind-Value="_vesselTypeId"
-                           Label="Vessel Type"
-                           Clearable="true"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-                    <MudSelectItem T="int?" Value="null">— None —</MudSelectItem>
-                    @foreach (var t in VesselTypes.Where(t => t.IsActive || t.Id == Vessel?.VesselTypeId))
-                    {
-                        <MudSelectItem T="int?" Value="(int?)t.Id">@t.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="VesselTypeResponse" TValue="int?" @bind-Value="_vesselTypeId"
+                              Items="@(VesselTypes.Where(t => t.IsActive || t.Id == Vessel?.VesselTypeId))"
+                              ItemValue="t => t.Id" ItemText="t => t.Name"
+                              Label="Vessel Type" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             <MudItem xs="12">
@@ -132,6 +106,12 @@
     private string? _notes;
 
     private bool IsValid => _companyId > 0 && !string.IsNullOrWhiteSpace(_vesselName);
+    
+    // When editing, the vessel's company may be inactive (not in Companies): keep it in the list.
+    private IEnumerable<CompanyResponse> CompanyOptions =>
+        Vessel is not null && !Companies.Any(c => c.Id == Vessel.CompanyId)
+            ? Companies.Prepend(new CompanyResponse { Id = Vessel.CompanyId, Name = Vessel.CompanyName ?? "—" })
+            : Companies;
 
     protected override void OnParametersSet()
     {

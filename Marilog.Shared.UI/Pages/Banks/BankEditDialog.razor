@@ -37,14 +37,11 @@
                                   Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="int?" @bind-Value="_parentBankId" Label="Parent Bank"
-                               Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
-                               HelperText="Leave empty if this is a head bank, not a branch">
-                        @foreach (var option in ParentBankOptions)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)option.Id)">@option.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="LookupItem<int>" TValue="int?" @bind-Value="_parentBankId"
+                                  Items="ParentBankOptions" ItemValue="o => o.Id" ItemText="o => o.Name"
+                                  Label="Parent Bank" Clearable="true"
+                                  HelperText="Leave empty if this is a head bank, not a branch"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
@@ -66,14 +63,10 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="int?" @bind-Value="_countryId" Label="Country"
-                               Variant="Variant.Outlined" Margin="Margin.Dense"
-                               Required="true" RequiredError="Country is required">
-                        @foreach (var country in Countries)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)country.Id)">@country.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="CountryResponse" TValue="int?" @bind-Value="_countryId"
+                                  Items="Countries" ItemValue="c => c.Id" ItemText="c => c.Name"
+                                  Label="Country" Required="true" RequiredError="Country is required"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
                     <MudTextField T="string" @bind-Value="_city" Label="City"
