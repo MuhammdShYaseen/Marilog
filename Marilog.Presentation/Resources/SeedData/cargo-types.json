@@ -1,0 +1,191 @@
+[
+  {
+    "code": "WHEAT",
+    "name": "Wheat",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 10
+  },
+  {
+    "code": "BARLEY",
+    "name": "Barley",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 20
+  },
+  {
+    "code": "CORN",
+    "name": "Corn (Maize)",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 30
+  },
+  {
+    "code": "SBM",
+    "name": "Soybean meal",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 40
+  },
+  {
+    "code": "SUGAR",
+    "name": "Raw sugar in bulk",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 50
+  },
+  {
+    "code": "PHOS",
+    "name": "Phosphate rock",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 60
+  },
+  {
+    "code": "UREA",
+    "name": "Urea",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 70
+  },
+  {
+    "code": "DAP",
+    "name": "DAP fertilizer",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 80
+  },
+  {
+    "code": "SULPHUR",
+    "name": "Sulphur",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 90
+  },
+  {
+    "code": "CLINKER",
+    "name": "Clinker",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 100
+  },
+  {
+    "code": "CEMENT",
+    "name": "Cement in bulk",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 110
+  },
+  {
+    "code": "COAL",
+    "name": "Coal",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 120
+  },
+  {
+    "code": "PETCOKE",
+    "name": "Petroleum coke",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 130
+  },
+  {
+    "code": "IRONORE",
+    "name": "Iron ore",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 140
+  },
+  {
+    "code": "SCRAP",
+    "name": "Steel scrap",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 150
+  },
+  {
+    "code": "SALT",
+    "name": "Salt",
+    "category": "DryBulk",
+    "defaultUnit": "MT",
+    "sortOrder": 160
+  },
+  {
+    "code": "ALUBAG",
+    "name": "Alumina in bags",
+    "category": "GeneralCargo",
+    "defaultUnit": "MT",
+    "sortOrder": 200
+  },
+  {
+    "code": "CEMBAG",
+    "name": "Cement in bags",
+    "category": "GeneralCargo",
+    "defaultUnit": "MT",
+    "sortOrder": 210
+  },
+  {
+    "code": "SUGBAG",
+    "name": "Sugar in bags",
+    "category": "GeneralCargo",
+    "defaultUnit": "MT",
+    "sortOrder": 220
+  },
+  {
+    "code": "RICEBAG",
+    "name": "Rice in bags",
+    "category": "GeneralCargo",
+    "defaultUnit": "MT",
+    "sortOrder": 230
+  },
+  {
+    "code": "STEEL",
+    "name": "Steel products",
+    "category": "GeneralCargo",
+    "defaultUnit": "MT",
+    "sortOrder": 240
+  },
+  {
+    "code": "TIMBER",
+    "name": "Timber / logs",
+    "category": "GeneralCargo",
+    "defaultUnit": "CBM",
+    "sortOrder": 250
+  },
+  {
+    "code": "PROJECT",
+    "name": "Project cargo",
+    "category": "GeneralCargo",
+    "defaultUnit": "Units",
+    "sortOrder": 260
+  },
+  {
+    "code": "SHEEP",
+    "name": "Live sheep",
+    "category": "Livestock",
+    "defaultUnit": "Heads",
+    "sortOrder": 300
+  },
+  {
+    "code": "CATTLE",
+    "name": "Live cattle",
+    "category": "Livestock",
+    "defaultUnit": "Heads",
+    "sortOrder": 310
+  },
+  {
+    "code": "VEHICLE",
+    "name": "Vehicles",
+    "category": "RoRo",
+    "defaultUnit": "Units",
+    "sortOrder": 400
+  },
+  {
+    "code": "CONT",
+    "name": "Containers",
+    "category": "Container",
+    "defaultUnit": "TEU",
+    "sortOrder": 500
+  }
+]

@@ -1,0 +1,752 @@
+[
+  {
+    "code": "AEAUH",
+    "name": "Abu Dhabi",
+    "country": "AE"
+  },
+  {
+    "code": "AEDXB",
+    "name": "Dubai",
+    "country": "AE"
+  },
+  {
+    "code": "AEFUJ",
+    "name": "Fujairah",
+    "country": "AE"
+  },
+  {
+    "code": "AEJEA",
+    "name": "Jebel Ali",
+    "country": "AE"
+  },
+  {
+    "code": "AEKLF",
+    "name": "Khalifa Port",
+    "country": "AE"
+  },
+  {
+    "code": "AERKT",
+    "name": "Ruwais",
+    "country": "AE"
+  },
+  {
+    "code": "AESHJ",
+    "name": "Sharjah",
+    "country": "AE"
+  },
+  {
+    "code": "AQB",
+    "name": "AQABA",
+    "country": "JR"
+  },
+  {
+    "code": "ARBUE",
+    "name": "Buenos Aires",
+    "country": "AR"
+  },
+  {
+    "code": "ARROS",
+    "name": "Rosario",
+    "country": "AR"
+  },
+  {
+    "code": "AUBNE",
+    "name": "Brisbane",
+    "country": "AU"
+  },
+  {
+    "code": "AUFRM",
+    "name": "Fremantle (Perth)",
+    "country": "AU"
+  },
+  {
+    "code": "AUMEL",
+    "name": "Melbourne",
+    "country": "AU"
+  },
+  {
+    "code": "AUSYD",
+    "name": "Sydney",
+    "country": "AU"
+  },
+  {
+    "code": "BDCGP",
+    "name": "Chittagong",
+    "country": "PK"
+  },
+  {
+    "code": "BEBRU",
+    "name": "Antwerp",
+    "country": "BE"
+  },
+  {
+    "code": "BHR",
+    "name": "BAHRAIN",
+    "country": "BHR"
+  },
+  {
+    "code": "BRBSS",
+    "name": "Santos",
+    "country": "BR"
+  },
+  {
+    "code": "BRPOA",
+    "name": "Porto Alegre",
+    "country": "BR"
+  },
+  {
+    "code": "BRRJO",
+    "name": "Rio de Janeiro",
+    "country": "BR"
+  },
+  {
+    "code": "CAFRA",
+    "name": "Fraser Port (Vancouver)",
+    "country": "CA"
+  },
+  {
+    "code": "CAHFX",
+    "name": "Halifax",
+    "country": "CA"
+  },
+  {
+    "code": "CAMON",
+    "name": "Montreal",
+    "country": "CA"
+  },
+  {
+    "code": "CLIQQ",
+    "name": "Iquique",
+    "country": "CL"
+  },
+  {
+    "code": "CLVAP",
+    "name": "Valparaíso",
+    "country": "CL"
+  },
+  {
+    "code": "CNGZU",
+    "name": "Guangzhou",
+    "country": "CN"
+  },
+  {
+    "code": "CNNGB",
+    "name": "Ningbo",
+    "country": "CN"
+  },
+  {
+    "code": "CNQIN",
+    "name": "Qingdao",
+    "country": "CN"
+  },
+  {
+    "code": "CNSHA",
+    "name": "Shanghai",
+    "country": "CN"
+  },
+  {
+    "code": "CNSHE",
+    "name": "Shenzhen",
+    "country": "CN"
+  },
+  {
+    "code": "CNTXG",
+    "name": "Tianjin",
+    "country": "CN"
+  },
+  {
+    "code": "CNXMN",
+    "name": "Xiamen",
+    "country": "CN"
+  },
+  {
+    "code": "COBOG",
+    "name": "Buenaventura",
+    "country": "CO"
+  },
+  {
+    "code": "COCAR",
+    "name": "Cartagena",
+    "country": "CO"
+  },
+  {
+    "code": "DEBHV",
+    "name": "Bremen / Bremerhaven",
+    "country": "DE"
+  },
+  {
+    "code": "DEHAM",
+    "name": "Hamburg",
+    "country": "DE"
+  },
+  {
+    "code": "DHJ",
+    "name": "DAHEJ",
+    "country": "IN"
+  },
+  {
+    "code": "DKCPH",
+    "name": "Copenhagen",
+    "country": "DK"
+  },
+  {
+    "code": "EGADG",
+    "name": "Adabeya",
+    "country": "EG"
+  },
+  {
+    "code": "EGALY",
+    "name": "Alexandria",
+    "country": "EG"
+  },
+  {
+    "code": "EGDAM",
+    "name": "Damietta",
+    "country": "EG"
+  },
+  {
+    "code": "EGHMR",
+    "name": "Hamrawein",
+    "country": "EG"
+  },
+  {
+    "code": "EGPSD",
+    "name": "Port Said",
+    "country": "EG"
+  },
+  {
+    "code": "EGSOK",
+    "name": "Sokhna",
+    "country": "EG"
+  },
+  {
+    "code": "EGSUZ",
+    "name": "Suez",
+    "country": "EG"
+  },
+  {
+    "code": "ESALG",
+    "name": "Algeciras",
+    "country": "ES"
+  },
+  {
+    "code": "ESNLN",
+    "name": "Barcelona",
+    "country": "ES"
+  },
+  {
+    "code": "ESVLC",
+    "name": "Valencia",
+    "country": "ES"
+  },
+  {
+    "code": "FIFLS",
+    "name": "Helsinki",
+    "country": "FI"
+  },
+  {
+    "code": "FRLEH",
+    "name": "Le Havre",
+    "country": "FR"
+  },
+  {
+    "code": "FRMRS",
+    "name": "Marseille",
+    "country": "FR"
+  },
+  {
+    "code": "GBFEL",
+    "name": "Felixstowe",
+    "country": "GB"
+  },
+  {
+    "code": "GBGLA",
+    "name": "Glasgow",
+    "country": "GB"
+  },
+  {
+    "code": "GBLON",
+    "name": "London (Tilbury)",
+    "country": "GB"
+  },
+  {
+    "code": "GBSOU",
+    "name": "Southampton",
+    "country": "GB"
+  },
+  {
+    "code": "GRPIR",
+    "name": "Piraeus",
+    "country": "GR"
+  },
+  {
+    "code": "GRTHE",
+    "name": "Thessaloniki",
+    "country": "GR"
+  },
+  {
+    "code": "IDBEL",
+    "name": "Belawan (Medan)",
+    "country": "ID"
+  },
+  {
+    "code": "IDBTM",
+    "name": "Batam",
+    "country": "ID"
+  },
+  {
+    "code": "IDJKT",
+    "name": "Jakarta (Tanjung Priok)",
+    "country": "ID"
+  },
+  {
+    "code": "IDSURABAYA",
+    "name": "Surabaya (Tanjung Perak)",
+    "country": "ID"
+  },
+  {
+    "code": "INBOM",
+    "name": "Mumbai (Bombay)",
+    "country": "IN"
+  },
+  {
+    "code": "INCCU",
+    "name": "Kolkata (Calcutta)",
+    "country": "IN"
+  },
+  {
+    "code": "INCOK",
+    "name": "Kochi (Cochin)",
+    "country": "IN"
+  },
+  {
+    "code": "INHAL",
+    "name": "Haldia",
+    "country": "IN"
+  },
+  {
+    "code": "INKRI",
+    "name": "Krishnapatnam",
+    "country": "IN"
+  },
+  {
+    "code": "INMAA",
+    "name": "Chennai (Madras)",
+    "country": "IN"
+  },
+  {
+    "code": "INMUN",
+    "name": "Mundra",
+    "country": "IN"
+  },
+  {
+    "code": "INPAV",
+    "name": "Pipavav",
+    "country": "IN"
+  },
+  {
+    "code": "INPRT",
+    "name": "Paradip",
+    "country": "IN"
+  },
+  {
+    "code": "INVIS",
+    "name": "Visakhapatnam",
+    "country": "IN"
+  },
+  {
+    "code": "ITCIV",
+    "name": "Civitavecchia",
+    "country": "IT"
+  },
+  {
+    "code": "ITGOA",
+    "name": "Genoa",
+    "country": "IT"
+  },
+  {
+    "code": "ITTRS",
+    "name": "Trieste",
+    "country": "IT"
+  },
+  {
+    "code": "ITVCE",
+    "name": "Venice",
+    "country": "IT"
+  },
+  {
+    "code": "JPKOB",
+    "name": "Kobe",
+    "country": "JP"
+  },
+  {
+    "code": "JPNGO",
+    "name": "Nagoya",
+    "country": "JP"
+  },
+  {
+    "code": "JPOSA",
+    "name": "Osaka",
+    "country": "JP"
+  },
+  {
+    "code": "JPTYO",
+    "name": "Tokyo",
+    "country": "JP"
+  },
+  {
+    "code": "JPYOK",
+    "name": "Yokohama",
+    "country": "JP"
+  },
+  {
+    "code": "KAKNDA",
+    "name": "Kakinada",
+    "country": "IN"
+  },
+  {
+    "code": "KEMBA",
+    "name": "Mombasa",
+    "country": "KE"
+  },
+  {
+    "code": "KNDLA",
+    "name": "Kandla",
+    "country": "IN"
+  },
+  {
+    "code": "KRFK",
+    "name": "KHOR FAKAN",
+    "country": "AE"
+  },
+  {
+    "code": "KRINC",
+    "name": "Incheon",
+    "country": "KR"
+  },
+  {
+    "code": "KRKWJ",
+    "name": "Gwangyang",
+    "country": "KR"
+  },
+  {
+    "code": "KRPUS",
+    "name": "Busan",
+    "country": "KR"
+  },
+  {
+    "code": "KWKWI",
+    "name": "Kuwait City",
+    "country": "KW"
+  },
+  {
+    "code": "KWMNA",
+    "name": "Mina Al Ahmadi",
+    "country": "KW"
+  },
+  {
+    "code": "KWSHU",
+    "name": "Shuwaikh",
+    "country": "KW"
+  },
+  {
+    "code": "LKCLB",
+    "name": "Colombo",
+    "country": "PK"
+  },
+  {
+    "code": "MACAS",
+    "name": "Casablanca",
+    "country": "MA"
+  },
+  {
+    "code": "MAPTM",
+    "name": "Tanger Med",
+    "country": "MA"
+  },
+  {
+    "code": "MMRGN",
+    "name": "Yangon (Rangoon)",
+    "country": "MM"
+  },
+  {
+    "code": "MXVER",
+    "name": "Veracruz",
+    "country": "PK"
+  },
+  {
+    "code": "MYJHB",
+    "name": "Johor Bahru (Pasir Gudang)",
+    "country": "MY"
+  },
+  {
+    "code": "MYPEN",
+    "name": "Penang",
+    "country": "MY"
+  },
+  {
+    "code": "MYPKG",
+    "name": "Port Klang",
+    "country": "MY"
+  },
+  {
+    "code": "NGLOS",
+    "name": "Lagos (Apapa)",
+    "country": "NG"
+  },
+  {
+    "code": "NGTNG",
+    "name": "Tincan Island",
+    "country": "NG"
+  },
+  {
+    "code": "NGWAR",
+    "name": "Warri",
+    "country": "NG"
+  },
+  {
+    "code": "NLAMS",
+    "name": "Amsterdam",
+    "country": "NL"
+  },
+  {
+    "code": "NLRTM",
+    "name": "Rotterdam",
+    "country": "NL"
+  },
+  {
+    "code": "NOBGO",
+    "name": "Bergen",
+    "country": "NO"
+  },
+  {
+    "code": "NOOSL",
+    "name": "Oslo",
+    "country": "NO"
+  },
+  {
+    "code": "OMANM",
+    "name": "Muscat (Muttrah)",
+    "country": "PK"
+  },
+  {
+    "code": "OMSCM",
+    "name": "Sohar",
+    "country": "PK"
+  },
+  {
+    "code": "OMSLL",
+    "name": "Salalah",
+    "country": "PK"
+  },
+  {
+    "code": "PECLP",
+    "name": "Callao (Lima)",
+    "country": "PE"
+  },
+  {
+    "code": "PHCEB",
+    "name": "Cebu",
+    "country": "PH"
+  },
+  {
+    "code": "PHMNL",
+    "name": "Manila",
+    "country": "PH"
+  },
+  {
+    "code": "PKKAR",
+    "name": "Karachi",
+    "country": "PK"
+  },
+  {
+    "code": "PKQCT",
+    "name": "Qasim",
+    "country": "PK"
+  },
+  {
+    "code": "PSUD",
+    "name": "Port Sudan",
+    "country": "SD"
+  },
+  {
+    "code": "PTLIS",
+    "name": "Lisbon",
+    "country": "PT"
+  },
+  {
+    "code": "PTSIE",
+    "name": "Sines",
+    "country": "PT"
+  },
+  {
+    "code": "QADHM",
+    "name": "Doha",
+    "country": "QA"
+  },
+  {
+    "code": "QARAS",
+    "name": "Ras Laffan",
+    "country": "QA"
+  },
+  {
+    "code": "RULUG",
+    "name": "St. Petersburg",
+    "country": "PK"
+  },
+  {
+    "code": "SADMM",
+    "name": "Dammam",
+    "country": "SA"
+  },
+  {
+    "code": "SAJED",
+    "name": "Jeddah",
+    "country": "SA"
+  },
+  {
+    "code": "SAJUB",
+    "name": "Jubail",
+    "country": "SA"
+  },
+  {
+    "code": "SARBC",
+    "name": "Rabigh",
+    "country": "SA"
+  },
+  {
+    "code": "SAYNB",
+    "name": "Yanbu",
+    "country": "SA"
+  },
+  {
+    "code": "SEKLA",
+    "name": "Gothenburg",
+    "country": "SE"
+  },
+  {
+    "code": "SGSIN",
+    "name": "Singapore",
+    "country": "SG"
+  },
+  {
+    "code": "SOF",
+    "name": "Sofaja",
+    "country": "EG"
+  },
+  {
+    "code": "THBKK",
+    "name": "Bangkok (Klong Toey)",
+    "country": "TH"
+  },
+  {
+    "code": "THLCH",
+    "name": "Laem Chabang",
+    "country": "TH"
+  },
+  {
+    "code": "TRISK",
+    "name": "Iskenderun",
+    "country": "TR"
+  },
+  {
+    "code": "TRIST",
+    "name": "Istanbul",
+    "country": "TR"
+  },
+  {
+    "code": "TRIZM",
+    "name": "Izmir",
+    "country": "TR"
+  },
+  {
+    "code": "TRMER",
+    "name": "Mersin",
+    "country": "TR"
+  },
+  {
+    "code": "TRMLE",
+    "name": "Trincomaliee",
+    "country": "ID"
+  },
+  {
+    "code": "TRTS",
+    "name": "TARTUS",
+    "country": "SY"
+  },
+  {
+    "code": "TZDAR",
+    "name": "Dar es Salaam",
+    "country": "TZ"
+  },
+  {
+    "code": "TZZANBAR",
+    "name": "Zanzibar",
+    "country": "TZ"
+  },
+  {
+    "code": "USBAL",
+    "name": "Baltimore",
+    "country": "US"
+  },
+  {
+    "code": "USCHI",
+    "name": "Chicago (Lake Michigan)",
+    "country": "US"
+  },
+  {
+    "code": "USHOU",
+    "name": "Houston",
+    "country": "US"
+  },
+  {
+    "code": "USLAX",
+    "name": "Los Angeles",
+    "country": "US"
+  },
+  {
+    "code": "USLGB",
+    "name": "Long Beach",
+    "country": "US"
+  },
+  {
+    "code": "USNOR",
+    "name": "Norfolk",
+    "country": "US"
+  },
+  {
+    "code": "USNYC",
+    "name": "New York / New Jersey",
+    "country": "US"
+  },
+  {
+    "code": "USSAV",
+    "name": "Savannah",
+    "country": "US"
+  },
+  {
+    "code": "VHSGN",
+    "name": "Ho Chi Minh City",
+    "country": "VN"
+  },
+  {
+    "code": "VNHAN",
+    "name": "Hanoi (Hai Phong)",
+    "country": "VN"
+  },
+  {
+    "code": "ZACPT",
+    "name": "Cape Town",
+    "country": "ZA"
+  },
+  {
+    "code": "ZADHV",
+    "name": "Durban",
+    "country": "ZA"
+  },
+  {
+    "code": "ZAPLZ",
+    "name": "Port Elizabeth",
+    "country": "ZA"
+  }
+]

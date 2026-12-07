@@ -1,0 +1,97 @@
+[
+  {
+    "code": "INV",
+    "name": "Invoice",
+    "sortOrder": 0
+  },
+  {
+    "code": "EPDA",
+    "name": "E PROFORMA DISBURSEMENT ACCOUNT",
+    "sortOrder": 1
+  },
+  {
+    "code": "PDA",
+    "name": "PROFORMA DISBURSEMENT ACCOUNT",
+    "sortOrder": 2
+  },
+  {
+    "code": "DN",
+    "name": "Delivery Note",
+    "sortOrder": 3
+  },
+  {
+    "code": "BDN",
+    "name": "Bunker Delivery",
+    "sortOrder": 4
+  },
+  {
+    "code": "SOF",
+    "name": "Statement of Facts",
+    "sortOrder": 4
+  },
+  {
+    "code": "CONFM",
+    "name": "Bunker Confirmation",
+    "sortOrder": 5
+  },
+  {
+    "code": "FDA",
+    "name": "Final DA",
+    "sortOrder": 5
+  },
+  {
+    "code": "SOA",
+    "name": "Statement of Account",
+    "sortOrder": 6
+  },
+  {
+    "code": "QUT",
+    "name": "Qutation",
+    "sortOrder": 7
+  },
+  {
+    "code": "ALTM",
+    "name": "Crew Salaries",
+    "sortOrder": 8
+  },
+  {
+    "code": "CTM",
+    "name": "Cash to Master",
+    "sortOrder": 9
+  },
+  {
+    "code": "H.INV",
+    "name": "Hire Invoice",
+    "sortOrder": 10
+  },
+  {
+    "code": "BSA",
+    "name": "Bank Statement Account",
+    "sortOrder": 11
+  },
+  {
+    "code": "ON_INV",
+    "name": "Online Invoice",
+    "sortOrder": 13
+  },
+  {
+    "code": "FRT.INV",
+    "name": "Freight Invoice",
+    "sortOrder": 14
+  },
+  {
+    "code": "B.INV",
+    "name": "Bunker Invoice",
+    "sortOrder": 15
+  },
+  {
+    "code": "E-S-OFF",
+    "name": "Early Sign-off Fine",
+    "sortOrder": 16
+  },
+  {
+    "code": "DEM-INV",
+    "name": "Demurrage Invoice",
+    "sortOrder": 18
+  }
+]

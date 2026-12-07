@@ -1,0 +1,47 @@
+[
+  {
+    "code": "BC",
+    "name": "Bulk carrier",
+    "sortOrder": 10
+  },
+  {
+    "code": "GC",
+    "name": "General cargo",
+    "sortOrder": 20
+  },
+  {
+    "code": "MPP",
+    "name": "Multi-purpose",
+    "sortOrder": 30
+  },
+  {
+    "code": "CEMENT",
+    "name": "Cement carrier",
+    "sortOrder": 40
+  },
+  {
+    "code": "LIVE",
+    "name": "Livestock carrier",
+    "sortOrder": 50
+  },
+  {
+    "code": "RORO",
+    "name": "Ro-Ro",
+    "sortOrder": 60
+  },
+  {
+    "code": "CONT",
+    "name": "Container ship",
+    "sortOrder": 70
+  },
+  {
+    "code": "REEFER",
+    "name": "Reefer",
+    "sortOrder": 80
+  },
+  {
+    "code": "TANKER",
+    "name": "Tanker",
+    "sortOrder": 90
+  }
+]

@@ -1,0 +1,331 @@
+[
+  {
+    "title": "Operations",
+    "route": "/operations",
+    "icon": "Dashboard",
+    "isActive": true,
+    "children": []
+  },
+  {
+    "title": "Correspondence",
+    "route": "/inbox-entry",
+    "icon": "inbox",
+    "isActive": true,
+    "children": []
+  },
+  {
+    "title": "My Follows",
+    "route": "/follows",
+    "icon": "notification",
+    "isActive": true,
+    "children": []
+  },
+  {
+    "title": "Finance",
+    "icon": "Paid",
+    "isActive": true,
+    "children": [
+      {
+        "title": "Financial Documents",
+        "route": "/documents",
+        "icon": "Invoice",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Financial Reports",
+        "route": "/financial-reports",
+        "icon": "Assessment",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Swift Transfers",
+        "route": "/swift-transfers",
+        "icon": "SwapHoriz",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Assets",
+        "route": "/assets",
+        "icon": "BusinessCenter",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Document Templates",
+        "route": "/document-templates",
+        "icon": "DesignServices",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Credit Balance",
+        "route": "/CreditBalance",
+        "icon": "Credit",
+        "isActive": false,
+        "children": []
+      }
+    ]
+  },
+  {
+    "title": "Commercial",
+    "icon": "Handshake",
+    "isActive": true,
+    "children": [
+      {
+        "title": "Companies",
+        "route": "/companies",
+        "icon": "Business",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Contracts",
+        "route": "/contracts",
+        "icon": "Contract",
+        "isActive": true,
+        "children": []
+      }
+    ]
+  },
+  {
+    "title": "Voyage Management",
+    "icon": "Sailing",
+    "isActive": true,
+    "children": [
+      {
+        "title": "Voyages",
+        "route": "/voyages",
+        "icon": "Route",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Laytime Calculator",
+        "route": "/laytime/calculations",
+        "icon": "Hourglass",
+        "isActive": true,
+        "children": []
+      }
+    ]
+  },
+  {
+    "title": "Fleet",
+    "icon": "Anchor",
+    "isActive": true,
+    "children": [
+      {
+        "title": "Vessels",
+        "route": "/vessels",
+        "icon": "DirectionsBoat",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Vessel Certificates",
+        "route": "/vessel-certificates",
+        "icon": "Certificate",
+        "isActive": true,
+        "children": []
+      }
+    ]
+  },
+  {
+    "title": "Crew",
+    "icon": "Groups",
+    "isActive": true,
+    "children": [
+      {
+        "title": "Persons",
+        "route": "/persons",
+        "icon": "Person",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Person Certificates",
+        "route": "/person-certificates",
+        "icon": "Certificate",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Crew Contracts",
+        "route": "/crew-contracts",
+        "icon": "Badge",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Crew Payroll",
+        "route": "/payroll",
+        "icon": "AccountBalanceWallet",
+        "isActive": true,
+        "children": []
+      }
+    ]
+  },
+  {
+    "title": "Master Data",
+    "icon": "Category",
+    "isActive": true,
+    "children": [
+      {
+        "title": "Countries",
+        "route": "/admin/countries",
+        "icon": "Public",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Ports",
+        "route": "/admin/ports",
+        "icon": "LocationOn",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Currencies",
+        "route": "/admin/currencies",
+        "icon": "CurrencyExchange",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Banks",
+        "route": "/admin/banks",
+        "icon": "AccountBalance",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Offices",
+        "route": "/admin/offices",
+        "icon": "Apartment",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Ranks",
+        "route": "/admin/ranks",
+        "icon": "MilitaryTech",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Document Types",
+        "route": "/admin/document-types",
+        "icon": "Description",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Contract Settings",
+        "route": "/admin/contract-settings",
+        "icon": "ListAlt",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Voyage Settings",
+        "route": "/admin/voyage-settings",
+        "icon": "Inventory",
+        "isActive": true,
+        "children": []
+      }
+    ]
+  },
+  {
+    "title": "Users & Access",
+    "icon": "Security",
+    "isActive": true,
+    "children": [
+      {
+        "title": "Users",
+        "route": "/admin/users",
+        "icon": "People",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Roles",
+        "route": "/admin/roles",
+        "icon": "AdminPanelSettings",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Audit Log",
+        "route": "/audit-log",
+        "icon": "History",
+        "isActive": true,
+        "children": []
+      }
+    ]
+  },
+  {
+    "title": "System",
+    "icon": "Settings",
+    "isActive": true,
+    "children": [
+      {
+        "title": "Stored Files",
+        "route": "/storedfiles",
+        "icon": "Folder",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Email Notifications",
+        "route": "/admin/notifications",
+        "icon": "Email",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "App Themes",
+        "route": "/settings/themes",
+        "icon": "theme",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Navigation Designer",
+        "route": "/navigation-designer",
+        "icon": "Tune",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Backup | Restore",
+        "route": "/admin/backup",
+        "icon": "backup",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Logs",
+        "route": "/admin/logs",
+        "icon": "log",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Ship Unlock",
+        "route": "/admin/ship-unlock",
+        "icon": "Security",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "License",
+        "route": "/admin/license",
+        "icon": "Certificate",
+        "isActive": true,
+        "children": []
+      }
+    ]
+  }
+]

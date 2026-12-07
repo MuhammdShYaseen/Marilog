@@ -1,0 +1,47 @@
+[
+  {
+    "code": "OWNER",
+    "name": "Owner",
+    "sortOrder": 1
+  },
+  {
+    "code": "CHRT",
+    "name": "Charterer",
+    "sortOrder": 2
+  },
+  {
+    "code": "AGENT",
+    "name": "Agent",
+    "sortOrder": 3
+  },
+  {
+    "code": "SUPPLIER",
+    "name": "Supplier",
+    "sortOrder": 4
+  },
+  {
+    "code": "GUARANTOR",
+    "name": "Guarantor",
+    "sortOrder": 5
+  },
+  {
+    "code": "INSURER",
+    "name": "Insurer",
+    "sortOrder": 6
+  },
+  {
+    "code": "INSURED",
+    "name": "Insured",
+    "sortOrder": 7
+  },
+  {
+    "code": "PNICLUB",
+    "name": "P&I Club",
+    "sortOrder": 8
+  },
+  {
+    "code": "BROKER",
+    "name": "Broker",
+    "sortOrder": 9
+  }
+]

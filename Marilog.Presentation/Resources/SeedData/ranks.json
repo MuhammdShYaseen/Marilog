@@ -1,0 +1,112 @@
+[
+  {
+    "code": "CK",
+    "name": "Cook",
+    "department": "CATERING"
+  },
+  {
+    "code": "CS",
+    "name": "Chief Cook",
+    "department": "CATERING"
+  },
+  {
+    "code": "MS",
+    "name": "Messman",
+    "department": "CATERING"
+  },
+  {
+    "code": "STW",
+    "name": "Steward",
+    "department": "CATERING"
+  },
+  {
+    "code": "2O",
+    "name": "Second Officer",
+    "department": "DECK"
+  },
+  {
+    "code": "3O",
+    "name": "Third Officer",
+    "department": "DECK"
+  },
+  {
+    "code": "AB",
+    "name": "Able Seaman",
+    "department": "DECK"
+  },
+  {
+    "code": "BSN",
+    "name": "Bosun",
+    "department": "DECK"
+  },
+  {
+    "code": "CO",
+    "name": "Chief Officer",
+    "department": "DECK"
+  },
+  {
+    "code": "DCKC",
+    "name": "Deck Cadet",
+    "department": "DECK"
+  },
+  {
+    "code": "MASTER",
+    "name": "Master",
+    "department": "DECK"
+  },
+  {
+    "code": "OS",
+    "name": "Ordinary Seaman",
+    "department": "DECK"
+  },
+  {
+    "code": "2E",
+    "name": "Second Engineer",
+    "department": "ENGINE"
+  },
+  {
+    "code": "3E",
+    "name": "Third Engineer",
+    "department": "ENGINE"
+  },
+  {
+    "code": "4E",
+    "name": "Fourth Engineer",
+    "department": "ENGINE"
+  },
+  {
+    "code": "CE",
+    "name": "Chief Engineer",
+    "department": "ENGINE"
+  },
+  {
+    "code": "ENGC",
+    "name": "Engine Cadet",
+    "department": "ENGINE"
+  },
+  {
+    "code": "ETO",
+    "name": "Electro Technical Officer",
+    "department": "ENGINE"
+  },
+  {
+    "code": "ETR",
+    "name": "Electro Technical Rating",
+    "department": "ENGINE"
+  },
+  {
+    "code": "FTR",
+    "name": "Fitter",
+    "department": "ENGINE"
+  },
+  {
+    "code": "OL",
+    "name": "Oiler",
+    "department": "ENGINE"
+  },
+  {
+    "code": "WPR",
+    "name": "Wiper",
+    "department": "ENGINE"
+  }
+]

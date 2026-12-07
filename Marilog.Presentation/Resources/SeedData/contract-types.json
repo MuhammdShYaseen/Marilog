@@ -1,0 +1,27 @@
+[
+  {
+    "code": "CP",
+    "name": "Charter Party",
+    "sortOrder": 1
+  },
+  {
+    "code": "SUPPLIER",
+    "name": "Supplier",
+    "sortOrder": 2
+  },
+  {
+    "code": "AGENCY",
+    "name": "Agency",
+    "sortOrder": 3
+  },
+  {
+    "code": "INS",
+    "name": "Insurance",
+    "sortOrder": 4
+  },
+  {
+    "code": "PNI",
+    "name": "P&I Cover",
+    "sortOrder": 5
+  }
+]
