@@ -59,20 +59,12 @@
                   Margin="Margin.Dense"
                   Style="width:320px" />
 
-    <MudSelect T="int?"
-               Value="Filter.VesselId"
-               ValueChanged="SetVessel"
-               Label="Vessel"
-               Clearable="true"
-               Variant="Variant.Outlined"
-               Margin="Margin.Dense"
-               Style="width:220px">
-        <MudSelectItem T="int?" Value="null">All vessels</MudSelectItem>
-        @foreach (var vessel in Vessels)
-        {
-            <MudSelectItem T="int?" Value="@((int?)vessel.Id)">@vessel.Name</MudSelectItem>
-        }
-    </MudSelect>
+    <SearchSelect TItem="VesselResponse" TValue="int?"
+                  Items="Vessels" ItemValue="v => v.Id" ItemText="v => v.Name"
+                  Value="Filter.VesselId" ValueChanged="SetVessel"
+                  Label="Vessel" Placeholder="All vessels" Clearable="true"
+                  Variant="Variant.Outlined" Margin="Margin.Dense"
+                  Style="width:220px" />
 
     <MudDatePicker Date="MonthAsDate"
                    DateChanged="SetMonth"

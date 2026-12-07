@@ -81,17 +81,10 @@
                     }
                     else
                     {
-                        <MudSelect T="int?"
-                                   @bind-Value="_masterBlId"
-                                   Label="Master B/L"
-                                   Required="true"
-                                   Variant="Variant.Outlined"
-                                   Margin="Margin.Dense">
-                            @foreach (var mbl in AvailableMasterBls)
-                            {
-                                <MudSelectItem T="int?" Value="@((int?)mbl.Id)">@mbl.BlNumber</MudSelectItem>
-                            }
-                        </MudSelect>
+                        <SearchSelect TItem="BillOfLadingResponse" TValue="int?" @bind-Value="_masterBlId"
+                                      Items="AvailableMasterBls" ItemValue="m => m.Id" ItemText="m => m.BlNumber"
+                                      Label="Master B/L" Required="true"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
                     }
                 </MudItem>
             }
@@ -109,22 +102,16 @@
             <MudItem xs="12"><MudText Typo="Typo.caption" Style="@SectionStyle">Parties</MudText></MudItem>
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="int" @bind-Value="_shipperCompanyId" Label="Shipper" Required="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var c in Companies)
-                    {
-                        <MudSelectItem T="int" Value="c.Id">@c.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CompanyResponse" TValue="int" @bind-Value="_shipperCompanyId"
+                              Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Shipper" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudSelect T="int" @bind-Value="_carrierCompanyId" Label="Carrier" Required="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var c in Companies)
-                    {
-                        <MudSelectItem T="int" Value="c.Id">@c.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CompanyResponse" TValue="int" @bind-Value="_carrierCompanyId"
+                              Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Carrier" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             @if (_blType == BlType.BearerBl)
@@ -138,20 +125,16 @@
             else
             {
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="int?"
-                               Value="_consigneeCompanyId"
-                               ValueChanged="OnConsigneeCompanyChanged"
-                               Label="Consignee"
-                               Required="@(_blType == BlType.Straight)"
-                               Clearable="true"
-                               HelperText="@ConsigneeHelper"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense">
-                        @foreach (var c in Companies)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)c.Id)">@c.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="CompanyResponse" TValue="int?"
+                                  Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                                  Value="_consigneeCompanyId"
+                                  ValueChanged="OnConsigneeCompanyChanged"
+                                  Label="Consignee"
+                                  Required="@(_blType == BlType.Straight)"
+                                  Clearable="true"
+                                  HelperText="@ConsigneeHelper"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
                 </MudItem>
 
                 @if (_blType == BlType.OrderBl && _consigneeCompanyId is null)
@@ -168,53 +151,38 @@
             }
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="int?" @bind-Value="_notifyPartyCompanyId" Label="Notify party" Clearable="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var c in Companies)
-                    {
-                        <MudSelectItem T="int?" Value="@((int?)c.Id)">@c.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CompanyResponse" TValue="int?" @bind-Value="_notifyPartyCompanyId"
+                              Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Notify party" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             @* ── Routing ── *@
             <MudItem xs="12"><MudText Typo="Typo.caption" Style="@SectionStyle">Routing</MudText></MudItem>
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="int" @bind-Value="_portOfLoadingId" Label="Port of loading" Required="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var p in Ports)
-                    {
-                        <MudSelectItem T="int" Value="p.Id">@p.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="PortResponse" TValue="int" @bind-Value="_portOfLoadingId"
+                              Items="Ports" ItemValue="p => p.Id" ItemText="p => p.Name"
+                              Label="Port of loading" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudSelect T="int" @bind-Value="_portOfDischargeId" Label="Port of discharge" Required="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var p in Ports)
-                    {
-                        <MudSelectItem T="int" Value="p.Id">@p.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="PortResponse" TValue="int" @bind-Value="_portOfDischargeId"
+                              Items="Ports" ItemValue="p => p.Id" ItemText="p => p.Name"
+                              Label="Port of discharge" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudSelect T="int?" @bind-Value="_placeOfReceiptPortId" Label="Place of receipt" Clearable="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var p in Ports)
-                    {
-                        <MudSelectItem T="int?" Value="@((int?)p.Id)">@p.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="PortResponse" TValue="int?" @bind-Value="_placeOfReceiptPortId"
+                              Items="Ports" ItemValue="p => p.Id" ItemText="p => p.Name"
+                              Label="Place of receipt" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudSelect T="int?" @bind-Value="_placeOfDeliveryPortId" Label="Place of delivery" Clearable="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var p in Ports)
-                    {
-                        <MudSelectItem T="int?" Value="@((int?)p.Id)">@p.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="PortResponse" TValue="int?" @bind-Value="_placeOfDeliveryPortId"
+                              Items="Ports" ItemValue="p => p.Id" ItemText="p => p.Name"
+                              Label="Place of delivery" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             @* ── Cargo ── *@

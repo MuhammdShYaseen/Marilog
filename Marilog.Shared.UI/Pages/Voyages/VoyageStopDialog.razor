@@ -35,17 +35,10 @@
             else
             {
                 <MudItem xs="12" sm="8">
-                    <MudSelect T="int"
-                               @bind-Value="_portId"
-                               Label="Port"
-                               Required="true"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense">
-                        @foreach (var p in Ports)
-                        {
-                            <MudSelectItem T="int" Value="p.Id">@p.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="PortResponse" TValue="int" @bind-Value="_portId"
+                                  Items="Ports" ItemValue="p => p.Id" ItemText="p => p.Name"
+                                  Label="Port" Required="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
                 <MudItem xs="12" sm="4">
                     <MudNumericField T="int"

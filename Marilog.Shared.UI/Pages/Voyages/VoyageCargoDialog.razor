@@ -16,18 +16,11 @@
         <MudGrid Spacing="2">
 
             <MudItem xs="12" sm="8">
-                <MudSelect T="int"
-                           Value="_cargoTypeId"
-                           ValueChanged="OnCargoTypeChanged"
-                           Label="Cargo type"
-                           Required="true"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-                    @foreach (var t in SelectableTypes)
-                    {
-                        <MudSelectItem T="int" Value="t.Id">@t.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CargoTypeResponse" TValue="int"
+                              Items="SelectableTypes" ItemValue="t => t.Id" ItemText="t => t.Name"
+                              Value="_cargoTypeId" ValueChanged="OnCargoTypeChanged"
+                              Label="Cargo type" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="4">
                 <MudSelect T="CargoOperation"
@@ -135,19 +128,12 @@
             }
 
             <MudItem xs="12">
-                <MudSelect T="int?"
-                           @bind-Value="_contractId"
-                           Label="Contract"
-                           Clearable="true"
-                           Disabled="@(Contracts.Count == 0)"
-                           HelperText="@(Contracts.Count == 0 ? "Link a contract to the voyage first." : null)"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-                    @foreach (var c in Contracts)
-                    {
-                        <MudSelectItem T="int?" Value="@((int?)c.ContractId)">@c.ContractNumber</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="VoyageContractResponse" TValue="int?" @bind-Value="_contractId"
+                              Items="Contracts" ItemValue="c => c.ContractId" ItemText="c => c.ContractNumber"
+                              Label="Contract" Clearable="true"
+                              Disabled="@(Contracts.Count == 0)"
+                              HelperText="@(Contracts.Count == 0 ? "Link a contract to the voyage first." : null)"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             <MudItem xs="12">

@@ -38,17 +38,10 @@
             }
             else
             {
-                <MudSelect T="int?"
-                           @bind-Value="_masterBlId"
-                           Label="Master B/L"
-                           Required="true"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-                    @foreach (var mbl in AvailableMasterBls)
-                    {
-                        <MudSelectItem T="int?" Value="@((int?)mbl.Id)">@mbl.BlNumber</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="BillOfLadingResponse" TValue="int?" @bind-Value="_masterBlId"
+                              Items="AvailableMasterBls" ItemValue="m => m.Id" ItemText="m => m.BlNumber"
+                              Label="Master B/L" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             }
         }
         else

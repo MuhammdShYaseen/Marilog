@@ -49,17 +49,10 @@
                                   Margin="Margin.Dense" />
                 </MudItem>
                 <MudItem xs="12" sm="4">
-                    <MudSelect T="int"
-                               @bind-Value="_vesselId"
-                               Label="Vessel"
-                               Required="true"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense">
-                        @foreach (var v in Vessels)
-                        {
-                            <MudSelectItem T="int" Value="v.Id">@v.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="VesselResponse" TValue="int" @bind-Value="_vesselId"
+                                  Items="Vessels" ItemValue="v => v.Id" ItemText="v => v.Name"
+                                  Label="Vessel" Required="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
                 <MudItem xs="12" sm="4">
                     <MudDatePicker @bind-Date="_voyageMonth"
