@@ -31,13 +31,9 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="int?" Label="Currency" @bind-Value="_currencyId"
-                               Required="true" RequiredError="Currency is required">
-                        @foreach (var currency in Currencies)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)currency.Id)">@currency.Code — @currency.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="CurrencyResponse" TValue="int?" @bind-Value="_currencyId"
+                                  Items="Currencies" ItemValue="c => c.Id" ItemText="@(c => $"{c.Code} — {c.Name}")"
+                                  Label="Currency" Required="true" RequiredError="Currency is required" />
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
@@ -57,21 +53,15 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="int?" Label="Sender Bank" @bind-Value="_senderBankId" Clearable="true">
-                        @foreach (var bank in Banks)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)bank.BankId)">@bank.BankName</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="BankResponse" TValue="int?" @bind-Value="_senderBankId"
+                                  Items="Banks" ItemValue="b => b.BankId" ItemText="b => b.BankName"
+                                  Label="Sender Bank" Clearable="true" />
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="int?" Label="Receiver Bank" @bind-Value="_receiverBankId" Clearable="true">
-                        @foreach (var bank in Banks)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)bank.BankId)">@bank.BankName</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="BankResponse" TValue="int?" @bind-Value="_receiverBankId"
+                                  Items="Banks" ItemValue="b => b.BankId" ItemText="b => b.BankName"
+                                  Label="Receiver Bank" Clearable="true" />
                 </MudItem>
 
                 <MudItem xs="12">

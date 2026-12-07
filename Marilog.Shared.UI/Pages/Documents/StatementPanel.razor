@@ -8,23 +8,17 @@
 <MudPaper Class="pa-3 mb-4" Elevation="0" Outlined="true">
     <MudGrid Spacing="2" Class="align-center">
         <MudItem xs="12" sm="6" md="3">
-            <MudSelect T="int?" @bind-Value="_sellerId" Label="Seller"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
-                @foreach (var c in Companies)
-                {
-                    <MudSelectItem T="int?" Value="@((int?)c.Id)">@c.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchSelect TItem="CompanyResponse" TValue="int?" @bind-Value="_sellerId"
+                          Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                          Label="Seller" Clearable="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
 
         <MudItem xs="12" sm="6" md="3">
-            <MudSelect T="int?" @bind-Value="_buyerId" Label="Buyer"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
-                @foreach (var c in Companies)
-                {
-                    <MudSelectItem T="int?" Value="@((int?)c.Id)">@c.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchSelect TItem="CompanyResponse" TValue="int?" @bind-Value="_buyerId"
+                          Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                          Label="Buyer" Clearable="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
 
         <MudItem xs="6" sm="3" md="2">

@@ -33,23 +33,17 @@
         <MudSelectItem T="StatusFilter" Value="StatusFilter.Cancelled">Cancelled</MudSelectItem>
     </MudSelect>
 
-    <MudSelect T="int?" Value="@_senderCompanyId" ValueChanged="@OnSenderChanged"
-               Label="Sender" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
-               Style="width:220px;">
-        @foreach (var company in Companies)
-        {
-            <MudSelectItem T="int?" Value="@((int?)company.Id)">@company.Name</MudSelectItem>
-        }
-    </MudSelect>
+    <SearchSelect TItem="CompanyResponse" TValue="int?"
+                  Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                  Value="@_senderCompanyId" ValueChanged="@OnSenderChanged"
+                  Label="Sender" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                  Style="width:220px;" />
 
-    <MudSelect T="int?" Value="@_receiverCompanyId" ValueChanged="@OnReceiverChanged"
-               Label="Receiver" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
-               Style="width:220px;">
-        @foreach (var company in Companies)
-        {
-            <MudSelectItem T="int?" Value="@((int?)company.Id)">@company.Name</MudSelectItem>
-        }
-    </MudSelect>
+    <SearchSelect TItem="CompanyResponse" TValue="int?"
+                  Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                  Value="@_receiverCompanyId" ValueChanged="@OnReceiverChanged"
+                  Label="Receiver" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                  Style="width:220px;" />
 
     <MudDateRangePicker DateRange="@_dateRange" DateRangeChanged="@OnDateRangeChanged"
                         Label="Transaction date" Clearable="true"

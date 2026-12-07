@@ -156,20 +156,12 @@
 
         @* ── By Vessel ─────────────────────────────────────────── *@
         <MudTabPanel Text="By Vessel">
-            <MudSelect T="int?"
-                       Value="_selectedVesselId"
-                       ValueChanged="OnVesselChanged"
-                       Label="Select Vessel"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Class="mb-3"
-                       Style="max-width:250px">
-                <MudSelectItem T="int?" Value="null">All Vessels</MudSelectItem>
-                @foreach (var vessel in Vessels)
-                {
-                    <MudSelectItem T="int?" Value="@((int?)vessel.Id)">@vessel.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchSelect TItem="VesselLookupResponse" TValue="int?"
+                          Items="Vessels" ItemValue="v => v.Id" ItemText="v => v.Name"
+                          Value="_selectedVesselId" ValueChanged="OnVesselChanged"
+                          Label="Select Vessel" Placeholder="All vessels" Clearable="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Class="mb-3" Style="max-width:250px" />
             <DocumentTable Items="ByVessel"
                            OnRowClick="OnDocumentClick"
                            OnEditClicked="OnEditClicked"
@@ -179,20 +171,12 @@
 
         @* ── By Supplier ───────────────────────────────────────── *@
         <MudTabPanel Text="By Supplier">
-            <MudSelect T="int?"
-                       Value="_selectedSupplierId"
-                       ValueChanged="OnSupplierChanged"
-                       Label="Select Supplier"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Class="mb-3"
-                       Style="max-width:250px">
-                <MudSelectItem T="int?" Value="null">All Suppliers</MudSelectItem>
-                @foreach (var company in Companies)
-                {
-                    <MudSelectItem T="int?" Value="@((int?)company.Id)">@company.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchSelect TItem="CompanyResponse" TValue="int?"
+                          Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                          Value="_selectedSupplierId" ValueChanged="OnSupplierChanged"
+                          Label="Select Supplier" Placeholder="All suppliers" Clearable="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Class="mb-3" Style="max-width:250px" />
             <DocumentTable Items="BySupplier"
                            OnRowClick="OnDocumentClick"
                            OnEditClicked="OnEditClicked"
@@ -201,20 +185,12 @@
         </MudTabPanel>
         @* ── By Type ───────────────────────────────────────── *@
         <MudTabPanel Text="By Type">
-            <MudSelect T="int?"
-                       Value="_selectedTypeId"
-                       ValueChanged="OnTypeChanged"
-                       Label="Select Type"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Class="mb-3"
-                       Style="max-width:250px">
-                <MudSelectItem T="int?" Value="null">All Types</MudSelectItem>
-                @foreach (var type in DocTypes)
-                {
-                    <MudSelectItem T="int?" Value="@((int?)type.Id)">@type.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchSelect TItem="DocumentTypeResponse" TValue="int?"
+                          Items="DocTypes" ItemValue="t => t.Id" ItemText="t => t.Name"
+                          Value="_selectedTypeId" ValueChanged="OnTypeChanged"
+                          Label="Select Type" Placeholder="All types" Clearable="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Class="mb-3" Style="max-width:250px" />
             <DocumentTable Items="ByType"
                            OnRowClick="OnDocumentClick"
                            OnEditClicked="OnEditClicked"
