@@ -49,21 +49,12 @@
             <MudSelectItem T="FinancialSide?" Value="@((FinancialSide?)FinancialSide.AssetSale)">Sale</MudSelectItem>
         </MudSelect>
 
-        <MudSelect T="int" MultiSelection="true"
-                   @bind-SelectedValues="_vesselIds"
-                   @bind-SelectedValues:after="RaiseFilterAsync"
-                   ToStringFunc="VesselName"
-                   Label="Vessels"
-                   Variant="Variant.Outlined"
-                   Margin="Margin.Dense"
-                   Dense="true"
-                   Clearable="true"
-                   Style="max-width:250px">
-            @foreach (var v in Vessels)
-            {
-                <MudSelectItem T="int" Value="v.Id">@v.Name</MudSelectItem>
-            }
-        </MudSelect>
+        <SearchMultiSelect TItem="VesselLookupResponse" TValue="int"
+                           Items="Vessels" ItemValue="v => v.Id" ItemText="v => v.Name"
+                           @bind-SelectedValues="_vesselIds"
+                           @bind-SelectedValues:after="RaiseFilterAsync"
+                           Label="Vessels" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                           Style="max-width:250px" />
 
         <MudSelect T="DocumentPaymentStatus?"
                    Value="_paymentStatus"

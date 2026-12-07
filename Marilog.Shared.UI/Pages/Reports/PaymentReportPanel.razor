@@ -12,79 +12,39 @@
     <MudGrid Spacing="2">
 
         <MudItem xs="12" sm="6" md="3">
-            <MudSelect T="int" MultiSelection="true"
-                       @bind-SelectedValues="_supplierIds"
-                       ToStringFunc="CompanyName"
-                       Label="Suppliers"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Clearable="true">
-                @foreach (var s in Companies)
-                {
-                    <MudSelectItem T="int" Value="s.Id">@s.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchMultiSelect TItem="CompanyResponse" TValue="int"
+                               Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                               @bind-SelectedValues="_supplierIds"
+                               Label="Suppliers" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
 
         <MudItem xs="12" sm="6" md="3">
-            <MudSelect T="int" MultiSelection="true"
-                       @bind-SelectedValues="_buyerIds"
-                       ToStringFunc="CompanyName"
-                       Label="Buyers"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Clearable="true">
-                @foreach (var b in Companies)
-                {
-                    <MudSelectItem T="int" Value="b.Id">@b.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchMultiSelect TItem="CompanyResponse" TValue="int"
+                               Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                               @bind-SelectedValues="_buyerIds"
+                               Label="Buyers" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
 
         <MudItem xs="12" sm="6" md="3">
-            <MudSelect T="int" MultiSelection="true"
-                       @bind-SelectedValues="_vesselIds"
-                       @bind-SelectedValues:after="OnVesselsChanged"
-                       ToStringFunc="VesselName"
-                       Label="Vessels"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Clearable="true">
-                @foreach (var v in Vessels)
-                {
-                    <MudSelectItem T="int" Value="v.Id">@v.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchMultiSelect TItem="VesselLookupResponse" TValue="int"
+                               Items="Vessels" ItemValue="v => v.Id" ItemText="v => v.Name"
+                               @bind-SelectedValues="_vesselIds"
+                               @bind-SelectedValues:after="OnVesselsChanged"
+                               Label="Vessels" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
 
         <MudItem xs="12" sm="6" md="3">
-            <MudSelect T="int" MultiSelection="true"
-                       @bind-SelectedValues="_voyageIds"
-                       ToStringFunc="VoyageName"
-                       Label="Voyages"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Clearable="true">
-                @foreach (var vo in FilteredVoyages)
-                {
-                    <MudSelectItem T="int" Value="vo.Id">@vo.DisplayText</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchMultiSelect TItem="VoyageLookupResponse" TValue="int"
+                               Items="FilteredVoyages" ItemValue="vo => vo.Id" ItemText="vo => vo.DisplayText"
+                               @bind-SelectedValues="_voyageIds"
+                               Label="Voyages" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
 
         <MudItem xs="12" sm="6" md="3">
-            <MudSelect T="int" MultiSelection="true"
-                       @bind-SelectedValues="_docTypeIds"
-                       ToStringFunc="DocTypeName"
-                       Label="Document Types"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Clearable="true">
-                @foreach (var t in DocTypes)
-                {
-                    <MudSelectItem T="int" Value="t.Id">@t.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchMultiSelect TItem="DocumentTypeResponse" TValue="int"
+                               Items="DocTypes" ItemValue="t => t.Id" ItemText="t => t.Name"
+                               @bind-SelectedValues="_docTypeIds"
+                               Label="Document Types" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
 
         <MudItem xs="12" sm="6" md="3">
