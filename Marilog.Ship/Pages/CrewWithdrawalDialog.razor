@@ -31,36 +31,27 @@
             </MudItem>
 
             <MudItem xs="12">
-                <MudSelect T="int?" @bind-Value="_crewContractId" Label="Crew member" Required="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var c in Crew)
-                    {
-                        <MudSelectItem T="int?" Value="(int?)c.ContractId">@CrewLabel(c)</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CrewContractResponse" TValue="int?" @bind-Value="_crewContractId"
+                              Items="Crew" ItemValue="c => c.ContractId" ItemText="CrewLabel"
+                              Label="Crew member" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             @if (_type == CrewWithdrawalType.Other)
             {
                 <MudItem xs="12">
-                    <MudSelect T="int?" @bind-Value="_deductionTypeId" Label="Deduction type" Required="true"
-                               Variant="Variant.Outlined" Margin="Margin.Dense">
-                        @foreach (var d in DeductionTypes)
-                        {
-                            <MudSelectItem T="int?" Value="(int?)d.Id">@d.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="DeductionTypeResponse" TValue="int?" @bind-Value="_deductionTypeId"
+                                  Items="DeductionTypes" ItemValue="d => d.Id" ItemText="d => d.Name"
+                                  Label="Deduction type" Required="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
             }
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="int" @bind-Value="_currencyId" Label="Currency" Required="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var c in Currencies)
-                    {
-                        <MudSelectItem T="int" Value="c.Id">@c.Code — @c.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CurrencyResponse" TValue="int" @bind-Value="_currencyId"
+                              Items="Currencies" ItemValue="c => c.Id" ItemText="@(c => $"{c.Code} — {c.Name}")"
+                              Label="Currency" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudNumericField T="decimal" @bind-Value="_amount" Label="Amount" Min="0" Format="N2"

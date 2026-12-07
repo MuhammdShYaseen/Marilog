@@ -12,13 +12,12 @@
 
 <MudGrid>
     <MudItem xs="12" sm="6">
-        <MudSelect T="int?" Value="_vesselId" ValueChanged="OnVesselChanged" Label="Vessel" Clearable="true"
-                   Variant="Variant.Outlined" Margin="Margin.Dense">
-            @foreach (var v in Vessels.Where(x => !string.IsNullOrWhiteSpace(x.IMONumber)))
-            {
-                <MudSelectItem T="int?" Value="(int?)v.Id">@v.Name (IMO @v.IMONumber)</MudSelectItem>
-            }
-        </MudSelect>
+        <SearchSelect TItem="VesselResponse" TValue="int?"
+                      Items="@(Vessels.Where(x => !string.IsNullOrWhiteSpace(x.IMONumber)))"
+                      ItemValue="v => v.Id" ItemText="@(v => $"{v.Name} (IMO {v.IMONumber})")"
+                      Value="_vesselId" ValueChanged="OnVesselChanged"
+                      Label="Vessel" Clearable="true"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" />
     </MudItem>
     <MudItem xs="12" sm="6">
         <MudTextField @bind-Value="_imo" Label="IMO Number" Variant="Variant.Outlined" Margin="Margin.Dense"

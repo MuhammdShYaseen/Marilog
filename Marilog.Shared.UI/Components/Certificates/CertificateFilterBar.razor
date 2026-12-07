@@ -19,20 +19,12 @@
 
     @if (ShowVesselFilter)
     {
-        <MudSelect T="int?"
-                   Value="VesselId"
-                   ValueChanged="VesselIdChanged"
-                   ToStringFunc="VesselName"
-                   Label="Vessel"
-                   Clearable="true"
-                   Variant="Variant.Outlined"
-                   Margin="Margin.Dense"
-                   Style="min-width:180px">
-            @foreach (var v in Vessels)
-            {
-                <MudSelectItem T="int?" Value="(int?)v.Id">@v.Name</MudSelectItem>
-            }
-        </MudSelect>
+        <SearchSelect TItem="VesselLookupResponse" TValue="int?"
+                      Items="Vessels" ItemValue="v => v.Id" ItemText="v => v.Name"
+                      Value="VesselId" ValueChanged="VesselIdChanged"
+                      Label="Vessel" Clearable="true"
+                      Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Style="min-width:180px" />
     }
 
     <MudSelect T="VesselCertificateType?"

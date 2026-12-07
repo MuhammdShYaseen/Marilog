@@ -58,14 +58,10 @@
         <MudItem xs="12"><div class="az-section-label">Certificates</div></MudItem>
 
         <MudItem xs="12" md="4">
-            <MudSelect T="string" Label="Certificate names" MultiSelection="true"
-                       @bind-SelectedValues="_certNames"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
-                @foreach (var name in CertificateNames)
-                {
-                    <MudSelectItem T="string" Value="@name">@name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchMultiSelect TItem="string" TValue="string"
+                               Items="CertificateNames" ItemValue="n => n" ItemText="n => n"
+                               @bind-SelectedValues="_certNames"
+                               Label="Certificate names" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="4">
             <MudSelect T="PersonCertificateType" Label="Certificate types" MultiSelection="true"
@@ -90,15 +86,10 @@
         <MudItem xs="12"><div class="az-section-label">Sea services</div></MudItem>
 
         <MudItem xs="12" md="4">
-            <MudSelect T="int" Label="Ranks" MultiSelection="true"
-                       @bind-SelectedValues="_rankIds"
-                       ToStringFunc="@(id => Ranks.FirstOrDefault(r => r.Id == id)?.Name ?? id.ToString())"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
-                @foreach (var rank in Ranks)
-                {
-                    <MudSelectItem T="int" Value="@rank.Id">@rank.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchMultiSelect TItem="RankResponse" TValue="int"
+                               Items="Ranks" ItemValue="r => r.Id" ItemText="r => r.Name"
+                               @bind-SelectedValues="_rankIds"
+                               Label="Ranks" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="6" md="2">
             <MudNumericField T="int?" @bind-Value="_filter.MinExperienceInRankMonths"

@@ -16,17 +16,11 @@
                               Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudSelect T="int" @bind-Value="_contractTypeId"
-                           Label="Type"
-                           Required="true"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense"
-                           HelperText="@(SelectableTypes.Any() ? null : "No contract types yet — add them under Types & roles")">
-                    @foreach (var t in SelectableTypes)
-                    {
-                        <MudSelectItem Value="@t.Id">@t.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="ContractLookupResponse" TValue="int" @bind-Value="_contractTypeId"
+                              Items="SelectableTypes" ItemValue="t => t.Id" ItemText="t => t.Name"
+                              Label="Type" Required="true"
+                              HelperText="@(SelectableTypes.Any() ? null : "No contract types yet — add them under Types & roles")"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudDatePicker @bind-Date="_effectiveDate"

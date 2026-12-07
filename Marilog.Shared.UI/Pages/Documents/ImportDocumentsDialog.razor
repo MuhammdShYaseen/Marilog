@@ -181,14 +181,9 @@
 
                 <TemplateColumn Title="Type" HeaderStyle="width: 210px;">
                     <CellTemplate>
-                        <MudSelect T="int" @bind-Value="context.Item.Payload.DocTypeId"
-                                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                            <MudSelectItem T="int" Value="0">—</MudSelectItem>
-                            @foreach (var t in _lookups.DocTypes)
-                            {
-                                <MudSelectItem T="int" Value="t.Id">@t.Name</MudSelectItem>
-                            }
-                        </MudSelect>
+                        <SearchSelect TItem="LookupItem" TValue="int" @bind-Value="context.Item.Payload.DocTypeId"
+                                      Items="_lookups.DocTypes" ItemValue="t => t.Id" ItemText="t => t.Name"
+                                      Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" />
                     </CellTemplate>
                 </TemplateColumn>
 
@@ -222,14 +217,9 @@
 
                 <TemplateColumn Title="Currency" HeaderStyle="width: 110px;">
                     <CellTemplate>
-                        <MudSelect T="int" @bind-Value="context.Item.Payload.CurrencyId"
-                                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                            <MudSelectItem T="int" Value="0">—</MudSelectItem>
-                            @foreach (var c in _lookups.Currencies)
-                            {
-                                <MudSelectItem T="int" Value="c.Id">@c.Name</MudSelectItem>
-                            }
-                        </MudSelect>
+                        <SearchSelect TItem="LookupItem" TValue="int" @bind-Value="context.Item.Payload.CurrencyId"
+                                      Items="_lookups.Currencies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                                      Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" />
                     </CellTemplate>
                 </TemplateColumn>
 
@@ -267,14 +257,9 @@
 
                 <TemplateColumn Title="Vessel" HeaderStyle="width: 150px;">
                     <CellTemplate>
-                        <MudSelect T="int?" @bind-Value="context.Item.Payload.VesselId"
-                                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                            <MudSelectItem T="int?" Value="@((int?)null)">—</MudSelectItem>
-                            @foreach (var v in _lookups.Vessels)
-                            {
-                                <MudSelectItem T="int?" Value="@((int?)v.Id)">@v.Name</MudSelectItem>
-                            }
-                        </MudSelect>
+                        <SearchSelect TItem="LookupItem" TValue="int?" @bind-Value="context.Item.Payload.VesselId"
+                                      Items="_lookups.Vessels" ItemValue="v => v.Id" ItemText="v => v.Name"
+                                      Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" />
                     </CellTemplate>
                 </TemplateColumn>
 

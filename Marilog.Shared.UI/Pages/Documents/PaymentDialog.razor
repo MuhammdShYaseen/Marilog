@@ -40,36 +40,11 @@
                     }
                     else
                     {
-                        <MudSelect T="int?"
-                                   @bind-Value="_swiftTransferId"
-                                   Label="SWIFT Transfer"
-                                   Required="true"
-                                   Variant="Variant.Outlined"
-                                   Margin="Margin.Dense"
-                                   ToStringFunc="@SwiftLabel"
-                                   HelperText="Only bank-confirmed transfers are listed">
-                            @foreach (var swift in SwiftTransfers)
-                            {
-                                <MudSelectItem Value="@((int?)swift.Id)">
-                                    <div class="d-flex justify-space-between align-center" style="width:100%; gap:24px;">
-                                        <div>
-                                            <MudText Typo="Typo.body2">@swift.SwiftReference</MudText>
-                                            <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                                @swift.TransactionDate.ToString("dd MMM yyyy")
-                                            </MudText>
-                                        </div>
-                                        <div style="text-align:right;">
-                                            <MudText Typo="Typo.body2">
-                                                @swift.CurrencyCode @swift.UnallocatedAmount.ToString("N2")
-                                            </MudText>
-                                            <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                                available of @swift.Amount.ToString("N2")
-                                            </MudText>
-                                        </div>
-                                    </div>
-                                </MudSelectItem>
-                            }
-                        </MudSelect>
+                        <SearchSelect TItem="SwiftTransferResponse" TValue="int?" @bind-Value="_swiftTransferId"
+                                      Items="SwiftTransfers" ItemValue="s => s.Id" ItemText="s => SwiftLabel(s.Id)"
+                                      Label="SWIFT Transfer" Required="true"
+                                      HelperText="Only bank-confirmed transfers are listed"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
                     }
                 </MudItem>
             }

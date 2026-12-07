@@ -27,15 +27,13 @@
             Types &amp; roles
         </MudButton>
         <MudSpacer />
-        <MudSelect T="int" Value="@(ContractTypeId ?? 0)" ValueChanged="@((int v) => OnTypeChanged.InvokeAsync(v == 0 ? null : v))"
-                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
-                   Style="max-width:200px" Class="mr-2">
-            <MudSelectItem Value="0">All types</MudSelectItem>
-            @foreach (var t in ContractTypes)
-            {
-                <MudSelectItem Value="@t.Id">@t.Name@(t.IsActive ? "" : " (inactive)")</MudSelectItem>
-            }
-        </MudSelect>
+            <SearchSelect TItem="ContractLookupResponse" TValue="int?"
+                          Items="ContractTypes" ItemValue="t => t.Id"
+                          ItemText="@(t => t.IsActive ? t.Name : $"{t.Name} (inactive)")"
+                          Value="ContractTypeId" ValueChanged="OnTypeChanged"
+                          Placeholder="All types" Clearable="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                          Style="max-width:200px" Class="mr-2" />
         <MudTextField T="string" @bind-Value="_search"
                       Placeholder="Search no., type, notes..."
                       Adornment="Adornment.Start"

@@ -26,19 +26,11 @@
         {
             <MudGrid Spacing="2">
                 <MudItem xs="12">
-                    <MudSelect T="int?"
-                               Value="_otherId"
-                               ValueChanged="OnOtherChanged"
-                               ToStringFunc="Label"
-                               Label="Offset against"
-                               Required="true"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense">
-                        @foreach (var d in Candidates)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)d.Id)">@Label(d.Id)</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="DocumentResponse" TValue="int?"
+                                  Items="Candidates" ItemValue="d => d.Id" ItemText="d => Label(d.Id)"
+                                  Value="_otherId" ValueChanged="OnOtherChanged"
+                                  Label="Offset against" Required="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
 
                 <MudItem xs="12" sm="6">

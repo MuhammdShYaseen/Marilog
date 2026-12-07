@@ -16,13 +16,10 @@
     <DialogContent>
         <MudGrid Spacing="2">
             <MudItem xs="12" sm="8">
-                <MudSelect T="int?" @bind-Value="_supplierId" Label="Supplier" Required="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var c in _suppliers)
-                    {
-                        <MudSelectItem T="int?" Value="(int?)c.Id">@c.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CompanyResponse" TValue="int?" @bind-Value="_supplierId"
+                              Items="_suppliers" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Supplier" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="4" Class="d-flex align-center">
                 <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Add"
@@ -30,13 +27,10 @@
             </MudItem>
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="int?" @bind-Value="_docTypeId" Label="Document Type" Required="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var t in DocTypes)
-                    {
-                        <MudSelectItem T="int?" Value="(int?)t.Id">@t.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="DocumentTypeResponse" TValue="int?" @bind-Value="_docTypeId"
+                              Items="DocTypes" ItemValue="t => t.Id" ItemText="t => t.Name"
+                              Label="Document Type" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudTextField @bind-Value="_docNumber" Label="Document Number" MaxLength="50"
@@ -49,24 +43,17 @@
                                Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudSelect T="int?" @bind-Value="_portId" Label="Port" Clearable="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    <MudSelectItem T="int?" Value="null">— None —</MudSelectItem>
-                    @foreach (var p in Ports)
-                    {
-                        <MudSelectItem T="int?" Value="(int?)p.Id">@p.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="PortResponse" TValue="int?" @bind-Value="_portId"
+                              Items="Ports" ItemValue="p => p.Id" ItemText="p => p.Name"
+                              Label="Port" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="int" @bind-Value="_currencyId" Label="Currency" Required="true"
-                           Variant="Variant.Outlined" Margin="Margin.Dense">
-                    @foreach (var c in Currencies)
-                    {
-                        <MudSelectItem T="int" Value="c.Id">@c.Code — @c.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CurrencyResponse" TValue="int" @bind-Value="_currencyId"
+                              Items="Currencies" ItemValue="c => c.Id" ItemText="@(c => $"{c.Code} — {c.Name}")"
+                              Label="Currency" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudNumericField T="decimal" @bind-Value="_amount" Label="Amount" Min="0" Format="N2"

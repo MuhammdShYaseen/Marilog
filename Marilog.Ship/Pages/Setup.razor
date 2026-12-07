@@ -105,33 +105,22 @@ else
                                          Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
                     <MudItem xs="12" sm="4">
-                        <MudSelect T="int?" @bind-Value="_flagCountryId" Label="Flag" Clearable="true"
-                                   Variant="Variant.Outlined" Margin="Margin.Dense">
-                            <MudSelectItem T="int?" Value="null">— None —</MudSelectItem>
-                            @foreach (var c in _countries)
-                            {
-                                <MudSelectItem T="int?" Value="(int?)c.Id">@c.Name</MudSelectItem>
-                            }
-                        </MudSelect>
+                        <SearchSelect TItem="CountryResponse" TValue="int?" @bind-Value="_flagCountryId"
+                                      Items="_countries" ItemValue="c => c.Id" ItemText="c => c.Name"
+                                      Label="Flag" Clearable="true"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
                     <MudItem xs="12" sm="4">
-                        <MudSelect T="int?" @bind-Value="_vesselTypeId" Label="Vessel Type" Clearable="true"
-                                   Variant="Variant.Outlined" Margin="Margin.Dense">
-                            <MudSelectItem T="int?" Value="null">— None —</MudSelectItem>
-                            @foreach (var t in _vesselTypes)
-                            {
-                                <MudSelectItem T="int?" Value="(int?)t.Id">@t.Name</MudSelectItem>
-                            }
-                        </MudSelect>
+                        <SearchSelect TItem="VesselTypeResponse" TValue="int?" @bind-Value="_vesselTypeId"
+                                      Items="_vesselTypes" ItemValue="t => t.Id" ItemText="t => t.Name"
+                                      Label="Vessel Type" Clearable="true"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
                     <MudItem xs="12" sm="4">
-                        <MudSelect T="int" @bind-Value="_baseCurrencyId" Label="Base Currency" Required="true"
-                                   Variant="Variant.Outlined" Margin="Margin.Dense">
-                            @foreach (var c in _currencies)
-                            {
-                                <MudSelectItem T="int" Value="c.Id">@c.Code — @c.Name</MudSelectItem>
-                            }
-                        </MudSelect>
+                        <SearchSelect TItem="CurrencyResponse" TValue="int" @bind-Value="_baseCurrencyId"
+                                      Items="_currencies" ItemValue="c => c.Id" ItemText="@(c => $"{c.Code} — {c.Name}")"
+                                      Label="Base Currency" Required="true"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
                     <MudItem xs="12" sm="4">
                         <MudSelect T="WagesPaidBy" @bind-Value="_defaultWagesPaidBy" Label="Wages normally paid by"
