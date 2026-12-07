@@ -26,17 +26,12 @@
                 }
             </MudSelect>
 
-            <MudSelect T="int" @bind-Value="_currencyId"
-                       Label="Currency"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Style="max-width:220px"
-                       ToStringFunc="@(id => Currencies.FirstOrDefault(c => c.Id == id)?.Code ?? string.Empty)">
-                @foreach (var currency in Currencies.Where(c => c.IsActive))
-                {
-                    <MudSelectItem Value="@currency.Id">@currency.Code — @currency.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <SearchSelect TItem="CurrencyResponse" TValue="int" @bind-Value="_currencyId"
+                          Items="@(Currencies.Where(c => c.IsActive))" ItemValue="c => c.Id"
+                          ItemText="@(c => $"{c.Code} — {c.Name}")"
+                          Label="Currency"
+                          Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Style="max-width:220px" />
 
             <MudSpacer />
             <MudText Typo="Typo.body2" Color="Color.Secondary">

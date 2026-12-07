@@ -7,21 +7,10 @@
         <MudGrid>
 
             <MudItem xs="12">
-                <MudSelect T="int"
-                           @bind-Value="_rankId"
-                           Label="Rank"
-                           Required="true"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-
-                    @foreach (var rank in Ranks)
-                    {
-                        <MudSelectItem T="int" Value="@rank.Id">
-                            @rank.Name
-                        </MudSelectItem>
-                    }
-
-                </MudSelect>
+                <SearchSelect TItem="RankResponse" TValue="int" @bind-Value="_rankId"
+                              Items="Ranks" ItemValue="r => r.Id" ItemText="r => r.Name"
+                              Label="Rank" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             <MudItem xs="12">

@@ -30,18 +30,10 @@
             </MudItem>
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="int?"
-                           @bind-Value="_signOffPort"
-                           Label="Sign Off Port"
-                           Clearable="true"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-                    <MudSelectItem T="int?" Value="null">— None —</MudSelectItem>
-                    @foreach (var p in Ports)
-                    {
-                        <MudSelectItem T="int?" Value="(int?)p.Id">@p.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="PortResponse" TValue="int?" @bind-Value="_signOffPort"
+                              Items="Ports" ItemValue="p => p.Id" ItemText="p => p.Name"
+                              Label="Sign Off Port" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
         </MudGrid>
 

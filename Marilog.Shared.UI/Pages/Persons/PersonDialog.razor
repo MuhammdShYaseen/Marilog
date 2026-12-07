@@ -15,19 +15,10 @@
             </MudItem>
 
             <MudItem xs="6">
-                <MudSelect T="int?"
-                           @bind-Value="_nationality"
-                           Label="Nationality"
-                           Variant="Variant.Outlined"
-                           Margin="Margin.Dense">
-                    <MudSelectItem T="int?" Value="null">— None —</MudSelectItem>
-                    @foreach (var country in Countries)
-                    {
-                        <MudSelectItem T="int?" Value="@((int?)country.Id)">
-                            @country.Name
-                        </MudSelectItem>
-                    }
-                </MudSelect>
+                <SearchSelect TItem="CountryResponse" TValue="int?" @bind-Value="_nationality"
+                              Items="Countries" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Nationality" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
 
             <MudItem xs="6">

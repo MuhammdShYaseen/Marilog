@@ -16,27 +16,13 @@
         <MudForm @ref="_form" Model="@this">
             <MudGrid>
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="int" @bind-Value="_contractId"
-                               Label="Contract"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense"
-                               Required="true"
-                               RequiredError="Contract is required"
-                               Disabled="@_isEdit"
-                               HelperText="@(_isEdit ? "Not editable after creation" : null)"
-                               ToStringFunc="@(id => Contracts.FirstOrDefault(c => c.ContractId == id)?.PersonFullName ?? id.ToString())">
-                        @foreach (var contract in Contracts)
-                        {
-                            <MudSelectItem Value="@contract.ContractId">
-                                <MudStack Spacing="0">
-                                    <MudText Typo="Typo.body2">@contract.PersonFullName</MudText>
-                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                        @contract.RankName · @contract.VesselName
-                                    </MudText>
-                                </MudStack>
-                            </MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="CrewContractResponse" TValue="int" @bind-Value="_contractId"
+                                  Items="Contracts" ItemValue="c => c.ContractId"
+                                  ItemText="@(c => $"{c.PersonFullName} — {c.RankName} · {c.VesselName}")"
+                                  Label="Contract" Required="true" RequiredError="Contract is required"
+                                  Disabled="@_isEdit"
+                                  HelperText="@(_isEdit ? "Not editable after creation" : null)"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
@@ -52,19 +38,11 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="int" @bind-Value="_currencyId"
-                               Label="Currency"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense"
-                               Required="true"
-                               RequiredError="Currency is required"
-                               HelperText="All amounts of this payroll are in this currency"
-                               ToStringFunc="@(id => Currencies.FirstOrDefault(c => c.Id == id)?.Code ?? string.Empty)">
-                        @foreach (var currency in CurrencyOptions)
-                        {
-                            <MudSelectItem Value="@currency.Id">@currency.Code — @currency.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <SearchSelect TItem="CurrencyResponse" TValue="int" @bind-Value="_currencyId"
+                                  Items="CurrencyOptions" ItemValue="c => c.Id" ItemText="@(c => $"{c.Code} — {c.Name}")"
+                                  Label="Currency" Required="true" RequiredError="Currency is required"
+                                  HelperText="All amounts of this payroll are in this currency"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
 
                 @if (_isEdit)
