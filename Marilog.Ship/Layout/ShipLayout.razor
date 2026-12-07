@@ -4,6 +4,7 @@
 @using Marilog.Ship.Services.License
 @using Marilog.Ship.Services.Setup
 @using Microsoft.Extensions.DependencyInjection
+@using Marilog.Ship.Services.Updates
 @inject IServiceScopeFactory ScopeFactory
 @inject NavigationManager Nav
 @inject ShipLicenseGate LicenseGate
@@ -129,6 +130,14 @@
     </MudDrawer>
 
     <MudMainContent>
+        @if (ShipUpdater.ReadyVersion is { } readyVersion)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                Marilog Ship @readyVersion is ready. It is installed the next time the program starts, or now:
+                save your work, then
+                <MudButton Size="Size.Small" Color="Color.Primary" OnClick="ShipUpdater.RestartNow">Restart now</MudButton>
+            </MudAlert>
+        }
         <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4 mb-6">
             @if (_setupCompleted is null)
             {
@@ -166,6 +175,7 @@
     protected override async Task OnInitializedAsync()
     {
         ShipWindow.StateChanged += OnWindowStateChanged;
+        ShipUpdater.Changed += OnUpdateReady;
         _maximized = ShipWindow.IsMaximized;
         ShipWindow.SetBackground(_theme.WindowColor);
 
@@ -218,5 +228,11 @@
         InvokeAsync(StateHasChanged);
     }
 
-    public void Dispose() => ShipWindow.StateChanged -= OnWindowStateChanged;
+    private void OnUpdateReady() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        ShipWindow.StateChanged -= OnWindowStateChanged;
+        ShipUpdater.Changed -= OnUpdateReady;
+    }
 }

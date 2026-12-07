@@ -2,6 +2,8 @@
 using Marilog.Ship.Services.License;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using System.Security.AccessControl;
+using System.Security.Principal;
 
 namespace Marilog.Ship.Data
 {
@@ -23,6 +25,29 @@ namespace Marilog.Ship.Data
 
         public static string ConnectionString => $"Data Source={FilePath}";
 
+        /// <summary>
+        /// Every Windows user on the ship PC may write the data, whoever opens the program first.
+        /// Run once after install (Velopack installs without admin rights, so setup can't do it).
+        /// </summary>
+        public static void ShareDataFolder()
+        {
+            try
+            {
+                var folder = Directory.CreateDirectory(DataFolder);
+                var acl = folder.GetAccessControl();
+                acl.AddAccessRule(new FileSystemAccessRule(
+                    new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null),
+                    FileSystemRights.Modify,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                    PropagationFlags.None,
+                    AccessControlType.Allow));
+                folder.SetAccessControl(acl);
+            }
+            catch
+            {
+                // The folder belongs to another Windows user: the program still works for this one.
+            }
+        }
         public static void Initialize(IServiceProvider provider)
         {
             Directory.CreateDirectory(DataFolder);

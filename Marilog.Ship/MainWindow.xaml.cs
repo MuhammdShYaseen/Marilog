@@ -1,6 +1,7 @@
 ﻿using Marilog.Shared.UI.Extensions;
 using Marilog.Ship.Data;
 using Marilog.Ship.Services.Files;
+using Marilog.Ship.Services.Updates;
 using Microsoft.AspNetCore.Components.WebView.Wpf;
 using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
@@ -34,6 +35,7 @@ namespace Marilog.Ship
 
             blazorWebView.Services = provider;
 
+            ShipUpdater.Start();
             blazorWebView.BlazorWebViewInitialized += (_, e) =>
             {
                 // Attached files are served by the WebView itself (no web server on board).

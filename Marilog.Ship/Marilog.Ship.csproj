@@ -11,6 +11,8 @@
     <Version>1.0.0</Version>
     <Company>Marilog</Company>
     <Product>Marilog Ship</Product>
+    <!-- Our own Main (App.xaml.cs): Velopack must run before WPF starts. -->
+    <StartupObject>Marilog.Ship.App</StartupObject>
   </PropertyGroup>
 
   <!-- The window icon (MainWindow.xaml) and the exe icon. -->
@@ -34,6 +36,7 @@
     <PackageReference Include="PDFtoImage" Version="5.4.0" />
     <PackageReference Include="SkiaSharp" Version="4.153.1" />
     <PackageReference Include="QuestPDF" Version="2026.6.0" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 
   <!-- WPF leaves System.IO out of the implicit usings; the linked Infrastructure files below need it. -->
@@ -53,5 +56,9 @@
     <Compile Include="..\Marilog.Infrastructure\Services\OCR\PdfDirectTextExtractor.cs" Link="Services\Files\Linked\PdfDirectTextExtractor.cs" />
     <Compile Include="..\Marilog.Infrastructure\Services\OCR\PdfThumbnailGenerator.cs" Link="Services\Files\Linked\PdfThumbnailGenerator.cs" />
   </ItemGroup>
-
+  <!-- App.xaml as a Page: WPF must not generate a second Main. -->
+  <ItemGroup>
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
 </Project>
