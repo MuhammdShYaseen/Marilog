@@ -77,6 +77,21 @@ namespace Marilog.Web.Client.Common
             return null;
         }
 
+        /// <summary>
+        /// Enum value whose name equals <paramref name="text"/> (case-insensitive).
+        /// Blank text returns null without an error.
+        /// </summary>
+        public static TEnum? MatchEnum<TEnum>(string? text, string field, List<string> errors) where TEnum : struct, Enum
+        {
+            var value = Clean(text);
+            if (value is null) return null;
+
+            if (Enum.TryParse<TEnum>(value, ignoreCase: true, out var result) && Enum.IsDefined(result))
+                return result;
+
+            errors.Add($"{field} '{value}' not recognised");
+            return null;
+        }
         /// <summary>Error when the same key appears more than once in the pasted list.</summary>
         public static void CheckRepeated<T>(IReadOnlyList<T> rows, int index, Func<T, string?> key,
             string field, List<string> errors)

@@ -8,7 +8,8 @@
 @using Marilog.Shared.UI.Components.Certificates
 @using Marilog.Shared.UI.Components.SharedDialogs
 @using Marilog.Shared.UI.Pages.Vessels
-@using Marilog.Web.Client.Services.Interfaces
+@using Marilog.Web.Client.Services.Interfaces 
+@using Marilog.Web.Client.Common
 @using MudBlazor
 @inject IManageComments ManageComments
 @inject IVesselCertificateService CertificateService
@@ -39,6 +40,12 @@
                           IncludeInactiveChanged="OnIncludeInactiveChangedAsync" />
     <MudSpacer />
     <MudTooltip Text="@(EffectiveVesselId is null ? "Select a vessel to add a certificate" : string.Empty)">
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Outlined.UploadFile"
+                   Disabled="@(EffectiveVesselId is null)"
+                   OnClick="OpenImportDialogAsync">
+            Import JSON
+        </MudButton>
         <MudButton Variant="Variant.Filled"
                    Color="Color.Primary"
                    Size="Size.Small"
@@ -239,6 +246,87 @@
         catch (Exception ex)
         {
             Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    
+    // ── Import JSON ──────────────────────────────────────────────────────
+    // Into the selected vessel only, in one request (all or nothing).
+    private List<UpsertCertificateRequest> _importRequests = [];
+
+    private async Task OpenImportDialogAsync()
+    {
+        if (EffectiveVesselId is not int vesselId) return;
+
+        var vesselName = _vessels.FirstOrDefault(v => v.Id == vesselId)?.Name;
+        var title = vesselName is null ? "Import certificates" : $"Import certificates — {vesselName}";
+
+        var parameters = new DialogParameters<JsonImportDialog>
+        {
+            { x => x.Title, title },
+            { x => x.Template, JsonImportTemplates.VesselCertificates },
+            { x => x.Validate, ValidateImportAsync },
+            { x => x.PromptHints, TypeHintsAsync },
+            { x => x.Import, ImportAsync }
+        };
+
+        var dialog = await DialogService.ShowAsync<JsonImportDialog>(title, parameters, JsonImport.DialogOptions);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await ReloadAndNotifyAsync();
+    }
+
+    private Task<IReadOnlyList<JsonImportRow>> ValidateImportAsync(string json)
+    {
+        var rows = JsonImport.Parse<CertificateJsonRow>(json);
+        var result = new List<JsonImportRow>();
+        _importRequests = [];
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            var errors = new List<string>();
+            var name = JsonImport.Clean(r.CertificateName);
+            var number = JsonImport.Clean(r.CertificateNumber);
+
+            if (name is null) errors.Add("Certificate name is required");
+            if (r.IssueDate is { } issued && r.ExpiryDate is { } expires && expires < issued)
+                errors.Add("Expiry date is before the issue date");
+            JsonImport.CheckRepeated(rows, i, x => x.CertificateNumber, "Certificate number", errors);
+            var type = JsonImport.MatchEnum<VesselCertificateType>(r.Type, "Type", errors);
+
+            result.Add(new JsonImportRow($"{name ?? "(no name)"}{(number is null ? "" : $" · {number}")}", errors));
+            _importRequests.Add(new UpsertCertificateRequest
+            {
+                CertificateName = name ?? string.Empty,
+                CertificateNumber = number,
+                IssuingAuthority = JsonImport.Clean(r.IssuingAuthority),
+                IssueDate = r.IssueDate,
+                ExpiryDate = r.ExpiryDate,
+                Description = JsonImport.Clean(r.Description),
+                VType = type
+            });
+        }
+
+        return Task.FromResult<IReadOnlyList<JsonImportRow>>(result);
+    }
+
+    private Task<string?> TypeHintsAsync() =>
+        Task.FromResult(JsonImportHints.EnumValues<VesselCertificateType>("type"));
+
+    private async Task<bool> ImportAsync()
+    {
+        if (EffectiveVesselId is not int vesselId) return false;
+        try
+        {
+            await VesselService.AddRangCertificateAsync(vesselId, _importRequests);
+            Snackbar.Add($"{_importRequests.Count} certificate(s) imported.", Severity.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Import failed: {ex.Message}", Severity.Error);
+            return false;
         }
     }
 }

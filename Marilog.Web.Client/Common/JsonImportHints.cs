@@ -46,6 +46,10 @@ namespace Marilog.Web.Client.Common
                  "otherwise write it exactly as printed:",
                 names.OrderBy(n => n));
 
+        /// <summary>The allowed names of an enum, e.g. certificate types.</summary>
+        public static string? EnumValues<TEnum>(string field) where TEnum : struct, Enum =>
+            List($"For \"{field}\" use exactly one of these values (Other when none fits):",
+                Enum.GetNames<TEnum>());
         private static string? List(string header, IEnumerable<string?> lines)
         {
             var items = lines.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l!.Trim()).Distinct().ToList();

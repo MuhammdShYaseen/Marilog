@@ -187,6 +187,15 @@ namespace Marilog.Presentation.Controllers.SystemControllers
         }
 
 
+        [RequirePermission(EntityType.PersonCertificate, PermissionAction.Create)]
+        [HttpPost("{id}/certificates/range")]
+        public async Task<IActionResult> AddRangeCertificates(int id,
+            [FromBody] IEnumerable<UpsertCertificateRequest> requests, CancellationToken ct)
+        {
+            await _service.AddRangCertificateAsync(id, requests, ct);
+            return NoContent();
+        }
+
         [RequirePermission(EntityType.PersonCertificate, PermissionAction.Update)]
         [HttpPut("{id}/certificates/{index}")]
         public async Task<IActionResult> UpdateCertificate(int id, int index,

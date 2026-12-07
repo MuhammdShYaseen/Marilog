@@ -5,6 +5,7 @@ using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Marilog.Contracts.Options;
 using Marilog.Infrastructure;
 using Marilog.Infrastructure.DataAccess.ContextDb;
+using Marilog.Infrastructure.Helpers.Seeding;
 using Marilog.Infrastructure.Helpers.UserIdentity;
 using Marilog.Infrastructure.Models.Identity;
 using Marilog.Presentation.Extensions;
@@ -121,7 +122,11 @@ namespace Marilog.Presentation
                 var db = scope.ServiceProvider.GetRequiredService<MarilogContext>();
                 AuditEntityTypes.ValidateAll(db);
                 db.Database.Migrate();
+                // Fresh install = no users yet (checked before the admin is created).
+                var isFreshDatabase = !db.Users.Any();
                 IdentitySeeder.SeedAdminAsync(scope.ServiceProvider, builder.Configuration).GetAwaiter().GetResult();
+                if (isFreshDatabase)
+                    DataSeeder.SeedAsync(scope.ServiceProvider, DataSeeder.Folder(app.Environment.ContentRootPath)).GetAwaiter().GetResult();
                 scope.ServiceProvider.GetRequiredService<LicenseService>().LoadAsync().GetAwaiter().GetResult();
             }
             using (var scope = app.Services.CreateScope())

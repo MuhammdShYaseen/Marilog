@@ -393,6 +393,14 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             await _repo.SaveChangesAsync(ct);
         }
 
+        public async Task AddRangCertificateAsync(int personId, IEnumerable<UpsertCertificateRequest> requests, CancellationToken ct = default)
+        {
+            var person = await GetOrThrowAsync(personId, ct);
+            foreach (var req in requests)
+                person.AddCertificate(req.PType ?? 0, req.CertificateName, req.CertificateNumber, req.IssuingAuthority, req.IssueDate, req.ExpiryDate, req.Description);
+            _repo.Update(person);
+            await _repo.SaveChangesAsync(ct);
+        }
         public async Task UpdateCertificateAsync(int personId, int certificateId, UpsertCertificateRequest req, CancellationToken ct = default)
         {
             var person = await GetOrThrowAsync(personId, ct);

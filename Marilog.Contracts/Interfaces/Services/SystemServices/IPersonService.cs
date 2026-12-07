@@ -45,6 +45,7 @@ namespace Marilog.Contracts.Interfaces.Services.SystemServices
 
         // Certificates
         Task AddCertificateAsync(int personId, UpsertCertificateRequest request, CancellationToken ct = default);
+        Task AddRangCertificateAsync(int personId, IEnumerable<UpsertCertificateRequest> requests, CancellationToken ct = default);
         Task UpdateCertificateAsync(int personId, int index, UpsertCertificateRequest request, CancellationToken ct = default);
         Task RemoveCertificateAsync(int personId, int index, CancellationToken ct = default);
         Task<IReadOnlyList<CertificateResponse>> GetExpiringCertificates(CancellationToken ct = default);

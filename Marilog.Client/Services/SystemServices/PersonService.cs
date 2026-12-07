@@ -183,6 +183,14 @@ namespace Marilog.Client.Services.SystemServices
             await http.EnsureSuccessWithMessageAsync(ct);
         }
 
+        public async Task AddRangCertificateAsync(int personId,
+            IEnumerable<UpsertCertificateRequest> requests, CancellationToken ct = default)
+        {
+            var http = await _http.PostAsJsonAsync(
+                $"{Base}/{personId}/certificates/range", requests, ct);
+            await http.EnsureSuccessWithMessageAsync(ct);
+        }
+
         public async Task UpdateCertificateAsync(int personId, int index,
             UpsertCertificateRequest request, CancellationToken ct = default)
         {

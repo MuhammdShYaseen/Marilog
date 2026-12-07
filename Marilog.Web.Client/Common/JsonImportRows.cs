@@ -87,6 +87,18 @@
         public string? Port { get; set; }
     }
 
+
+    public sealed class CertificateJsonRow
+    {
+        public string? Type { get; set; }
+        public string? CertificateName { get; set; }
+        public string? CertificateNumber { get; set; }
+        public string? IssuingAuthority { get; set; }
+        public DateOnly? IssueDate { get; set; }
+        public DateOnly? ExpiryDate { get; set; }
+        public string? Description { get; set; }
+    }
+
     /// <summary>Sample JSON per entity — the dialog placeholder and the AI prompt.</summary>
     public static class JsonImportTemplates
     {
@@ -184,6 +196,36 @@
                 "buyer": null,                   // null = our own company (on expenses)
                 "vessel": "MARIAM",              // vessel name or IMO number
                 "port": "Jebel Ali"              // port name or code
+              }
+            ]
+            """;
+
+
+
+        public const string VesselCertificates = """
+            [
+              {
+                "type": "InternationalLoadLineCertificate", // certificate type from the list
+                "certificateName": "International Load Line Certificate",
+                "certificateNumber": "LL-12345",
+                "issuingAuthority": "Bureau Veritas",
+                "issueDate": "2025-03-01",
+                "expiryDate": "2030-02-28",
+                "description": null
+              }
+            ]
+            """;
+
+        public const string PersonCertificates = """
+            [
+              {
+                "type": "StcwBasicSafetyTraining",         // certificate type from the list
+                "certificateName": "Basic Safety Training",
+                "certificateNumber": "BST-2024-0912",
+                "issuingAuthority": "Maritime Administration",
+                "issueDate": "2024-06-10",
+                "expiryDate": "2029-06-09",
+                "description": null
               }
             ]
             """;
