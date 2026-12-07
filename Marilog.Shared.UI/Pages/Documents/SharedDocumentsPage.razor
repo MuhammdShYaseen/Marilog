@@ -14,9 +14,9 @@
             New document
         </MudButton>
         <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
-                   StartIcon="@Icons.Material.Filled.PictureAsPdf"
-                   OnClick="@(() => OnImportFromPdf.InvokeAsync())">
-            Import from PDF
+                   StartIcon="@Icons.Material.Outlined.UploadFile"
+                   OnClick="@(() => OnImportJson.InvokeAsync())">
+            Import JSON
         </MudButton>
     </div>
 
@@ -250,7 +250,7 @@
     [Parameter] public int UnpaidPage { get; set; } = 1;
     [Parameter] public int UnpaidTotalPages { get; set; }
     [Parameter] public EventCallback<int> OnUnpaidPageChanged { get; set; }
-    [Parameter] public EventCallback OnImportFromPdf { get; set; }
+    [Parameter] public EventCallback OnImportJson { get; set; }
 
     private int? _selectedVesselId;
     private int? _selectedSupplierId;

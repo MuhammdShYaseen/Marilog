@@ -2,7 +2,6 @@
 @using Marilog.Contracts.DTOs.Requests.DocumentDTOs
 @using Marilog.Contracts.DTOs.Responses
 @using Marilog.Kernel.Enums
-@using Microsoft.AspNetCore.Components.Forms
 @using System.Text.Json
 @using Microsoft.JSInterop
 @using Marilog.Shared.UI.Components.SharedDialogs
@@ -26,28 +25,18 @@
     <TitleContent>
         <MudStack Spacing="0">
             <MudText Typo="Typo.h6">Import documents</MudText>
-            <MudText Typo="Typo.caption">Review and correct the extracted documents, then post them.</MudText>
+            <MudText Typo="Typo.caption">Paste a JSON array, review and correct the rows, then post them.</MudText>
         </MudStack>
     </TitleContent>
 
     <DialogContent>
         @* ── Command bar ─────────────────────────────────────────────── *@
         <MudToolBar Dense="true" Gutters="false" Class="mb-2">
-            <MudButton HtmlTag="label" for="extract-pdf-input" Variant="Variant.Text" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Outlined.UploadFile" Disabled="_busy">
-                Add PDF files
+            <MudButton Variant="Variant.Text" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.ContentPaste" Disabled="_busy"
+                       OnClick="@(() => _showJson = !_showJson)">
+                Paste JSON
             </MudButton>
-            <InputFile @key="_inputKey" id="extract-pdf-input" hidden multiple accept=".pdf"
-                       disabled="@_busy" OnChange="OnFilesSelectedAsync" />
-
-            @if (FromJson is not null)
-            {
-                <MudButton Variant="Variant.Text" Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.ContentPaste" Disabled="_busy"
-                           OnClick="@(() => _showJson = !_showJson)">
-                    Paste JSON
-                </MudButton>
-            }
             <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.DeleteSweep"
                        Disabled="@(_busy || _rows.Count == 0)" OnClick="ClearAll">
                 Clear all
@@ -112,7 +101,7 @@
                 }
             </MudPaper>
         }
-        @* ── Notes (skipped pages / files) ───────────────────────────── *@
+        @* ── Notes ───────────────────────────────────────────────────── *@
         @if (_notes.Count > 0)
         {
             <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-2"
@@ -163,7 +152,7 @@
                                 }
                                 @foreach (var u in row.Source.Unresolved)
                                 {
-                                    <div>• At extraction: @u</div>
+                                    <div>• Not matched: @u</div>
                                 }
                                 @if (errors.Count == 0 && row.Source.Warnings.Count == 0 && row.Source.Unresolved.Count == 0)
                                 {
@@ -174,16 +163,9 @@
                     </CellTemplate>
                 </TemplateColumn>
 
-                <TemplateColumn Title="File" HeaderStyle="width: 200px;">
+                <TemplateColumn Title="Row" HeaderStyle="width: 90px;">
                     <CellTemplate>
-                        <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
-                             title="@context.Item.Source.FileName">
-                            <MudText Typo="Typo.body2" Inline="true">@context.Item.Source.FileName</MudText>
-                        </div>
-                        @if (context.Item.Source.Pages.Count > 0)
-                        {
-                            <MudText Typo="Typo.caption">Page @string.Join(", ", context.Item.Source.Pages)</MudText>
-                        }
+                        <MudText Typo="Typo.body2" Style="white-space: nowrap;">@context.Item.Source.FileName</MudText>
                     </CellTemplate>
                 </TemplateColumn>
 
@@ -320,7 +302,7 @@
             </Columns>
 
             <NoRecordsContent>
-                <MudText Typo="Typo.body2" Class="pa-6">Add one or more PDF files to start.</MudText>
+                <MudText Typo="Typo.body2" Class="pa-6">Paste a JSON array to start.</MudText>
             </NoRecordsContent>
         </MudDataGrid>
     </DialogContent>
@@ -337,30 +319,21 @@
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
-    /// <summary>Host extracts the files; returns null on failure (host reports the error).</summary>
-    [Parameter, EditorRequired] public Func<IReadOnlyList<ExtractionFile>, Task<ExtractionResponse?>> Extract { get; set; } = default!;
-
     /// <summary>Host posts the payloads; returns true when saved, false keeps the dialog open.</summary>
     [Parameter, EditorRequired] public Func<IReadOnlyList<CreateDocumentRequest>, Task<bool>> Post { get; set; } = default!;
     
     /// <summary>Host turns pasted JSON into rows (names matched to ids); null on failure (host reports it). Invalid JSON throws JsonException.</summary>
-    [Parameter] public Func<string, Task<ExtractionResponse?>>? FromJson { get; set; }
+    [Parameter, EditorRequired] public Func<string, Task<ExtractionResponse?>> FromJson { get; set; } = default!;
     
     /// <summary>Host loads the lists added to the AI prompt (codes and names from the database); null = none.</summary>
     [Parameter] public Func<Task<string?>>? PromptHints { get; set; }
     /// <summary>Sample JSON — the placeholder and the AI prompt.</summary>
     [Parameter] public string JsonTemplate { get; set; } = string.Empty;
 
-    private const long MaxFileSize = 20 * 1024 * 1024;
-    private const int MaxFiles = 50;
-
     private readonly List<Row> _rows = [];
     private readonly List<string> _notes = [];
     private ExtractionLookups _lookups = new([], [], [], [], []);
     private bool _busy;
-
-    // Changing the key recreates the InputFile, so the same file can be picked again.
-    private int _inputKey;
 
     private int ReadyCount => _rows.Count(r => Errors(r).Count == 0);
 
@@ -392,43 +365,6 @@
         {
             get => Payload.DocDue?.ToDateTime(TimeOnly.MinValue);
             set => Payload.DocDue = value is null ? null : DateOnly.FromDateTime(value.Value);
-        }
-    }
-
-    private async Task OnFilesSelectedAsync(InputFileChangeEventArgs e)
-    {
-        _busy = true;
-        try
-        {
-            var files = new List<ExtractionFile>();
-            foreach (var file in e.GetMultipleFiles(MaxFiles))
-            {
-                if (file.Size > MaxFileSize)
-                {
-                    _notes.Add($"{file.Name}: larger than {MaxFileSize / 1024 / 1024} MB — skipped.");
-                    continue;
-                }
-
-                using var ms = new MemoryStream();
-                await file.OpenReadStream(MaxFileSize).CopyToAsync(ms);
-                files.Add(new ExtractionFile(file.Name, ms.ToArray()));
-            }
-
-            if (files.Count > 0)
-            {
-                var response = await Extract(files);
-                if (response is not null)
-                {
-                    _lookups = response.Lookups;
-                    _notes.AddRange(response.Notes);
-                    _rows.AddRange(response.Documents.Select(d => new Row { Source = d, Payload = d.Payload }));
-                }
-            }
-        }
-        finally
-        {
-            _busy = false;
-            _inputKey++;
         }
     }
 
@@ -492,7 +428,7 @@
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
-    private bool _showJson;
+    private bool _showJson = true;   // JSON is the only input, so the box starts open
     private string _json = string.Empty;
     private string? _jsonError;
     private string? _promptFallback;
@@ -532,7 +468,7 @@
         _jsonError = null;
         try
         {
-            var response = await FromJson!(_json);
+            var response = await FromJson(_json);
             if (response is not null)
             {
                 _lookups = response.Lookups;

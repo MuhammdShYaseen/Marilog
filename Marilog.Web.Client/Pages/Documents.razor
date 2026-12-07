@@ -7,7 +7,7 @@
 @using Marilog.Contracts.DTOs.Requests.DocumentAdjustmentDTOs
 @using Marilog.Contracts.DTOs.Requests.DocumentDTOs
 @using Marilog.Contracts.DTOs.Responses
-@using Marilog.Contracts.Interfaces.Services.DocumentExtraction
+
 @using Marilog.Contracts.Interfaces.Services.SystemServices
 @using Marilog.Shared.UI.Pages.Documents
 @using Marilog.Web.Client.Services.Interfaces
@@ -29,7 +29,7 @@
 @inject IRecordCreator RecordCreator
 @inject IManageStoredFiles ManageStoredFiles
 @inject IManageComments ManageComments
-@inject IDocumentExtractionService ExtractionService
+
 @inject IDocumentTemplateService TemplateService
 @inject NavigationManager Nav
 @implements IAsyncDisposable
@@ -106,7 +106,7 @@ else
                      Vessels="_vessels"
                      Companies="_companies"
                      OnAddClicked="OpenAddDialog"
-                     OnImportFromPdf="OpenImportDialogAsync"
+                     OnImportJson="OpenImportDialogAsync"
                      OnEditClicked="OpenEditDialog"
                      OnDeleteClicked="ConfirmDelete"
                      OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, DocumentLabel(arg.entityId)))"
@@ -686,7 +686,7 @@ else
     {
         var parameters = new DialogParameters<ImportDocumentsDialog>
         {
-            { x => x.Extract, ExtractDocumentsAsync },
+
             { x => x.Post, PostDocumentsAsync },
             { x => x.FromJson, DocumentsFromJsonAsync },
             { x => x.JsonTemplate, JsonImportTemplates.Documents },
@@ -700,19 +700,6 @@ else
 
         if (result is { Canceled: false })
             await LoadAsync();   // your existing list refresh
-    }
-
-    private async Task<ExtractionResponse?> ExtractDocumentsAsync(IReadOnlyList<ExtractionFile> files)
-    {
-        try
-        {
-            return await ExtractionService.ExtractAsync(files);
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add(ex.Message, Severity.Error);
-            return null;
-        }
     }
 
     private async Task<bool> PostDocumentsAsync(IReadOnlyList<CreateDocumentRequest> payloads)

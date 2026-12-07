@@ -1,26 +1,8 @@
-﻿
-using Marilog.Contracts.DTOs.Requests.DocumentDTOs;
+﻿using Marilog.Contracts.DTOs.Requests.DocumentDTOs;
 
 namespace Marilog.Contracts.DTOs.Responses
 {
-    public sealed record ExtractedHeader(
-        string? Title,
-        string? DocNumber,
-        DateOnly? DocDate,
-        DateOnly? DocDue,
-        decimal? TotalAmount,
-        string? Currency,
-        string? Imo,
-        string? PortText);
-
-    public sealed record ExtractionDebugPage(
-        int Number,
-        bool HasTextLayer,
-        IReadOnlyList<string> Lines,
-        ExtractedHeader? Header);
-
-    public sealed record ExtractionFile(string FileName, byte[] Content);
-
+    // Rows of the "Import documents" dialog (filled from pasted JSON).
     public sealed record ExtractionResult(
         string FileName,
         IReadOnlyList<int> Pages,
