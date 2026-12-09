@@ -323,11 +323,8 @@ else
         if (result is null || result.Canceled || result.Data is null) return;
 
         var model = (UpdateDocumentRequest)result.Data;
-        await DocumentService.UpdateAsync
-        (
-            doc.Id,
-            model
-        );
+        try { await DocumentService.UpdateAsync(doc.Id, model); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
 
         Snackbar.Add("Document updated.", Severity.Success);
         await LoadAsync();
@@ -347,7 +344,8 @@ else
         );
 
         if (confirmed != true) return;
-        await DocumentService.DeleteAsync(doc.Id);
+        try { await DocumentService.DeleteAsync(doc.Id); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
         Snackbar.Add("Document deleted.", Severity.Success);
         if (Id is not null) { Nav.NavigateTo("/documents"); return; }
         _detail = null;
@@ -378,15 +376,19 @@ else
         if (result is null || result.Canceled || result.Data is null) return;
 
         var (swiftId, amount, date, method, discreption) = ((int?, decimal, DateOnly, PaymentMethod, string?))result.Data;
-        await PaymentService.AddPaymentAsync(doc.Id,
-            new AddPaymentRequest
-            {
-                SwiftTransferId = swiftId,
-                PaidAmount = amount,
-                PaymentDate = date,
-                Method = method,
-                Discreption = discreption
-            });
+        try
+        {
+            await PaymentService.AddPaymentAsync(doc.Id,
+                new AddPaymentRequest
+                {
+                    SwiftTransferId = swiftId,
+                    PaidAmount = amount,
+                    PaymentDate = date,
+                    Method = method,
+                    Discreption = discreption
+                });
+        }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
         Snackbar.Add("Payment recorded.", Severity.Success);
         await LoadDetail(doc.Id);
     }
@@ -405,15 +407,19 @@ else
         if (result is null || result.Canceled || result.Data is null) return;
 
         var (swiftId, amount, date, method, discreption) = ((int?, decimal, DateOnly, PaymentMethod, string?))result.Data;
-        await PaymentService.UpdatePaymentAsync(doc.Id, payment.Id,
-            new UpdatePaymentRequest
-            {
-                SwiftTransferId = swiftId,
-                PaidAmount = amount,
-                PaymentDate = date,
-                Method = method,
-                Discreption = discreption
-            });
+        try
+        {
+            await PaymentService.UpdatePaymentAsync(doc.Id, payment.Id,
+                new UpdatePaymentRequest
+                {
+                    SwiftTransferId = swiftId,
+                    PaidAmount = amount,
+                    PaymentDate = date,
+                    Method = method,
+                    Discreption = discreption
+                });
+        }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
         Snackbar.Add("Payment updated.", Severity.Success);
         await LoadDetail(doc.Id);
     }
@@ -467,7 +473,8 @@ else
         if (result is null || result.Canceled || result.Data is null || result.Data is not AddDocumentItemRequest) return;
 
         var data = (AddDocumentItemRequest)result.Data;
-        await DocumentService.AddItemAsync(doc.Id, data.ProductName, data.Quantity, data.UnitPrice, data.Unit);
+        try { await DocumentService.AddItemAsync(doc.Id, data.ProductName, data.Quantity, data.UnitPrice, data.Unit); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
         Snackbar.Add("Item added.", Severity.Success);
         await LoadDetail(doc.Id);
     }
@@ -480,7 +487,8 @@ else
         if (result is null || result.Canceled || result.Data is null || result.Data is not UpdateDocumentItemRequest) return;
 
         var data = (UpdateDocumentItemRequest)result.Data;
-        await DocumentService.UpdateItemAsync(args.DocumentId, args.Item.Id, data.ProductName, data.Quantity, data.UnitPrice, data.Unit);
+        try { await DocumentService.UpdateItemAsync(args.DocumentId, args.Item.Id, data.ProductName, data.Quantity, data.UnitPrice, data.Unit); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
         Snackbar.Add("Item updated.", Severity.Success);
         await LoadDetail(args.DocumentId);
     }
@@ -492,7 +500,8 @@ else
            yesText: "Remove", cancelText: "Cancel");
 
         if (confirmed != true) return;
-        await PaymentService.RemovePaymentAsync(args.documentId, args.paymentId);
+        try { await PaymentService.RemovePaymentAsync(args.documentId, args.paymentId); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
         Snackbar.Add("Payment removed.", Severity.Success);
         await LoadDetail(args.documentId);
     }
@@ -504,7 +513,8 @@ else
             yesText: "Remove", cancelText: "Cancel");
 
         if (confirmed != true) return;
-        await DocumentService.RemoveItemAsync(args.DocumentId, args.ItemId);
+        try { await DocumentService.RemoveItemAsync(args.DocumentId, args.ItemId); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
         Snackbar.Add("Item removed.", Severity.Success);
         await LoadDetail(args.DocumentId);
     }

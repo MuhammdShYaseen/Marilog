@@ -62,9 +62,12 @@ namespace Marilog.Presentation.Middlewares.ErrorHandler
             context.Response.StatusCode = (int)statusCode;
 
             var safeErrorDetails = BuildSafeErrorDetails(ex);
-            Log.Error(ex, "Exception handled | ErrorId: {ErrorId} | Path: {Path} | User: {User} | Summary: {@Summary}",
-                                                     errorId,context.Request.Path, context.User?.Identity?.Name ?? "Anonymous", safeErrorDetails);
-
+            if ((int)statusCode < 500)
+                Log.Warning("Request rejected | ErrorId: {ErrorId} | Path: {Path} | User: {User} | {Message}",
+                    errorId, context.Request.Path, context.User?.Identity?.Name ?? "Anonymous", ex.Message);
+            else
+                Log.Error(ex, "Exception handled | ErrorId: {ErrorId} | Path: {Path} | User: {User} | Summary: {@Summary}",
+                    errorId, context.Request.Path, context.User?.Identity?.Name ?? "Anonymous", safeErrorDetails);
             var isDevelopment = _env.IsDevelopment();
             var isClientError = (int)statusCode < 500;
 
