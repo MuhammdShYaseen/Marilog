@@ -1883,6 +1883,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     IsActive = p.IsActive,
                     DocumentId = p.DocumentId,
                     PaidAmount = p.PaidAmount,
+                    SwiftAmount = p.SwiftAmount,
                     PaymentMethod = p.PaymentMethod,
                     PaymentDate = p.PaymentDate,
                     Discreption = p.Discreption,
