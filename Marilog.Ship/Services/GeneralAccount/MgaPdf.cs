@@ -55,7 +55,7 @@ namespace Marilog.Ship.Services.GeneralAccount
             {
                 page.Size(PageSizes.A4.Landscape());
                 page.Margin(1.2f, Unit.Centimetre);
-                page.DefaultTextStyle(x => x.FontSize(8.5f).FontFamily(Fonts.Arial).FontColor(P.Text));
+                page.DefaultTextStyle(x => x.FontSize(8.5f).FontFamily("Arial").FontColor(P.Text));
 
                 if (!r.IsClosed)
                     page.Background().AlignCenter().AlignMiddle().Rotate(-25)

@@ -1,4 +1,5 @@
-﻿using MailKit.Net.Smtp;
+﻿using MailKit;
+using MailKit.Net.Smtp;
 using MailKit.Security;
 using Marilog.Contracts.Interfaces.Services.EmailNotificationConfig;
 using Marilog.Infrastructure.Interfaces.EmailNotification;

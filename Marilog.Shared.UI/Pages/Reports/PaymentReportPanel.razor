@@ -140,7 +140,7 @@
         <MudItem xs="12" Class="d-flex gap-2 flex-wrap">
             <MudButton Variant="Variant.Filled"
                        Color="Color.Primary"
-                       DisableElevation="true"
+                       DropShadow="false"
                        Size="Size.Small"
                        StartIcon="@Icons.Material.Filled.Search"
                        OnClick="RunPaymentReportAsync">
@@ -148,7 +148,7 @@
             </MudButton>
             <MudButton Variant="Variant.Outlined"
                        Color="Color.Default"
-                       DisableElevation="true"
+                       DropShadow="false"
                        Size="Size.Small"
                        StartIcon="@Icons.Material.Filled.Clear"
                        OnClick="ClearPaymentFilter">
@@ -158,7 +158,7 @@
             {
                 <MudButton Variant="Variant.Outlined"
                            Color="Color.Primary"
-                           DisableElevation="true"
+                           DropShadow="false"
                            Size="Size.Small"
                            StartIcon="@Icons.Material.Filled.PictureAsPdf"
                            OnClick="@(() => OnExportPdf.InvokeAsync((_paymentReport!, "Payment Report", $"PaymentReport_{DateTime.Now:yyyyMMdd_HHmm}.pdf")))">
