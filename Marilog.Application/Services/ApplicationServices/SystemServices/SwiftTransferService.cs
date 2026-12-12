@@ -63,7 +63,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             return await _repo.Query()
                 .AsNoTracking()
                 .Include(p => p.Payments)
-                .Where(x => x.SenderCompanyId == senderId && x.IsActive && x.ReceiverCompanyId == receverId && x.Amount > x.Payments.Sum(p => p.PaidAmount) && x.Status == SwiftTransferStatus.Received)
+                .Where(x => x.SenderCompanyId == senderId && x.IsActive && x.ReceiverCompanyId == receverId && x.Amount > x.Payments.Sum(p => p.SwiftAmount ?? 0m) && x.Status == SwiftTransferStatus.Received)
                 .OrderByDescending(x => x.TransactionDate)
                 .Select(ToResponse)
                 .ToListAsync(ct);
@@ -86,7 +86,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             return await _repo.Query()
                 .AsNoTracking()
                 .Where(x => x.IsActive &&
-                            x.Amount > x.Payments.Sum(p => p.PaidAmount))
+                            x.Amount > x.Payments.Sum(p => p.SwiftAmount ?? 0m))
                 .OrderBy(x => x.TransactionDate)
                 .Select(ToResponse)
                 .ToListAsync(ct);
@@ -136,7 +136,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 query = query.Where(x => x.TransactionDate <= options.ToDate.Value);
 
             if (options.OnlyUnallocated)
-                query = query.Where(x => x.IsActive && x.Amount > x.Payments.Sum(p => p.PaidAmount));
+                query = query.Where(x => x.IsActive && x.Amount > x.Payments.Sum(p => p.SwiftAmount ?? 0m));
 
             query = options.Status.HasValue
                 ? query.Where(x => x.Status == options.Status.Value)
@@ -157,8 +157,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 TransactionDate = x.TransactionDate,
                 Amount = x.Amount,
                 IsActive = x.IsActive,
-                AllocatedAmount = x.Payments.Sum(p => p.PaidAmount),
-                UnallocatedAmount = x.Amount - x.Payments.Sum(p => p.PaidAmount),
+                AllocatedAmount = x.Payments.Sum(p => p.SwiftAmount ?? 0m),
+                UnallocatedAmount = x.Amount - x.Payments.Sum(p => p.SwiftAmount ?? 0m),
                 RawMessage = x.RawMessage,
                 ReceiverBankName = x.ReceiverBank!.Name,
                 SenderBankName = x.SenderBank!.Name,
@@ -179,7 +179,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     CountryName = x.SenderBank.Country.CountryName,
                     City = x.SenderBank.City
                 },
-                IsFullyAllocated = x.Amount <= x.Payments.Sum(p => p.PaidAmount),
+                IsFullyAllocated = x.Amount <= x.Payments.Sum(p => p.SwiftAmount ?? 0m),
                 SenderBankId = x.SenderBankId,
                 ReceiverBankId = x.ReceiverBankId,
                 PaymentReference = x.PaymentReference,
@@ -191,6 +191,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 Payments = options.IncludePayments
                     ? x.Payments.Select(p => new PaymentResponse
                     {
+                        SwiftAmount = p.SwiftAmount,
+                        DocCurrencyCode = p.Document.Currency.CurrencyCode,
                         Id = p.Id,
                         PaidAmount = p.PaidAmount,
                         SwiftTransferId = p.SwiftTransferId,
@@ -351,7 +353,11 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             string? paymentReference, string? rawMessage,
             CancellationToken ct = default)
         {
-            var transfer = await GetOrThrowAsync(id, ct);
+            // Payments are loaded so the domain can protect them (currency / amount below allocated).
+            var transfer = await _repo.Query()
+                .Include(x => x.Payments)
+                .FirstOrDefaultAsync(x => x.Id == id, ct)
+                ?? throw new KeyNotFoundException($"SwiftTransfer {id} not found.");
             transfer.Update(currencyId, amount, senderBankId, receiverBankId,
                             paymentReference, rawMessage);
             _repo.Update(transfer);
@@ -485,9 +491,9 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             Amount = x.Amount,
             ReceiverBankName = x.ReceiverBank!.Name,
             SenderBankName = x.SenderBank!.Name,
-            AllocatedAmount = x.Payments.Sum(p => p.PaidAmount),
-            UnallocatedAmount = x.Amount - x.Payments.Sum(p => p.PaidAmount),
-            IsFullyAllocated = x.Amount == x.Payments.Sum(p => p.PaidAmount),
+            AllocatedAmount = x.Payments.Sum(p => p.SwiftAmount ?? 0m),
+            UnallocatedAmount = x.Amount - x.Payments.Sum(p => p.SwiftAmount ?? 0m),
+            IsFullyAllocated = x.Amount == x.Payments.Sum(p => p.SwiftAmount ?? 0m),
 
             Status = x.Status,
             ReceivedDate = x.ReceivedDate,
@@ -578,6 +584,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             IsActive = x.IsActive,
             Payments = x.Payments.Select(p => new PaymentResponse
             {
+                SwiftAmount = p.SwiftAmount,
+                DocCurrencyCode = p.Document.Currency.CurrencyCode,
                 PaidAmount = p.PaidAmount,
                 DocumentId = p.DocumentId,
                 DocNumber = p.Document.DocNumber,

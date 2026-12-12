@@ -12,6 +12,7 @@ namespace Marilog.Infrastructure.DataAccess.Configurations
             builder.HasKey(x => x.Id);
             builder.Property(x => x.Id).UseIdentityColumn();
             builder.Property(x => x.PaidAmount).IsRequired().HasColumnType("decimal(18,2)");
+            builder.Property(x => x.SwiftAmount).HasColumnType("decimal(18,2)");
             builder.Property(x => x.PaymentDate).IsRequired().HasColumnType("date");
             builder.Property(x => x.Discreption).HasMaxLength(200);
             builder.Property(x => x.PaymentMethod).IsRequired();

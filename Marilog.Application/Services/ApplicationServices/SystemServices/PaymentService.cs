@@ -37,16 +37,17 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             if (create.Method == PaymentMethod.Offset)
                 throw new InvalidOperationException("Offsets are recorded with the Offset action, not as a payment.");
 
+            decimal? swiftAmount = null;
+
             if (create.SwiftTransferId.HasValue)
             {
                 var swift = await _swiftRepo.Query()
-                    .Include(p => p.Payments)
                     .Where(x =>
                         x.Id == create.SwiftTransferId &&
                         x.IsActive &&
                         (x.SenderCompanyId == document.BuyerId ||
                          x.ReceiverCompanyId == document.SupplierId))
-                    .Select(x => new { x.CurrencyId, x.UnallocatedAmount, x.Status })
+                    .Select(x => new { x.CurrencyId, x.Amount, Allocated = x.Payments.Sum(p => p.SwiftAmount ?? 0m), x.Status })
                     .FirstOrDefaultAsync(ct);
 
                 if (swift is null)
@@ -57,13 +58,14 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     throw new InvalidOperationException(
                         "Cannot allocate a payment to a cancelled or unreceived SwiftTransfer.");
 
-                if (swift.CurrencyId != document.CurrencyId)
-                    throw new InvalidOperationException(
-                        "SwiftTransfer currency does not match the document currency.");
+                swiftAmount = await ResolveSwiftAmountAsync(
+                    document.CurrencyId, swift.CurrencyId, create.PaidAmount, create.SwiftAmount, ct);
 
-                if (create.PaidAmount > swift.UnallocatedAmount)
+                var availableAmount = swift.Amount - swift.Allocated;
+
+                if (swiftAmount > availableAmount)
                     throw new InvalidOperationException(
-                        $"Paid amount ({create.PaidAmount}) exceeds the unallocated SwiftTransfer amount ({swift.UnallocatedAmount}).");
+                        $"Amount taken from the SwiftTransfer ({swiftAmount:N2}) exceeds its unallocated amount ({availableAmount:N2}).");
             }
 
             var payment = document.AddPayment(
@@ -71,7 +73,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 create.Method,
                 create.PaidAmount,
                 create.PaymentDate,
-                create.Discreption);
+                create.Discreption,
+                swiftAmount: swiftAmount);
 
             _repo.Update(document);
             await _repo.SaveChangesAsync(ct);
@@ -82,6 +85,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 DocumentId = payment.DocumentId,
                 SwiftTransferId = payment.SwiftTransferId,
                 PaidAmount = payment.PaidAmount,
+                SwiftAmount = payment.SwiftAmount,
                 PaymentDate = payment.PaymentDate,
                 PaymentMethod = payment.PaymentMethod,
                 Discreption = payment.Discreption,
@@ -102,37 +106,37 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             if (existingPayment.PaymentMethod == PaymentMethod.Offset || update.Method == PaymentMethod.Offset)
                 throw new InvalidOperationException("An offset can't be edited — remove it and offset again.");
 
+            decimal? swiftAmount = null;
+
             if (update.SwiftTransferId.HasValue)
             {
                 var swift = await _swiftRepo.Query()
-                    .Include(p => p.Payments)
                     .Where(x => x.Id == update.SwiftTransferId &&
                             x.IsActive &&
                             (x.SenderCompanyId == document.BuyerId || x.ReceiverCompanyId == document.SupplierId))
-                    .Select(x => new { x.CurrencyId, x.UnallocatedAmount, x.Status })
+                    .Select(x => new { x.CurrencyId, x.Amount, Allocated = x.Payments.Sum(p => p.SwiftAmount ?? 0m), x.Status })
                     .FirstOrDefaultAsync(ct);
 
                 if (swift is null)
-                        throw new KeyNotFoundException("SwiftTransfer not found or not allowed for this document.");
+                    throw new KeyNotFoundException("SwiftTransfer not found or not allowed for this document.");
 
                 if (swift.Status != SwiftTransferStatus.Received)
                     throw new InvalidOperationException(
                         "Cannot allocate a payment to a cancelled or unreceived SwiftTransfer.");
 
-                if (swift.CurrencyId != document.CurrencyId)
-                    throw new InvalidOperationException(
-                        "SwiftTransfer currency does not match the document currency.");
+                swiftAmount = await ResolveSwiftAmountAsync(
+                    document.CurrencyId, swift.CurrencyId, update.PaidAmount, update.SwiftAmount, ct);
 
                 // إذا نفس الـ SwiftTransfer القديم، لازم نرجع المبلغ القديم قبل ما نقارن
                 var alreadyAllocated = existingPayment.SwiftTransferId == update.SwiftTransferId
-                    ? existingPayment.PaidAmount
-                    : 0;
+                    ? existingPayment.SwiftAmount ?? 0m
+                    : 0m;
 
-                var availableAmount = swift.UnallocatedAmount + alreadyAllocated;
+                var availableAmount = swift.Amount - swift.Allocated + alreadyAllocated;
 
-                if (update.PaidAmount > availableAmount)
+                if (swiftAmount > availableAmount)
                     throw new InvalidOperationException(
-                        $"Paid amount ({update.PaidAmount}) exceeds the unallocated SwiftTransfer amount ({availableAmount}).");
+                        $"Amount taken from the SwiftTransfer ({swiftAmount:N2}) exceeds its unallocated amount ({availableAmount:N2}).");
             }
 
             document.UpdatePayment(
@@ -141,7 +145,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 update.SwiftTransferId,
                 update.PaidAmount,
                 update.PaymentDate,
-                update.Discreption);
+                update.Discreption,
+                swiftAmount);
 
             _repo.Update(document);
             await _repo.SaveChangesAsync(ct);
@@ -154,12 +159,12 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 DocumentId = payment.DocumentId,
                 SwiftTransferId = payment.SwiftTransferId,
                 PaidAmount = payment.PaidAmount,
+                SwiftAmount = payment.SwiftAmount,
                 PaymentDate = payment.PaymentDate,
                 PaymentMethod = payment.PaymentMethod,
                 Discreption = payment.Discreption,
             };
         }
-
         public async Task RemovePaymentAsync(int documentId, int paymentId, CancellationToken ct)
         {
             var document = await GetWithPaymentsOrThrowAsync(documentId, ct);
@@ -477,6 +482,47 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
         //===Privates=====================================================
 
+
+
+
+        // ══ SWIFT amount ═════════════════════════════════════════════════════════
+        // How much a payment takes from its SWIFT, in the SWIFT's currency.
+        //  • Same currency as the document → the paid amount itself.
+        //  • Different currency → the amount the user gives (the rate the bank actually applied),
+        //    or, when none is given, the paid amount converted with Marilog's rates
+        //    (currency → USD → currency, the same rule used everywhere else).
+        // The result is stored on the payment, so later rate updates never change an allocation.
+        private async Task<decimal> ResolveSwiftAmountAsync(int documentCurrencyId, int swiftCurrencyId,
+            decimal paidAmount, decimal? requestedSwiftAmount, CancellationToken ct)
+        {
+            if (documentCurrencyId == swiftCurrencyId)
+                return paidAmount;
+
+            if (requestedSwiftAmount.HasValue)
+            {
+                if (requestedSwiftAmount.Value <= 0)
+                    throw new ArgumentException("SWIFT amount must be positive.");
+
+                return Math.Round(requestedSwiftAmount.Value, 2, MidpointRounding.AwayFromZero);
+            }
+
+            var rates = await _currencyRepo.Query()
+                .AsNoTracking()
+                .Where(c => c.Id == documentCurrencyId || c.Id == swiftCurrencyId)
+                .Select(c => new { c.Id, c.ExchangeRate })
+                .ToDictionaryAsync(c => c.Id, c => c.ExchangeRate, ct);
+
+            if (!rates.TryGetValue(documentCurrencyId, out var documentRate) ||
+                !rates.TryGetValue(swiftCurrencyId, out var swiftRate))
+                throw new InvalidOperationException("Exchange rate not found for the document or SWIFT currency.");
+
+            var converted = Math.Round(paidAmount * documentRate / swiftRate, 2, MidpointRounding.AwayFromZero);
+
+            if (converted <= 0)
+                throw new InvalidOperationException("Paid amount is too small to convert into the SWIFT currency.");
+
+            return converted;
+        }
 
         private async Task<CurrencyResponse> GetBaseCurrencyExchangeRate(CancellationToken ct = default)
         {

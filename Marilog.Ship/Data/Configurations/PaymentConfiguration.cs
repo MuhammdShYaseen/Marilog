@@ -17,7 +17,7 @@ namespace Marilog.Ship.Data.Configurations
             builder.Ignore(x => x.OffsetKey);
             // No SWIFT transfers on board (SwiftTransfer is ignored in ShipContext):
             // SwiftTransferId stays as a column, always null.
-
+            builder.Ignore(x => x.SwiftAmount);
             builder.HasIndex(x => x.DocumentId);
         }
     }

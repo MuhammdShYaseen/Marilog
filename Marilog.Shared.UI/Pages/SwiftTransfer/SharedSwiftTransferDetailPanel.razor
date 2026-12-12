@@ -282,7 +282,14 @@
                                 }
                             </td>
                             <td>@(payment.DocSupplierName ?? "—")</td>
-                            <td style="text-align:right; white-space:nowrap;">@payment.PaidAmount.ToString("N2")</td>
+                            <td style="text-align:right; white-space:nowrap;">
+                                @((payment.SwiftAmount ?? payment.PaidAmount).ToString("N2"))
+                                @if (!string.IsNullOrEmpty(payment.DocCurrencyCode) && payment.DocCurrencyCode != Transfer.CurrencyCode)
+                                {
+                                    @* Paid in another currency: what the document received. *@
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">= @payment.PaidAmount.ToString("N2") @payment.DocCurrencyCode</MudText>
+                                }
+                            </td>
                         </tr>
                     }
                     <tr>

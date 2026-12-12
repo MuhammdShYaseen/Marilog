@@ -398,7 +398,14 @@ else
                         <MudTd DataLabel="Method">@context.PaymentMethod</MudTd>
                         <MudTd DataLabel="SWIFT ref">@Link(context.SwiftTransfer?.SwiftReference, context.SwiftTransferId, "/swift-transfers")</MudTd>
                         <MudTd DataLabel="Description">@Dash(context.Discreption)</MudTd>
-                        <MudTd DataLabel="Amount" Class="az-num" Style="font-weight:600">@context.PaidAmount.ToString("N2")</MudTd>
+                        <MudTd DataLabel="Amount" Class="az-num" Style="font-weight:600">
+                            @context.PaidAmount.ToString("N2")
+                            @if (context.SwiftAmount is { } fromSwift && context.SwiftTransfer is { } sw && sw.CurrencyCode != Document.CurrencyCode)
+                            {
+                                @* Paid from a SWIFT in another currency: what the SWIFT gave. *@
+                                <div class="az-doc-muted" style="font-weight:400">from @fromSwift.ToString("N2") @sw.CurrencyCode</div>
+                            }
+                        </MudTd>
                         <MudTd>
                             <div class="az-doc-row-actions">
                                 @if (context.PaymentMethod != PaymentMethod.Offset)

@@ -126,20 +126,24 @@ namespace Marilog.Web.Client.Services.Implementation
                 if (doc.BuyerId is int buyerId && doc.SupplierId is int supplierId)
                     swifts = await swiftTransferService.GetBySenderAndReceverAsync(buyerId, supplierId, ct);
 
+                var currencies = await currencyService.GetAllAsync(ct);
+
                 var parameters = new DialogParameters
                 {
                     ["Document"] = doc,
-                    ["SwiftTransfers"] = swifts
+                    ["SwiftTransfers"] = swifts,
+                    ["Currencies"] = currencies
                 };
                 var dialog = await dialogService.ShowAsync<PaymentDialog>("Add Payment", parameters);
                 var result = await dialog.Result;
                 if (result is null || result.Canceled || result.Data is null) return null;
 
-                var (swiftId, amount, date, method, discreption) = ((int?, decimal, DateOnly, PaymentMethod, string?))result.Data;
+                var (swiftId, amount, date, method, discreption, swiftAmount) = ((int?, decimal, DateOnly, PaymentMethod, string?, decimal?))result.Data;
                 var payment = await paymentService.AddPaymentAsync(doc.Id, new AddPaymentRequest
                 {
                     SwiftTransferId = swiftId,
                     PaidAmount = amount,
+                    SwiftAmount = swiftAmount,
                     PaymentDate = date,
                     Method = method,
                     Discreption = discreption

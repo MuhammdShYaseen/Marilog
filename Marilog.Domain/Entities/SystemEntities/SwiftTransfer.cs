@@ -66,7 +66,14 @@ namespace Marilog.Domain.Entities.SystemEntities
             {
                 if (amount <= 0) throw new ArgumentException("Amount must be positive.");
 
-                CurrencyId = currencyId;
+            // Allocated payments are recorded in this SWIFT's currency and amount.
+            if (_payments.Count > 0 && currencyId != CurrencyId)
+                throw new InvalidOperationException("Remove the allocated payments before changing the currency of this SWIFT transfer.");
+
+            if (amount < AllocatedAmount)
+                throw new InvalidOperationException($"Amount can't be lower than the allocated amount ({AllocatedAmount:N2}).");
+
+            CurrencyId = currencyId;
                 Amount = amount;
                 SenderBankId = senderBankId;
                 ReceiverBankId = receiverBankId;
@@ -166,7 +173,7 @@ namespace Marilog.Domain.Entities.SystemEntities
         }
 
         // ── Computed ────────────────────────────────────────────────────────────
-        public decimal AllocatedAmount => _payments.Sum(p => p.PaidAmount);
+        public decimal AllocatedAmount => _payments.Sum(p => p.SwiftAmount ?? 0m);
         public decimal UnallocatedAmount => Amount - AllocatedAmount;
         public bool IsFullyAllocated => UnallocatedAmount <= 0;
 

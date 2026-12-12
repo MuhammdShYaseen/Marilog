@@ -108,6 +108,10 @@ namespace Marilog.Domain.Entities.SystemEntities
             if (docTypeId <= 0) throw new ArgumentException("Invalid DocTypeId.");
             if (currencyId <= 0) throw new ArgumentException("Invalid CurrencyId.");
             if (totalAmount < 0) throw new ArgumentException("TotalAmount cannot be negative.");
+
+            if (_payments.Count > 0 && currencyId != CurrencyId)
+                throw new InvalidOperationException("Cannot change the currency of a document that has payments.");
+
             if (totalAmount + AdjustmentsTotal < TotalPaid) throw new InvalidOperationException( "New total is lower than the already paid amount.");
             if (string.IsNullOrEmpty(docNumber))
             {
@@ -255,7 +259,7 @@ namespace Marilog.Domain.Entities.SystemEntities
         }
 
         // ── Payments ─────────────────────────────────────────────────────────────
-        public Payment AddPayment(int? swiftTransferId, PaymentMethod method, decimal paidAmount, DateOnly paymentDate, string? discreption, Guid? offsetKey = null)
+        public Payment AddPayment(int? swiftTransferId, PaymentMethod method, decimal paidAmount, DateOnly paymentDate, string? discreption, Guid? offsetKey = null, decimal? swiftAmount = null)
         {
             if (paidAmount <= 0)
                 throw new ArgumentException("PaidAmount must be positive.");
@@ -265,7 +269,7 @@ namespace Marilog.Domain.Entities.SystemEntities
             if (Side == FinancialSide.None)
                 throw new InvalidOperationException("Cann't pay for Document with Financial Side is NONE");
 
-            var payment = Payment.Create(Id, method, swiftTransferId, paidAmount, paymentDate, discreption, offsetKey);
+            var payment = Payment.Create(Id, method, swiftTransferId, paidAmount, paymentDate, discreption, offsetKey, swiftAmount);
             _payments.Add(payment);
             Touch();
 
@@ -275,7 +279,7 @@ namespace Marilog.Domain.Entities.SystemEntities
             return payment;
         }
 
-        public void UpdatePayment(int paymentId, PaymentMethod method, int? swiftTransferId, decimal paidAmount, DateOnly paymentDate, string? discreption)
+        public void UpdatePayment(int paymentId, PaymentMethod method, int? swiftTransferId, decimal paidAmount, DateOnly paymentDate, string? discreption, decimal? swiftAmount = null)
         {
             var payment = _payments
                 .FirstOrDefault(x => x.Id == paymentId)
@@ -300,7 +304,8 @@ namespace Marilog.Domain.Entities.SystemEntities
                 method,
                 paidAmount,
                 paymentDate,
-                discreption);
+                discreption,
+                swiftAmount);
 
             Touch();
 

@@ -498,7 +498,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     ReceiverName = s.ReceiverCompany != null ? s.ReceiverCompany.CompanyName : null,
                     CurrencyCode = s.Currency.CurrencyCode,
                     s.Currency.ExchangeRate,
-                    Allocated = s.Payments.Sum(p => p.PaidAmount)
+                    Allocated = s.Payments.Sum(p => p.SwiftAmount ?? 0m)
                 })
                 .ToListAsync(ct))
                 // Incoming money not yet confirmed by the bank isn't on the account yet.
@@ -1975,6 +1975,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     DocumentId = p.DocumentId,
                     Discreption = p.Discreption,
                     PaidAmount = p.PaidAmount,
+                    SwiftAmount = p.SwiftAmount,
                     PaymentDate = p.PaymentDate,
                     SwiftTransfer = p.SwiftTransferId == null ? null : new SwiftTransferResponse
                     {

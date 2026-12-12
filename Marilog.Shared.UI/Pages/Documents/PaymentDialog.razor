@@ -17,6 +17,7 @@
             <MudItem xs="12">
                 <MudSelect T="PaymentMethod"
                            @bind-Value="_method"
+                           @bind-Value:after="ResetSwiftAmount"
                            Label="Payment Method"
                            Required="true"
                            Variant="Variant.Outlined"
@@ -41,6 +42,7 @@
                     else
                     {
                         <SearchSelect TItem="SwiftTransferResponse" TValue="int?" @bind-Value="_swiftTransferId"
+                                      @bind-Value:after="ResetSwiftAmount"
                                       Items="SwiftTransfers" ItemValue="s => s.Id" ItemText="s => SwiftLabel(s.Id)"
                                       Label="SWIFT Transfer" Required="true"
                                       HelperText="Only bank-confirmed transfers are listed"
@@ -52,16 +54,17 @@
             <MudItem xs="12" sm="6">
                 <MudNumericField T="decimal"
                                  @bind-Value="_amount"
+                                 @bind-Value:after="ResetSwiftAmount"
                                  Label="Amount"
                                  Required="true"
                                  Variant="Variant.Outlined"
                                  Margin="Margin.Dense"
                                  Format="N2"
                                  HideSpinButtons="true"
-                                 Adornment="@(SelectedSwift is null ? Adornment.None : Adornment.Start)"
-                                 AdornmentText="@SelectedSwift?.CurrencyCode"
+                                 Adornment="@(Document is null ? Adornment.None : Adornment.Start)"
+                                 AdornmentText="@Document?.CurrencyCode"
                                  HelperText="@AmountHelperText"
-                                 Error="@ExceedsAvailable"
+                                 Error="@(!IsCrossCurrency && ExceedsAvailable)"
                                  ErrorText="Exceeds the available SWIFT balance" />
             </MudItem>
 
@@ -72,6 +75,31 @@
                                Variant="Variant.Outlined"
                                Margin="Margin.Dense" />
             </MudItem>
+
+            @if (IsCrossCurrency)
+            {
+                @* SWIFT and document in different currencies: how much this payment takes from the SWIFT.
+                   Filled from Marilog's rates; change it when the bank applied another rate. *@
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="_swiftAmount"
+                                     Label="Taken from SWIFT"
+                                     Required="true"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Format="N2"
+                                     HideSpinButtons="true"
+                                     Adornment="Adornment.Start"
+                                     AdornmentText="@SelectedSwift!.CurrencyCode"
+                                     HelperText="@SwiftAmountHelperText"
+                                     Error="@ExceedsAvailable"
+                                     ErrorText="Exceeds the available SWIFT balance" />
+                </MudItem>
+
+                <MudItem xs="12" sm="6" Class="d-flex align-center">
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@RateText</MudText>
+                </MudItem>
+            }
 
             <MudItem xs="12">
                 <MudTextField @bind-Value="_discreption"
@@ -101,8 +129,11 @@
     [Parameter] public DocumentResponse? Document { get; set; }
     [Parameter] public IReadOnlyList<SwiftTransferResponse>? SwiftTransfers { get; set; }
     [Parameter] public PaymentResponse? ExistingPayment { get; set; }
+    // Rates for converting between the document and SWIFT currencies (USD per 1 unit, as everywhere in Marilog).
+    [Parameter] public IReadOnlyList<CurrencyResponse>? Currencies { get; set; }
     private int? _swiftTransferId;
     private decimal _amount;
+    private decimal? _swiftAmount;          // in the SWIFT's currency — used only when the currencies differ
     private DateTime? _paymentDate = DateTime.Today;
     private PaymentMethod _method;
     private string? _discreption;
@@ -112,24 +143,65 @@
             ? SwiftTransfers?.FirstOrDefault(s => s.Id == _swiftTransferId)
             : null;
 
+    private bool IsCrossCurrency =>
+        SelectedSwift is not null && Document is not null && SelectedSwift.CurrencyId != Document.CurrencyId;
+
+    private decimal? Rate(int currencyId) =>
+        Currencies?.FirstOrDefault(c => c.Id == currencyId)?.ExchangeRate is { } r && r > 0 ? r : null;
+
+    // _amount (document currency) converted into the SWIFT currency with Marilog's rates — null if a rate is missing.
+    private decimal? ConvertedSwiftAmount =>
+        IsCrossCurrency && Rate(Document!.CurrencyId) is { } docRate && Rate(SelectedSwift!.CurrencyId) is { } swiftRate
+            ? Math.Round(_amount * docRate / swiftRate, 2, MidpointRounding.AwayFromZero)
+            : null;
+
+    // What this payment takes from the SWIFT, in the SWIFT's currency.
+    private decimal SwiftAmountToTake => IsCrossCurrency ? _swiftAmount ?? 0m : _amount;
+
     // Mirrors the server rule: when editing a payment on the same SWIFT,
     // its current amount is added back before comparing.
     private decimal? AvailableOnSelectedSwift =>
         SelectedSwift is null
             ? null
             : SelectedSwift.UnallocatedAmount
-              + (ExistingPayment?.SwiftTransferId == SelectedSwift.Id ? ExistingPayment.PaidAmount : 0m);
+              + (ExistingPayment?.SwiftTransferId == SelectedSwift.Id
+                    ? ExistingPayment.SwiftAmount ?? ExistingPayment.PaidAmount
+                    : 0m);
 
     private bool ExceedsAvailable =>
-        AvailableOnSelectedSwift is { } available && _amount > available;
+        AvailableOnSelectedSwift is { } available && SwiftAmountToTake > available;
 
-    private string? AmountHelperText =>
-        AvailableOnSelectedSwift is { } available ? $"Available: {available:N2}" : null;
+    private string? AmountHelperText
+    {
+        get
+        {
+            if (AvailableOnSelectedSwift is not { } available) return null;
+            if (!IsCrossCurrency) return $"Available: {available:N2}";
+
+            // Available SWIFT balance shown in the document currency too, when both rates are known.
+            return Rate(Document!.CurrencyId) is { } docRate && Rate(SelectedSwift!.CurrencyId) is { } swiftRate
+                ? $"Available: {available:N2} {SelectedSwift.CurrencyCode} ≈ {available * swiftRate / docRate:N2} {Document.CurrencyCode}"
+                : $"Available: {available:N2} {SelectedSwift!.CurrencyCode}";
+        }
+    }
+
+    private string SwiftAmountHelperText =>
+        ConvertedSwiftAmount is { } converted
+            ? $"At Marilog rate: {converted:N2} — change it if the bank used another rate"
+            : "No exchange rate in Marilog — enter the amount from the bank";
+
+    private string? RateText =>
+        IsCrossCurrency && _amount > 0 && _swiftAmount is > 0
+            ? $"Rate applied: 1 {Document!.CurrencyCode} = {_swiftAmount.Value / _amount:N6} {SelectedSwift!.CurrencyCode}"
+            : null;
 
     private string SwiftLabel(int? id) =>
         SwiftTransfers?.FirstOrDefault(s => s.Id == id) is { } s
             ? $"{s.SwiftReference} · {s.CurrencyCode} {s.UnallocatedAmount:N2} available"
             : string.Empty;
+
+    // Any change to the method, SWIFT or amount refills the SWIFT amount from Marilog's rates.
+    private void ResetSwiftAmount() => _swiftAmount = ConvertedSwiftAmount;
 
     protected override void OnInitialized()
     {
@@ -137,6 +209,7 @@
         {
             _swiftTransferId = ExistingPayment.SwiftTransferId;
             _amount = ExistingPayment.PaidAmount;
+            _swiftAmount = ExistingPayment.SwiftAmount;
             _paymentDate = ExistingPayment.PaymentDate.ToDateTime(TimeOnly.MinValue);
             _method = ExistingPayment.PaymentMethod;
             _discreption = ExistingPayment.Discreption;
@@ -147,6 +220,7 @@
     {
         if (_amount <= 0 || _paymentDate is null) return false;
         if (_method == PaymentMethod.Swift && (_swiftTransferId is null || _swiftTransferId <= 0)) return false;
+        if (IsCrossCurrency && (_swiftAmount is null || _swiftAmount <= 0)) return false;
         if (ExceedsAvailable) return false;
         return true;
     }
@@ -154,10 +228,11 @@
     private void Cancel() => MudDialog.Cancel();
 
     private void Submit() => MudDialog.Close(DialogResult.Ok((
-        _swiftTransferId,
+        _method == PaymentMethod.Swift ? _swiftTransferId : null,
         _amount,
         DateOnly.FromDateTime(_paymentDate!.Value),
         _method,
-        _discreption
+        _discreption,
+        IsCrossCurrency ? _swiftAmount : null
     )));
 }

@@ -315,7 +315,7 @@
         var result = await dialog.Result;
         if (result is null || result.Canceled || result.Data is null) return;
 
-        var (swiftId, amount, date, method, discreption) = ((int?, decimal, DateOnly, PaymentMethod, string?))result.Data;
+        var (swiftId, amount, date, method, discreption, _) = ((int?, decimal, DateOnly, PaymentMethod, string?, decimal?))result.Data;
         await RunAsync(async () =>
         {
             await PaymentService.AddPaymentAsync(doc.Id, new AddPaymentRequest
