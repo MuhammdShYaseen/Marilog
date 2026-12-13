@@ -102,6 +102,35 @@ else
                         }
                     </MudMenu>
                 }
+                @* Group: shown when the host passes the document's group (null when the user can't read groups). *@
+                @if (Group is not null)
+                {
+                    @if (Document.ParentDocumentId is not null)
+                    {
+                        <MudTooltip Text="A child document follows its top-level document's group">
+                            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.FolderSpecial" Disabled="true">
+                                Group
+                            </MudButton>
+                        </MudTooltip>
+                    }
+                    else if (Group.GroupId is null)
+                    {
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.CreateNewFolder"
+                                   OnClick="() => OnAddToGroupClicked.InvokeAsync(Document)">
+                            Add to group
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.FolderOff"
+                                   OnClick="() => OnRemoveFromGroupClicked.InvokeAsync(Document)">
+                            Remove from group
+                        </MudButton>
+                    }
+                }
                 <FollowButton EntityType="EntityType.Document" EntityId="Document.Id" Title="@($"{Document.DocTypeName} {Document.DocNumber}".Trim())" />
                 <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small"
                            StartIcon="@Icons.Material.Filled.Delete"
@@ -245,6 +274,19 @@ else
                             <div class="az-doc-label">Parent document</div>
                             <div class="az-doc-value">@Link(Document.ParentDocumentId is null ? null : "View parent", Document.ParentDocumentId, "/documents")</div>
                         </div>
+                        @if (Group is not null)
+                        {
+                            <div>
+                                <div class="az-doc-label">Group</div>
+                                <div class="az-doc-value">
+                                    @Link(Group.GroupName, Group.GroupId, "/document-groups")
+                                    @if (Group.ViaDocumentId is not null)
+                                    {
+                                        <span class="az-doc-muted"> (through @Group.ViaDocNumber)</span>
+                                    }
+                                </div>
+                            </div>
+                        }
                     </div>
                 </div>
             </div>
@@ -677,6 +719,11 @@ else
 
     [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
     [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnCommentsClicked { get; set; }
+    
+    // Group: the host passes it (and the two callbacks) only where groups are used.
+    [Parameter] public DocumentGroupMembershipResponse? Group { get; set; }
+    [Parameter] public EventCallback<DocumentResponse> OnAddToGroupClicked { get; set; }
+    [Parameter] public EventCallback<DocumentResponse> OnRemoveFromGroupClicked { get; set; }
 
     private bool IsNonFinancial => Document?.Side == FinancialSide.None;
 

@@ -10,6 +10,7 @@ namespace Marilog.Shared.UI.Components.Comments
         {
             ["voyages"] = [EntityType.Voyage, EntityType.VoyageStop],
             ["documents"] = [EntityType.Document],
+            ["document-groups"] = [EntityType.DocumentGroup],
             ["swift-transfers"] = [EntityType.SwiftTransfer],
             ["contracts"] = [EntityType.AContract],
             ["companies"] = [EntityType.Company],

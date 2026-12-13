@@ -745,6 +745,17 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 throw new InvalidOperationException(
                     "Cannot modify TotalAmount for a document that has payments. Add an adjustment instead.");
 
+
+            // Parent changed from the form: the same group rules as Link / Unlink.
+            int? keepGroupId = null;
+            if (updateDto.ParentDocumentId != document.ParentDocumentId)
+            {
+                if (updateDto.ParentDocumentId is int newParentId)
+                    await EnsureCanLinkAsync(document, newParentId, ct);
+                else
+                    keepGroupId = await GroupOfAsync(document, ct);
+            }
+
             document.Update(
                 docTypeId: updateDto.DocTypeId,
                 side: updateDto.Side,
@@ -760,6 +771,11 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 portId: updateDto.PortId,
                 reference: updateDto.Reference,
                 docDue: updateDto.DocDue);
+
+
+            // Unlinked from its parent: stays in the group it was in, now as a top-level document.
+            if (keepGroupId is int groupId)
+                document.AddToGroup(groupId);
 
             _repo.Update(document);
             await BuildSearchVectorAsync(document, ct);
@@ -778,6 +794,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             if (!parentExists)
                 throw new KeyNotFoundException($"Parent document {parentDocumentId} not found.");
 
+            await EnsureCanLinkAsync(document, parentDocumentId, ct);
+
             document.LinkToParent(parentDocumentId);
             _repo.Update(document);
             await _repo.SaveChangesAsync(ct);
@@ -786,7 +804,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         public async Task UnlinkFromParentAsync(int id, CancellationToken ct = default)
         {
             var document = await GetOrThrowAsync(id, ct);
-            document.UnlinkFromParent();
+            // Stays in the group it was in through its parent, now as a top-level document.
+            document.UnlinkFromParent(await GroupOfAsync(document, ct)); ;
             _repo.Update(document);
             await _repo.SaveChangesAsync(ct);
         }
@@ -1461,6 +1480,41 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 TotalPages = (int)Math.Ceiling(totalCount / (double)request.PageSize)
             };
         }
+
+        // ══ Document groups ═══════════════════════════════════════════════════════
+        // A child has no group of its own: it follows its top-level document.
+        // Linking under a parent is allowed when the document is in no group, or when the parent's
+        // tree is in the same group. Otherwise the user moves one of them first — nothing moves silently.
+        private async Task EnsureCanLinkAsync(Document document, int parentDocumentId, CancellationToken ct)
+        {
+            var parentRoot = await _repo.Query().FindRootAsync(parentDocumentId, ct, forbiddenId: document.Id);
+            var ownGroupId = await GroupOfAsync(document, ct);
+
+            if (ownGroupId is null || ownGroupId == parentRoot.GroupId)
+                return;
+
+            var ownName = await GroupNameAsync(ownGroupId.Value, ct);
+
+            throw new InvalidOperationException(parentRoot.GroupId is int parentGroupId
+                ? $"This document is in group '{ownName}' and the parent is in group '{await GroupNameAsync(parentGroupId, ct)}'. " +
+                  "Remove the document from its group first, or move the parent to the same group."
+                : $"This document is in group '{ownName}' and the parent is not. " +
+                  "Remove the document from the group first, or add the parent to the same group.");
+        }
+
+        // The group a document is in: its own when it's top-level, its root's when it's a child.
+        private async Task<int?> GroupOfAsync(Document document, CancellationToken ct)
+            => document.ParentDocumentId is int parentId
+                ? (await _repo.Query().FindRootAsync(parentId, ct)).GroupId
+                : document.DocumentGroupId;
+
+        private async Task<string?> GroupNameAsync(int groupId, CancellationToken ct)
+            => await _repo.Query()
+                .Where(x => x.DocumentGroupId == groupId)
+                .Select(x => x.DocumentGroup!.Name)
+                .FirstOrDefaultAsync(ct);
+
+
         // Lists, searches and reports show operating documents only; assets (vessel purchase/sale) are kept out.
         private IQueryable<Document> Operating() =>
             _repo.Query().Where(x => x.Side != FinancialSide.AssetPurchase && x.Side != FinancialSide.AssetSale);

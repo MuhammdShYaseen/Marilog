@@ -1,0 +1,281 @@
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.DocumentGroups
+
+<div class="d-flex flex-column az-doc-groups" style="height:100%;">
+
+    @* ── Title ──────────────────────────────────────────────── *@
+    <div class="d-flex align-start justify-space-between px-4 pt-4">
+        <div>
+            <MudText Typo="Typo.h6">@Group.Name</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                Document group · @Group.DocumentCount document(s)
+            </MudText>
+        </div>
+        <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
+                       OnClick="@(() => OnClose.InvokeAsync())" />
+    </div>
+
+    @* ── Command bar ────────────────────────────────────────── *@
+    <div class="d-flex flex-wrap align-center gap-1 px-2 py-1 mt-2"
+         style="border-top:1px solid var(--mud-palette-lines-default); border-bottom:1px solid var(--mud-palette-lines-default);">
+
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Style="text-transform:none"
+                   StartIcon="@Icons.Material.Filled.PlaylistAdd"
+                   OnClick="@(() => OnAddDocumentsClicked.InvokeAsync(Group))">
+            Add documents
+        </MudButton>
+
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Style="text-transform:none"
+                   StartIcon="@Icons.Material.Filled.Edit"
+                   OnClick="@(() => OnEditClicked.InvokeAsync(Group))">
+            Edit
+        </MudButton>
+
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Style="text-transform:none"
+                   StartIcon="@Icons.Material.Filled.Receipt"
+                   OnClick="@(() => OnManageAttachedFilesClicked.InvokeAsync((Group.Id, EntityType.DocumentGroup)))">
+            Files
+        </MudButton>
+
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Style="text-transform:none"
+                   StartIcon="@Icons.Material.Outlined.Comment"
+                   OnClick="@(() => OnCommentsClicked.InvokeAsync((Group.Id, EntityType.DocumentGroup)))">
+            Comments
+        </MudButton>
+
+        <FollowButton EntityType="EntityType.DocumentGroup" EntityId="Group.Id" Title="@($"Group : {Group.Name}")" />
+
+        <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" Style="text-transform:none"
+                   StartIcon="@Icons.Material.Filled.Delete"
+                   OnClick="@(() => OnDeleteClicked.InvokeAsync(Group))">
+            Delete
+        </MudButton>
+    </div>
+
+    @if (IsLoading)
+    {
+        <MudProgressLinear Indeterminate="true" Size="Size.Small" />
+    }
+
+    <div class="pa-4" style="overflow-y:auto; flex:1;">
+
+        @if (!string.IsNullOrWhiteSpace(Group.Description))
+        {
+            <MudText Typo="Typo.body2" Class="mb-3" Style="white-space:pre-line;">@Group.Description</MudText>
+        }
+
+        <MudTabs Elevation="0" Rounded="false" PanelClass="pt-3" MinimumTabWidth="0px">
+
+            @* ── Summary ── *@
+            <MudTabPanel Text="Summary">
+
+                @{
+                    var net = DocumentGroupDisplay.Net(Group.Total.Net, Group.BaseCurrencyCode);
+                }
+
+                <div class="az-dg-tiles mb-4">
+                    <div class="az-dg-tile">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Owed to us — remaining</MudText>
+                        <MudText Typo="Typo.h6">@Base(Group.Total.ReceivableRemaining)</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            @Group.Total.OwedToUs.ToString("N2") owed · @Group.Total.Received.ToString("N2") received
+                        </MudText>
+                    </div>
+                    <div class="az-dg-tile">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">We owe — remaining</MudText>
+                        <MudText Typo="Typo.h6">@Base(Group.Total.PayableRemaining)</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            @Group.Total.WeOwe.ToString("N2") owed · @Group.Total.Paid.ToString("N2") paid
+                        </MudText>
+                    </div>
+                    <div class="az-dg-tile">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Net</MudText>
+                        <MudText Typo="Typo.h6" Color="@net.Color">@net.Text</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">In @Group.BaseCurrencyCode at current rates</MudText>
+                    </div>
+                </div>
+
+                @if (Group.ByCurrency.Count == 0)
+                {
+                    <div class="az-muted">No financial documents in this group yet.</div>
+                }
+                else
+                {
+                    <MudText Typo="Typo.subtitle2" Class="mb-2">By currency</MudText>
+                    <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true" Class="mb-4">
+                        <thead>
+                            <tr>
+                                <th>Currency</th>
+                                <th class="az-num">Owed to us</th>
+                                <th class="az-num">Received</th>
+                                <th class="az-num">We owe</th>
+                                <th class="az-num">Paid</th>
+                                <th class="az-num">Net</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Group.ByCurrency)
+                            {
+                                var rowNet = DocumentGroupDisplay.Net(row.Balance.Net, row.CurrencyCode);
+                                <tr>
+                                    <td>@row.CurrencyCode</td>
+                                    <td class="az-num">@row.Balance.OwedToUs.ToString("N2")</td>
+                                    <td class="az-num">@row.Balance.Received.ToString("N2")</td>
+                                    <td class="az-num">@row.Balance.WeOwe.ToString("N2")</td>
+                                    <td class="az-num">@row.Balance.Paid.ToString("N2")</td>
+                                    <td class="az-num"><MudText Typo="Typo.body2" Color="@rowNet.Color">@rowNet.Text</MudText></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+
+                    @if (Group.ByCounterparty.Count > 1)
+                    {
+                        <MudText Typo="Typo.subtitle2" Class="mb-2">By company (@Group.BaseCurrencyCode)</MudText>
+                        <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true">
+                            <thead>
+                                <tr>
+                                    <th>Company</th>
+                                    <th class="az-num">Owed to us</th>
+                                    <th class="az-num">We owe</th>
+                                    <th class="az-num">Net</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Group.ByCounterparty)
+                                {
+                                    var rowNet = DocumentGroupDisplay.Net(row.Balance.Net, Group.BaseCurrencyCode);
+                                    <tr>
+                                        <td>@row.CompanyName</td>
+                                        <td class="az-num">@row.Balance.ReceivableRemaining.ToString("N2")</td>
+                                        <td class="az-num">@row.Balance.PayableRemaining.ToString("N2")</td>
+                                        <td class="az-num"><MudText Typo="Typo.body2" Color="@rowNet.Color">@rowNet.Text</MudText></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    }
+                }
+            </MudTabPanel>
+
+            @* ── Documents ── *@
+            <MudTabPanel Text="@($"Documents ({Group.Documents.Count})")">
+                @if (Group.Documents.Count == 0)
+                {
+                    <div class="az-muted">
+                        No documents yet. Use <b>Add documents</b> — a document's child documents come with it.
+                    </div>
+                }
+                else
+                {
+                    <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true">
+                        <thead>
+                            <tr>
+                                <th>Document</th>
+                                <th>Date</th>
+                                <th>Company</th>
+                                <th>Side</th>
+                                <th class="az-num">Amount</th>
+                                <th class="az-num">Paid</th>
+                                <th class="az-num">Remaining</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var doc in Group.Documents)
+                            {
+                                <tr style="@(doc.IsCounted ? null : "opacity:0.55;")"
+                                    title="@(doc.IsCounted ? null : NotCountedReason(doc))">
+                                    <td>
+                                        <MudLink Typo="Typo.body2" OnClick="@(() => OnDocumentClick.InvokeAsync(doc.DocumentId))">
+                                            @doc.DocNumber
+                                        </MudLink>
+                                        <div class="az-muted" style="font-size:.75rem;">
+                                            @(doc.DocTypeName ?? "Document")
+                                            @if (!doc.IsTopLevel)
+                                            {
+                                                <span> · under @(doc.ParentDocNumber ?? $"#{doc.ParentDocumentId}")</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td style="white-space:nowrap;">@doc.DocDate.ToString("dd MMM yyyy")</td>
+                                    <td>@(doc.CounterpartyName ?? "—")</td>
+                                    <td>@SideLabel(doc.Side)</td>
+                                    <td class="az-num">@doc.NetAmount.ToString("N2") @doc.CurrencyCode</td>
+                                    <td class="az-num">@doc.Paid.ToString("N2")</td>
+                                    <td class="az-num">@doc.Remaining.ToString("N2")</td>
+                                    <td class="az-actions">
+                                        @if (doc.IsTopLevel)
+                                        {
+                                            <MudIconButton Icon="@Icons.Material.Filled.RemoveCircleOutline"
+                                                           Size="Size.Small" Color="Color.Error"
+                                                           title="Remove from group (its child documents leave with it)"
+                                                           OnClick="@(() => OnRemoveDocumentClicked.InvokeAsync((Group, doc)))" />
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudTabPanel>
+        </MudTabs>
+    </div>
+</div>
+
+<style>
+    .az-doc-groups .az-muted {
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .az-doc-groups .az-num {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .az-doc-groups .az-actions {
+        width: 1%;
+        white-space: nowrap;
+    }
+
+    .az-doc-groups .az-dg-tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 8px;
+    }
+
+    .az-doc-groups .az-dg-tile {
+        border: 1px solid var(--mud-palette-lines-default);
+        padding: 10px 12px;
+    }
+</style>
+
+@code {
+    [Parameter, EditorRequired] public DocumentGroupDetailResponse Group { get; set; } = null!;
+    [Parameter] public bool IsLoading { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<DocumentGroupResponse> OnEditClicked { get; set; }
+    [Parameter] public EventCallback<DocumentGroupResponse> OnDeleteClicked { get; set; }
+    [Parameter] public EventCallback<DocumentGroupResponse> OnAddDocumentsClicked { get; set; }
+    [Parameter] public EventCallback<(DocumentGroupResponse Group, DocumentGroupItemResponse Doc)> OnRemoveDocumentClicked { get; set; }
+    [Parameter] public EventCallback<int> OnDocumentClick { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnCommentsClicked { get; set; }
+
+    private string Base(decimal value) => $"{value:N2} {Group.BaseCurrencyCode}";
+
+    private static string NotCountedReason(DocumentGroupItemResponse doc)
+        => !doc.IsActive ? "Inactive — not counted in the balance" : "Non-financial — not counted in the balance";
+
+    private static string SideLabel(FinancialSide side) => side switch
+    {
+        FinancialSide.Revenue => "Owed to us",
+        FinancialSide.AssetSale => "Owed to us (asset)",
+        FinancialSide.Expense => "We owe",
+        FinancialSide.AssetPurchase => "We owe (asset)",
+        _ => "Non-financial"
+    };
+}

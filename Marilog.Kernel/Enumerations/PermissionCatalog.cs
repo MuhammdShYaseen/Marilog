@@ -84,7 +84,8 @@ namespace Marilog.Kernel.Enumerations
             (EntityType.PersonCertificate, EntityType.Person),
             (EntityType.CrewContract, EntityType.Person),
             (EntityType.CrewPayroll, EntityType.Person),
-            (EntityType.CrewPayrollDisbursement, EntityType.Person)
+            (EntityType.CrewPayrollDisbursement, EntityType.Person),
+            (EntityType.DocumentGroup, EntityType.Document)
         ];
 
         private static readonly Dictionary<EntityType, HashSet<EntityType>> AutoRead = BuildAutoRead();
@@ -124,7 +125,8 @@ namespace Marilog.Kernel.Enumerations
                 EntityType.Document,
                 EntityType.DocumentAdjustment,
                 EntityType.Payment,
-                EntityType.SwiftTransfer
+                EntityType.SwiftTransfer,
+                EntityType.DocumentGroup
             }),
             ("Voyage & Laytime", new EntityType[]
             {

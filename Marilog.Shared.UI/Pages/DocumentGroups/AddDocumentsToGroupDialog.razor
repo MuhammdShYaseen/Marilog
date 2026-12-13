@@ -1,0 +1,138 @@
+@using Marilog.Contracts.DTOs.Responses
+@using Microsoft.AspNetCore.Components.Web
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.DocumentGroups
+
+@* Search documents and tick the ones to add. Only top-level documents are listed:
+   a child document comes with its top-level document. Returns the ticked ids. *@
+<MudDialog>
+    <DialogContent>
+        <div class="az-doc-groups">
+            <MudTextField @bind-Value="_term"
+                          Placeholder="Search by number, supplier, buyer, vessel… then press Enter"
+                          Immediate="true"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          OnAdornmentClick="SearchAsync"
+                          OnKeyDown="OnKeyDownAsync"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+
+            @if (_searching)
+            {
+                <MudProgressLinear Indeterminate="true" Size="Size.Small" Class="mt-2" />
+            }
+
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-2 mb-2">
+                Child documents aren't listed — they come with their top-level document.
+            </MudText>
+
+            @if (_results.Count > 0)
+            {
+                <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true"
+                                Style="max-height:360px; overflow-y:auto;">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Document</th>
+                            <th>Date</th>
+                            <th>Supplier → Buyer</th>
+                            <th class="az-num">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var doc in _results)
+                        {
+                            <tr>
+                                <td>
+                                    <MudCheckBox T="bool" Size="Size.Small"
+                                                 Value="_selected.ContainsKey(doc.Id)"
+                                                 ValueChanged="@(on => Toggle(doc, on))" />
+                                </td>
+                                <td>
+                                    @doc.DocNumber
+                                    <div class="az-muted" style="font-size:.75rem;">@(doc.DocTypeName ?? "Document")</div>
+                                </td>
+                                <td style="white-space:nowrap;">@doc.DocDate.ToString("dd MMM yyyy")</td>
+                                <td>@(doc.SupplierName ?? "—") → @(doc.BuyerName ?? "—")</td>
+                                <td class="az-num">@doc.TotalAmount.ToString("N2") @doc.CurrencyCode</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+            else if (_searched && !_searching)
+            {
+                <div class="az-muted">No top-level documents found.</div>
+            }
+
+            @if (_selected.Count > 0)
+            {
+                <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">Selected (@_selected.Count)</MudText>
+                <div class="d-flex flex-wrap gap-1">
+                    @foreach (var doc in _selected.Values)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0"
+                                 OnClose="@(() => _selected.Remove(doc.Id))">
+                            @doc.DocNumber
+                        </MudChip>
+                    }
+                </div>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="Submit"
+                   Disabled="_selected.Count == 0">
+            Add @(_selected.Count > 0 ? _selected.Count.ToString() : "")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code
+{
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, Task<IReadOnlyList<DocumentResponse>>> Search { get; set; } = null!;
+
+    private string _term = string.Empty;
+    private bool _searching;
+    private bool _searched;
+    private List<DocumentResponse> _results = [];
+    private readonly Dictionary<int, DocumentResponse> _selected = [];
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter")
+            await SearchAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_term)) return;
+
+        _searching = true;
+        try
+        {
+            _results = (await Search(_term)).Where(d => d.ParentDocumentId is null).ToList();
+        }
+        finally
+        {
+            _searching = false;
+            _searched = true;
+        }
+    }
+
+    // Ticks are kept across searches.
+    private void Toggle(DocumentResponse doc, bool on)
+    {
+        if (on) _selected[doc.Id] = doc;
+        else _selected.Remove(doc.Id);
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(_selected.Keys.ToList()));
+}

@@ -7,7 +7,8 @@
 @using Marilog.Contracts.DTOs.Requests.DocumentAdjustmentDTOs
 @using Marilog.Contracts.DTOs.Requests.DocumentDTOs
 @using Marilog.Contracts.DTOs.Responses
-
+@using Marilog.Shared.UI.Pages.DocumentGroups
+@using Marilog.Contracts.DTOs.Requests.DocumentGroupDTOs
 @using Marilog.Contracts.Interfaces.Services.SystemServices
 @using Marilog.Shared.UI.Pages.Documents
 @using Marilog.Web.Client.Services.Interfaces
@@ -32,6 +33,7 @@
 
 @inject IDocumentTemplateService TemplateService
 @inject NavigationManager Nav
+@inject IDocumentGroupService DocumentGroupService
 @implements IAsyncDisposable
 @if (_loading)
 {
@@ -58,7 +60,10 @@
                                   OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, DocumentLabel(arg.entityId)))"
                                   OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, DocumentLabel(arg.entityId)))"
                                   Templates="_templates"
-                                  OnExportPdfClicked="ExportWithTemplateAsync" />
+                                  OnExportPdfClicked="ExportWithTemplateAsync"
+                                  Group="_group"
+                                  OnAddToGroupClicked="AddToGroupAsync"
+                                  OnRemoveFromGroupClicked="RemoveFromGroupAsync" />
     }
     else if (!_loading)
     {
@@ -94,7 +99,10 @@ else
                                   Templates="_templates"
                                   OnExportPdfClicked="ExportWithTemplateAsync"
                                   OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, DocumentLabel(arg.entityId)))"
-                                  OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, DocumentLabel(arg.entityId)))" />
+                                  OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, DocumentLabel(arg.entityId)))"
+                                  Group="_group"
+                                  OnAddToGroupClicked="AddToGroupAsync"
+                                  OnRemoveFromGroupClicked="RemoveFromGroupAsync" />
     }
 
 </MudDrawer>
@@ -284,13 +292,61 @@ else
     private async Task LoadDetail(int id)
     {
         _detail = await DocumentService.GetFullAsync(id);
+        _group = await LoadGroupAsync(id);
         _isDetailDrawerOpen = true;
     }
 
     private void CloseDetail()
     {
         _detail = null;
+        _group = null;
         _isDetailDrawerOpen = false;
+    }
+
+    // ── Document group ────────────────────────────────────────────────────────
+    private DocumentGroupMembershipResponse? _group;
+
+    // Null hides the group field and buttons (e.g. no permission to read groups).
+    private async Task<DocumentGroupMembershipResponse?> LoadGroupAsync(int documentId)
+    {
+        try { return await DocumentGroupService.GetByDocumentAsync(documentId); }
+        catch { return null; }
+    }
+
+    private async Task AddToGroupAsync(DocumentResponse doc)
+    {
+        IReadOnlyList<DocumentGroupResponse> groups;
+        try { groups = await DocumentGroupService.GetAllAsync(); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        var parameters = new DialogParameters { ["Groups"] = groups };
+        var dialog = await DialogService.ShowAsync<SelectDocumentGroupDialog>("Add to group", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is not int groupId) return;
+
+        try { await DocumentGroupService.AddDocumentsAsync(groupId, new AddDocumentsToGroupRequest { DocumentIds = [doc.Id] }); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add("Added to the group.", Severity.Success);
+        await LoadDetail(doc.Id);
+    }
+
+    private async Task RemoveFromGroupAsync(DocumentResponse doc)
+    {
+        if (_group?.GroupId is not int groupId) return;
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Remove from group",
+            $"Remove {doc.DocNumber} from group '{_group.GroupName}'? Its child documents leave with it.",
+            yesText: "Remove",
+            cancelText: "Cancel");
+        if (confirmed != true) return;
+
+        try { await DocumentGroupService.RemoveDocumentAsync(groupId, doc.Id); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add("Removed from the group.", Severity.Success);
+        await LoadDetail(doc.Id);
     }
 
 

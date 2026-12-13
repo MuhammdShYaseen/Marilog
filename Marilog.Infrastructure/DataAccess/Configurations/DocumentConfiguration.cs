@@ -67,6 +67,13 @@ namespace Marilog.Infrastructure.DataAccess.Configurations
                    .HasForeignKey(x => x.ParentDocumentId)
                    .OnDelete(DeleteBehavior.Restrict);
 
+
+            // ── Group — deleting a group leaves its documents, just ungrouped ──────
+            builder.HasOne(x => x.DocumentGroup)
+                   .WithMany()
+                   .HasForeignKey(x => x.DocumentGroupId)
+                   .OnDelete(DeleteBehavior.SetNull);
+
             // ── Owned children ────────────────────────────────────────────────────
             builder.HasMany(x => x.Items)
                    .WithOne()
@@ -84,6 +91,7 @@ namespace Marilog.Infrastructure.DataAccess.Configurations
                    .OnDelete(DeleteBehavior.Cascade);
 
             // ── Indexes ───────────────────────────────────────────────────────────
+            builder.HasIndex(x => x.DocumentGroupId);
             builder.HasIndex(x => x.DocNumber).IsUnique();
             builder.HasIndex(x => x.DocTypeId);
             builder.HasIndex(x => x.SupplierId);

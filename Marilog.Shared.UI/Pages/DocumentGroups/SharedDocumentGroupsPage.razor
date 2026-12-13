@@ -1,0 +1,215 @@
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.DocumentGroups
+
+<MudPaper Class="pa-4 az-doc-groups" Elevation="0">
+    <MudText Typo="Typo.h5" Class="mb-2">Document Groups</MudText>
+
+    <div class="d-flex align-center gap-1 mb-3 pb-1 az-commandbar"
+         style="border-bottom:1px solid var(--mud-palette-lines-default);">
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@(() => OnAddClicked.InvokeAsync())">
+            New group
+        </MudButton>
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="@(() => OnRefreshClicked.InvokeAsync())">
+            Refresh
+        </MudButton>
+        <MudSpacer />
+        <MudTextField @bind-Value="_search"
+                      Placeholder="Search..."
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Style="max-width:250px" />
+    </div>
+
+    <MudDataGrid T="DocumentGroupResponse"
+                 Items="_filtered"
+                 Dense="true"
+                 Hover="true"
+                 Elevation="0"
+                 Outlined="true"
+                 Square="true"
+                 Breakpoint="Breakpoint.Sm"
+                 RowClick="HandleRowClick"
+                 RowStyleFunc="RowStyle">
+        <Columns>
+            <TemplateColumn Title="Group" SortBy="x => x.Name">
+                <CellTemplate>
+                    <span class="az-status">
+                        @context.Item.Name
+                        <CommentBadge EntityType="EntityType.DocumentGroup" EntityId="@context.Item.Id" />
+                    </span>
+                </CellTemplate>
+            </TemplateColumn>
+
+            <PropertyColumn Property="x => x.Description" Title="Description" />
+            <PropertyColumn Property="x => x.DocumentCount" Title="Documents" />
+
+            <TemplateColumn Title="Net" SortBy="x => x.Net">
+                <CellTemplate>
+                    @{
+                        var net = DocumentGroupDisplay.Net(context.Item.Net, context.Item.BaseCurrencyCode);
+                    }
+                    <MudText Typo="Typo.body2" Color="@net.Color">@net.Text</MudText>
+                </CellTemplate>
+            </TemplateColumn>
+
+            <TemplateColumn Title="" Sortable="false" CellClass="az-actions">
+                <CellTemplate>
+                    <span @onclick:stopPropagation="true">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       title="Edit"
+                                       OnClick="() => OnEditClicked.InvokeAsync(context.Item)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                       Size="Size.Small"
+                                       Color="Color.Error"
+                                       title="Delete (the documents stay)"
+                                       OnClick="() => OnDeleteClicked.InvokeAsync(context.Item)" />
+                    </span>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+
+        <NoRecordsContent>
+            <div class="az-muted pa-4">No groups found.</div>
+        </NoRecordsContent>
+    </MudDataGrid>
+
+    <MudDrawer Open="@_isDrawerOpen" OpenChanged="@OnDrawerOpenChanged"
+               Anchor="Anchor.Right"
+               Variant="DrawerVariant.Temporary"
+               Elevation="0"
+               Width="820px"
+               Style="border-left:1px solid var(--mud-palette-lines-default);">
+
+        @if (_selectedDetail is not null)
+        {
+            <DocumentGroupDetails Group="@_selectedDetail"
+                                  IsLoading="@_isLoadingDetail"
+                                  OnClose="@CloseDetail"
+                                  OnEditClicked="@OnEditClicked"
+                                  OnDeleteClicked="@OnDeleteClicked"
+                                  OnAddDocumentsClicked="@OnAddDocumentsClicked"
+                                  OnRemoveDocumentClicked="@OnRemoveDocumentClicked"
+                                  OnDocumentClick="@OnDocumentClick"
+                                  OnManageAttachedFilesClicked="@OnManageAttachedFilesClicked"
+                                  OnCommentsClicked="@OnCommentsClicked" />
+        }
+    </MudDrawer>
+</MudPaper>
+
+<style>
+    .az-doc-groups .az-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .az-doc-groups .az-muted {
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .az-doc-groups .az-actions {
+        width: 1%;
+        white-space: nowrap;
+    }
+</style>
+
+@code {
+    [Parameter] public IReadOnlyList<DocumentGroupResponse> Groups { get; set; } = [];
+    [Parameter] public Func<int, Task<DocumentGroupDetailResponse?>>? GetDetail { get; set; }
+
+    [Parameter] public EventCallback OnAddClicked { get; set; }
+    [Parameter] public EventCallback OnRefreshClicked { get; set; }
+    [Parameter] public EventCallback<DocumentGroupResponse> OnEditClicked { get; set; }
+    [Parameter] public EventCallback<DocumentGroupResponse> OnDeleteClicked { get; set; }
+    [Parameter] public EventCallback<DocumentGroupResponse> OnAddDocumentsClicked { get; set; }
+    [Parameter] public EventCallback<(DocumentGroupResponse Group, DocumentGroupItemResponse Doc)> OnRemoveDocumentClicked { get; set; }
+    [Parameter] public EventCallback<int> OnDocumentClick { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnCommentsClicked { get; set; }
+
+    private string _search = string.Empty;
+    private int? _selectedId;
+    private DocumentGroupDetailResponse? _selectedDetail;
+    private bool _isLoadingDetail;
+    private bool _isDrawerOpen;
+
+    private IEnumerable<DocumentGroupResponse> _filtered =>
+        string.IsNullOrWhiteSpace(_search)
+            ? Groups
+            : Groups.Where(g =>
+                g.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+                (g.Description?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    protected override void OnParametersSet()
+    {
+        // The selected group was deleted — close the drawer.
+        if (_selectedId is int id && Groups.All(g => g.Id != id))
+            CloseDetail();
+    }
+
+    private Task HandleRowClick(DataGridRowClickEventArgs<DocumentGroupResponse> args) =>
+        HandleRowSelectedAsync(args.Item);
+
+    private string RowStyle(DocumentGroupResponse item, int index) =>
+        item.Id == _selectedId ? "background-color: var(--mud-palette-action-default-hover);" : string.Empty;
+
+    private async Task HandleRowSelectedAsync(DocumentGroupResponse item)
+    {
+        // Clicking the already-open row closes it.
+        if (_isDrawerOpen && _selectedId == item.Id)
+        {
+            CloseDetail();
+            return;
+        }
+
+        _selectedId = item.Id;
+        _isLoadingDetail = true;
+        _isDrawerOpen = true;
+        StateHasChanged();
+
+        var detail = GetDetail is null ? null : await GetDetail(item.Id);
+
+        // Ignore a stale result if the user picked another row meanwhile.
+        if (_selectedId == item.Id)
+            _selectedDetail = detail;
+
+        _isLoadingDetail = false;
+    }
+
+    /// <summary>Lets the host refresh the open drawer after a change (documents added/removed, renamed).</summary>
+    public async Task RefreshSelectedIfOpenAsync()
+    {
+        if (!_isDrawerOpen || _selectedId is not int id || GetDetail is null)
+            return;
+
+        _isLoadingDetail = true;
+        StateHasChanged();
+
+        _selectedDetail = await GetDetail(id) ?? _selectedDetail;
+        _isLoadingDetail = false;
+        StateHasChanged();
+    }
+
+    private void OnDrawerOpenChanged(bool open)
+    {
+        if (!open)
+            CloseDetail();
+    }
+
+    private void CloseDetail()
+    {
+        _selectedId = null;
+        _isDrawerOpen = false;
+        // _selectedDetail is kept so the content doesn't vanish mid-animation.
+    }
+}

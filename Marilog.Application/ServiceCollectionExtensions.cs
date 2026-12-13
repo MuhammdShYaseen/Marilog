@@ -61,6 +61,7 @@ namespace Marilog.Application
             // ── Financial ─────────────────────────────────────────────────────────
             services.AddScoped<IDocumentService, DocumentService>();
             services.AddScoped<ISwiftTransferService, SwiftTransferService>();
+            services.AddScoped<IDocumentGroupService, DocumentGroupService>();
 
             // ── Payroll ───────────────────────────────────────────────────────────
             services.AddScoped<ICrewPayrollService, CrewPayrollService>();

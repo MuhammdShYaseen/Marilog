@@ -28,7 +28,7 @@ namespace Marilog.Ship.Data
             // (SwiftTransfer → Bank ..., Voyage → BillOfLading → ...).
             modelBuilder.Ignore<SwiftTransfer>();
             modelBuilder.Ignore<BillOfLading>();
-
+            modelBuilder.Ignore<DocumentGroup>();
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShipContext).Assembly);
             ApplyGlobalFilters(modelBuilder);
         }

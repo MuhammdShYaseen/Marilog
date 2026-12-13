@@ -16,7 +16,7 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212114143_AddPaymentSwiftAmount";
+    public override string LastMigrationId => "20261213072648_AddDocumentGroups";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1756,6 +1756,9 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                 b.Property<int>("DocTypeId")
                     .HasColumnType("int");
 
+                b.Property<int?>("DocumentGroupId")
+                    .HasColumnType("int");
+
                 b.Property<Guid>("Guid")
                     .HasColumnType("uniqueidentifier");
 
@@ -1812,6 +1815,8 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.HasIndex("DocTypeId");
+
+                b.HasIndex("DocumentGroupId");
 
                 b.HasIndex("Guid")
                     .IsUnique();
@@ -1882,6 +1887,53 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_DocumentAdjustments_Amount_NotZero", "[Amount] <> 0");
                     });
+            });
+
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.DocumentGroup", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<Guid>("Guid")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Guid")
+                    .IsUnique();
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("DocumentGroups");
             });
 
         modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.DocumentItem", b =>
@@ -4366,6 +4418,11 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.DocumentGroup", "DocumentGroup")
+                    .WithMany()
+                    .HasForeignKey("DocumentGroupId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("Marilog.Domain.Entities.SystemEntities.Document", null)
                     .WithMany()
                     .HasForeignKey("ParentDocumentId")
@@ -4396,6 +4453,8 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                 b.Navigation("Currency");
 
                 b.Navigation("DocType");
+
+                b.Navigation("DocumentGroup");
 
                 b.Navigation("Port");
 

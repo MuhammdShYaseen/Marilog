@@ -1,0 +1,62 @@
+@using Marilog.Contracts.DTOs.Requests.DocumentGroupDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.DocumentGroups
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_name"
+                              Label="Group Name"
+                              Required="true"
+                              MaxLength="200"
+                              HelperText="Must be unique, e.g. DA Salalah — MV MARIAM — Dec 2026"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_description"
+                              Label="Description"
+                              MaxLength="1000"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Lines="3" />
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="Submit"
+                   Disabled="string.IsNullOrWhiteSpace(_name)">
+            Save
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code
+{
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public DocumentGroupResponse? Group { get; set; }
+    private string _name = string.Empty;
+    private string? _description;
+
+    protected override void OnParametersSet()
+    {
+        if (Group is null) return;
+        _name = Group.Name;
+        _description = Group.Description;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit()
+    {
+        if (Group is null)
+            MudDialog.Close(DialogResult.Ok(new CreateDocumentGroupRequest { Name = _name, Description = _description }));
+        else
+            MudDialog.Close(DialogResult.Ok(new UpdateDocumentGroupRequest { Name = _name, Description = _description }));
+    }
+}

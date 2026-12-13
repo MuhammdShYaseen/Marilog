@@ -1,0 +1,43 @@
+@using Marilog.Contracts.DTOs.Responses
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.DocumentGroups
+
+@* Picks the group for one document (from the document page). Returns the group id. *@
+<MudDialog>
+    <DialogContent>
+        @if (Groups.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                No groups yet. Create one on the Document Groups page first.
+            </MudAlert>
+        }
+        else
+        {
+            <SearchSelect TItem="DocumentGroupResponse" TValue="int?" @bind-Value="_groupId"
+                          Items="Groups" ItemValue="g => g.Id" ItemText="g => g.Name"
+                          Label="Group" Required="true"
+                          HelperText="The document's child documents come with it"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="Submit"
+                   Disabled="_groupId is null">
+            Add
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code
+{
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public IReadOnlyList<DocumentGroupResponse> Groups { get; set; } = [];
+    private int? _groupId;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(_groupId!.Value));
+}

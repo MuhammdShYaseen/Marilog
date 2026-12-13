@@ -29,6 +29,8 @@ namespace Marilog.Ship.Data.Configurations
                    .WithMany()
                    .HasForeignKey(x => x.SupplierId)
                    .OnDelete(DeleteBehavior.Restrict);
+            // No document groups on board (DocumentGroup is ignored in ShipContext).
+            builder.Ignore(x => x.DocumentGroupId);
 
             builder.HasOne(x => x.Buyer)
                    .WithMany()

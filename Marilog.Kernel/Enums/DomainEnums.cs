@@ -343,6 +343,7 @@
         VoyageCargo = 51,
         VoyageContract = 52,
         DocumentTemplate = 53,
+        DocumentGroup = 54,
         NONE = 0
     }
     

@@ -33,6 +33,11 @@ namespace Marilog.Domain.Entities.SystemEntities
         // ── Parent reference only — no navigation ownership ──────────────────────
         public int? ParentDocumentId { get; private set; }
 
+
+        // ── Group — held by a top-level document only; its children follow it ─────
+        public int? DocumentGroupId { get; private set; }
+        public DocumentGroup? DocumentGroup { get; private set; }
+
         private readonly List<DocumentItem> _items = new();
         private readonly List<Payment> _payments = new();
         private readonly List<DocumentAdjustment> _adjustments = new();
@@ -127,6 +132,8 @@ namespace Marilog.Domain.Entities.SystemEntities
             PortId = portId;
             Reference = reference;
             ParentDocumentId = parentDocumentId;
+            if (parentDocumentId is not null)
+                DocumentGroupId = null;   // a child follows its parent's group
             DocNumber = docNumber;
             Side = side;
             VoyageId = voyageId;
@@ -169,12 +176,39 @@ namespace Marilog.Domain.Entities.SystemEntities
             if (parentDocumentId == Id)
                 throw new InvalidOperationException("Document cannot be its own parent.");
             ParentDocumentId = parentDocumentId;
+            DocumentGroupId = null;   // a child follows its parent's group
             Touch();
         }
 
-        public void UnlinkFromParent()
+        // groupId: the group the document was in through its parent — it stays there as a top-level document.
+        public void UnlinkFromParent(int? groupId = null)
         {
             ParentDocumentId = null;
+            DocumentGroupId = groupId;
+            Touch();
+        }
+
+        // ── Group ────────────────────────────────────────────────────────────────
+        // Only a top-level document holds a group; its children follow it.
+        public void AddToGroup(int groupId)
+        {
+            if (groupId <= 0) throw new ArgumentException("Invalid DocumentGroupId.");
+
+            if (ParentDocumentId is not null)
+                throw new InvalidOperationException(
+                    $"Document {DocNumber} has a parent document — add its top-level document to the group instead.");
+
+            if (DocumentGroupId is not null && DocumentGroupId != groupId)
+                throw new InvalidOperationException(
+                    $"Document {DocNumber} is already in another group. Remove it from that group first.");
+
+            DocumentGroupId = groupId;
+            Touch();
+        }
+
+        public void RemoveFromGroup()
+        {
+            DocumentGroupId = null;
             Touch();
         }
 
