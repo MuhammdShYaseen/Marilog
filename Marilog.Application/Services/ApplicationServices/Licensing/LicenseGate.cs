@@ -52,10 +52,18 @@ namespace Marilog.Application.Services.ApplicationServices.Licensing
                     "The date on the server computer is earlier than the last time Marilog ran. " +
                     "Correct the date to continue; until then data can only be read.");
 
+            // IssuedAtUtc = the last time the license server answered (the license is re-signed on every refresh).
+            var lastContact = license.IssuedAtUtc.ToString("yyyy-MM-dd");
+            var offlineUntil = license.IssuedAtUtc.AddDays(LicenseRules.OfficeOfflineDays);
+            if (nowUtc > offlineUntil)
+                return new LicenseCheck(false, LicenseState.Expired,
+                    $"Marilog has not reached the license server since {lastContact}. Data can be read and backed up, but not changed. " +
+                    "Connect the server computer to the internet and press Refresh on the License page, or contact your provider.");
+
             var expires = license.ExpiresAtUtc.ToString("yyyy-MM-dd");
             var state = LicenseRules.GetState(license.ExpiresAtUtc, license.GraceDays, nowUtc);
 
-            return state switch
+            var check = state switch
             {
                 LicenseState.Valid => new LicenseCheck(true, state, null),
 
@@ -70,6 +78,16 @@ namespace Marilog.Application.Services.ApplicationServices.Licensing
                     $"The Marilog subscription ended on {expires}. Data can be read and backed up, but not changed. " +
                     "Contact your provider to renew it.")
             };
+
+            // Still working, but the server hasn't answered for a few days: warn before it turns read only.
+            if (check.CanWrite && nowUtc > license.IssuedAtUtc.AddDays(LicenseRules.OfflineWarningDays))
+            {
+                var offline = $"Marilog has not reached the license server since {lastContact}. " +
+                              $"It becomes read only on {offlineUntil:yyyy-MM-dd} unless the server computer connects to the internet.";
+                return check with { Message = check.Message is null ? offline : $"{check.Message} {offline}" };
+            }
+
+            return check;
         }
     }
 }
