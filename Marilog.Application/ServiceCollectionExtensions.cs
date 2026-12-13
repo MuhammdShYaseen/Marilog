@@ -63,6 +63,10 @@ namespace Marilog.Application
             services.AddScoped<ISwiftTransferService, SwiftTransferService>();
             services.AddScoped<IDocumentGroupService, DocumentGroupService>();
 
+            // ── Calendar ──────────────────────────────────────────────────────────
+            services.AddScoped<ICalendarService, CalendarService>();
+            services.AddScoped<IReminderService, ReminderService>();
+
             // ── Payroll ───────────────────────────────────────────────────────────
             services.AddScoped<ICrewPayrollService, CrewPayrollService>();
 
@@ -140,6 +144,7 @@ namespace Marilog.Application
             services.AddScoped<IInboxService, InboxService>();
 
             //---Notifi------------------------------------
+            services.AddScoped<ReminderNotificationService>();
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<AuditNotificationService>();
             services.AddScoped<DueNotificationService>();

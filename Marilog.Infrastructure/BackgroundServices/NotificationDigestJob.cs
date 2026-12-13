@@ -21,7 +21,7 @@ using System.Net.Mail;
 namespace Marilog.Infrastructure.BackgroundServices;
 
 // At the scheduled time each day:
-// 1. due dates and certificate expiries of followed records → bell
+// 1. due dates and certificate expiries of followed records, and the users' reminders → bell
 // 2. each user gets one email with their notifications not emailed yet
 public sealed class NotificationDigestJob : BackgroundService
 {
@@ -95,6 +95,11 @@ public sealed class NotificationDigestJob : BackgroundService
         var due = await sp.GetRequiredService<DueNotificationService>()
             .CreateAsync(DateOnly.FromDateTime(DateTime.UtcNow), ct);
         _logger.LogInformation("Due notifications created: {Count}.", due);
+
+
+        var reminders = await sp.GetRequiredService<ReminderNotificationService>()
+            .CreateAsync(DateOnly.FromDateTime(DateTime.UtcNow), ct);
+        _logger.LogInformation("Reminder notifications created: {Count}.", reminders);
 
         // 2. Email
         var senderSettings = await sp.GetRequiredService<INotificationSenderEmailSettingsStore>().GetAsync(ct);

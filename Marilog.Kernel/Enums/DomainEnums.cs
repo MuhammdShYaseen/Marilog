@@ -344,6 +344,7 @@
         VoyageContract = 52,
         DocumentTemplate = 53,
         DocumentGroup = 54,
+        Reminder = 55,
         NONE = 0
     }
     
@@ -607,6 +608,30 @@
         Left = 0,
         Center = 1,
         Right = 2
+    }
+
+
+    // ── Calendar ────────────────────────────────────────────────────────────
+    public enum ReminderRepeat
+    {
+        None = 0,
+        Days = 1,
+        Weeks = 2,
+        Months = 3,
+        Years = 4
+    }
+
+    // What a calendar entry is — also the calendar's filters.
+    public enum CalendarItemKind
+    {
+        DocumentDue = 1,
+        VesselCertificate = 2,
+        PersonCertificate = 3,
+        Passport = 4,
+        Contract = 5,
+        CrewContract = 6,
+        Voyage = 7,
+        Reminder = 8
     }
     public class DomainEnums
     {

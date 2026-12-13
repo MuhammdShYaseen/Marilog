@@ -1,0 +1,175 @@
+@using Marilog.Contracts.DTOs.Requests.ReminderDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Calendar
+
+@* New or edit. Returns a ReminderRequest to save, or the string "delete" (edit only). *@
+<MudDialog>
+    <DialogContent>
+        <MudGrid Spacing="2">
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_title"
+                              Label="Title"
+                              Required="true"
+                              MaxLength="200"
+                              Placeholder="e.g. Issue hire invoice — MV MARIAM"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense" />
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <MudDatePicker @bind-Date="_date"
+                               Label="@(_repeat == ReminderRepeat.None ? "Date" : "First date")"
+                               Required="true"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense" />
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <MudNumericField T="int"
+                                 @bind-Value="_notifyDaysBefore"
+                                 Label="Notify days before"
+                                 Min="0" Max="365"
+                                 HelperText="0 = on the day"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense" />
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <MudSelect T="ReminderRepeat"
+                           @bind-Value="_repeat"
+                           Label="Repeat"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
+                    @foreach (var repeat in Enum.GetValues<ReminderRepeat>())
+                    {
+                        <MudSelectItem Value="@repeat">@RepeatLabel(repeat)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            @if (_repeat != ReminderRepeat.None)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="int"
+                                     @bind-Value="_repeatEvery"
+                                     Label="Every"
+                                     Min="1" Max="365"
+                                     HelperText="@CalendarDisplay.RepeatText(_repeat, _repeatEvery)"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense" />
+                </MudItem>
+
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker @bind-Date="_repeatUntil"
+                                   Label="Until (optional)"
+                                   Clearable="true"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense" />
+                </MudItem>
+            }
+
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_notes"
+                              Label="Notes"
+                              MaxLength="1000"
+                              Lines="2"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense" />
+            </MudItem>
+
+            @if (Reminder is not null && Reminder.Repeat != ReminderRepeat.None)
+            {
+                <MudItem xs="12">
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        This reminder repeats — changes apply to all its dates.
+                    </MudText>
+                </MudItem>
+            }
+        </MudGrid>
+    </DialogContent>
+
+    <DialogActions>
+        @if (Reminder is not null)
+        {
+            <MudButton Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="Delete">Delete</MudButton>
+            <MudSpacer />
+        }
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="Submit"
+                   Disabled="@(!IsValid())">
+            Save
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public ReminderResponse? Reminder { get; set; }
+    [Parameter] public DateOnly? DefaultDate { get; set; }
+
+    private string _title = string.Empty;
+    private string? _notes;
+    private DateTime? _date;
+    private ReminderRepeat _repeat = ReminderRepeat.None;
+    private int _repeatEvery = 1;
+    private DateTime? _repeatUntil;
+    private int _notifyDaysBefore;
+
+    protected override void OnInitialized()
+    {
+        if (Reminder is null)
+        {
+            _date = (DefaultDate ?? DateOnly.FromDateTime(DateTime.Today)).ToDateTime(TimeOnly.MinValue);
+            return;
+        }
+
+        _title = Reminder.Title;
+        _notes = Reminder.Notes;
+        _date = Reminder.Date.ToDateTime(TimeOnly.MinValue);
+        _repeat = Reminder.Repeat;
+        _repeatEvery = Reminder.RepeatEvery;
+        _repeatUntil = Reminder.RepeatUntil?.ToDateTime(TimeOnly.MinValue);
+        _notifyDaysBefore = Reminder.NotifyDaysBefore;
+    }
+
+    private static string RepeatLabel(ReminderRepeat repeat) => repeat switch
+    {
+        ReminderRepeat.None => "Does not repeat",
+        ReminderRepeat.Days => "Days",
+        ReminderRepeat.Weeks => "Weeks",
+        ReminderRepeat.Months => "Months",
+        ReminderRepeat.Years => "Years",
+        _ => repeat.ToString()
+    };
+
+    private bool IsValid()
+    {
+        if (string.IsNullOrWhiteSpace(_title) || _date is null) return false;
+        if (_notifyDaysBefore is < 0 or > 365) return false;
+        if (_repeat != ReminderRepeat.None)
+        {
+            if (_repeatEvery is < 1 or > 365) return false;
+            if (_repeatUntil is { } until && until < _date) return false;
+        }
+        return true;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Delete() => MudDialog.Close(DialogResult.Ok("delete"));
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(new ReminderRequest
+    {
+        Title = _title,
+        Notes = _notes,
+        Date = DateOnly.FromDateTime(_date!.Value),
+        Repeat = _repeat,
+        RepeatEvery = _repeat == ReminderRepeat.None ? 1 : _repeatEvery,
+        RepeatUntil = _repeat == ReminderRepeat.None || _repeatUntil is null ? null : DateOnly.FromDateTime(_repeatUntil.Value),
+        NotifyDaysBefore = _notifyDaysBefore
+    }));
+}

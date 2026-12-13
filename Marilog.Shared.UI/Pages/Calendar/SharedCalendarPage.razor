@@ -1,0 +1,264 @@
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Calendar
+
+<MudPaper Class="pa-4 az-calendar" Elevation="0">
+
+    @* ── Header: month navigation ───────────────────────────── *@
+    <div class="d-flex flex-wrap align-center gap-2 mb-2">
+        <MudText Typo="Typo.h5" Class="mr-2">Calendar</MudText>
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" title="Previous month"
+                       OnClick="@(() => OnMonthChanged.InvokeAsync(Month.AddMonths(-1)))" />
+        <MudText Typo="Typo.h6" Style="min-width:150px; text-align:center;">@Month.ToString("MMMM yyyy")</MudText>
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" title="Next month"
+                       OnClick="@(() => OnMonthChanged.InvokeAsync(Month.AddMonths(1)))" />
+        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary"
+                   OnClick="GoToToday">
+            Today
+        </MudButton>
+        <MudSpacer />
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Filled.AddAlarm"
+                   OnClick="@(() => OnAddReminderClicked.InvokeAsync(_selectedDay))">
+            New reminder
+        </MudButton>
+    </div>
+
+    @* ── Filters ────────────────────────────────────────────── *@
+    <div class="d-flex flex-wrap gap-1 mb-3 pb-2" style="border-bottom:1px solid var(--mud-palette-lines-default);">
+        @foreach (var kind in CalendarDisplay.Kinds)
+        {
+            var shown = !_hidden.Contains(kind);
+            <MudChip T="string" Size="Size.Small" Class="ma-0"
+                     Color="@(shown ? CalendarDisplay.Color(kind) : Color.Default)"
+                     Variant="@(shown ? Variant.Filled : Variant.Outlined)"
+                     Icon="@CalendarDisplay.Icon(kind)"
+                     OnClick="@(() => ToggleKind(kind))">
+                @CalendarDisplay.Label(kind) (@CountOf(kind))
+            </MudChip>
+        }
+    </div>
+
+    @if (IsLoading)
+    {
+        <MudProgressLinear Indeterminate="true" Size="Size.Small" Class="mb-1" />
+    }
+
+    @* ── Month grid ─────────────────────────────────────────── *@
+    <div class="az-cal-grid">
+        @foreach (var name in DayNames)
+        {
+            <div class="az-cal-head">@name</div>
+        }
+
+        @for (var i = 0; i < CalendarDisplay.GridDays; i++)
+        {
+            var day = GridStart.AddDays(i);
+            var dayItems = ItemsOn(day);
+            <div class="@CellClass(day)" @onclick="@(() => _selectedDay = day)">
+                <div class="az-cal-daynum">@day.Day</div>
+                @foreach (var item in dayItems.Take(MaxPerCell))
+                {
+                    <div class="az-cal-item" style="border-left-color:@CalendarDisplay.CssColor(item.Kind);"
+                         title="@ItemTooltip(item)">
+                        @item.Title
+                    </div>
+                }
+                @if (dayItems.Count > MaxPerCell)
+                {
+                    <div class="az-cal-more">+@(dayItems.Count - MaxPerCell) more</div>
+                }
+            </div>
+        }
+    </div>
+
+    @* ── Selected day ───────────────────────────────────────── *@
+    @{
+        var selectedItems = ItemsOn(_selectedDay);
+    }
+    <div class="d-flex align-center mt-4 mb-2">
+        <MudText Typo="Typo.subtitle1"><b>@_selectedDay.ToString("dddd, dd MMMM yyyy")</b></MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Filled.AddAlarm"
+                   OnClick="@(() => OnAddReminderClicked.InvokeAsync(_selectedDay))">
+            Reminder on this day
+        </MudButton>
+    </div>
+
+    @if (selectedItems.Count == 0)
+    {
+        <div class="az-muted">Nothing on this day.</div>
+    }
+    else
+    {
+        <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true">
+            <tbody>
+                @foreach (var item in selectedItems)
+                {
+                    <tr style="cursor:pointer;" @onclick="@(() => OnItemClicked.InvokeAsync(item))">
+                        <td style="width:1%;">
+                            <MudIcon Icon="@CalendarDisplay.Icon(item.Kind)" Color="@CalendarDisplay.Color(item.Kind)" Size="Size.Small" />
+                        </td>
+                        <td>
+                            <div>@item.Title</div>
+                            @if (!string.IsNullOrWhiteSpace(item.Detail))
+                            {
+                                <div class="az-muted" style="font-size:.75rem;">@item.Detail</div>
+                            }
+                        </td>
+                        <td class="az-muted" style="white-space:nowrap; text-align:right; font-size:.75rem;">
+                            @CalendarDisplay.Label(item.Kind)
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+</MudPaper>
+
+<style>
+    .az-calendar .az-muted {
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .az-calendar .az-cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        border-top: 1px solid var(--mud-palette-lines-default);
+        border-left: 1px solid var(--mud-palette-lines-default);
+    }
+
+    .az-calendar .az-cal-head {
+        padding: 4px 6px;
+        font-size: .75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: var(--mud-palette-text-secondary);
+        border-right: 1px solid var(--mud-palette-lines-default);
+        border-bottom: 1px solid var(--mud-palette-lines-default);
+    }
+
+    .az-calendar .az-cal-cell {
+        min-height: 92px;
+        padding: 4px;
+        cursor: pointer;
+        overflow: hidden;
+        border-right: 1px solid var(--mud-palette-lines-default);
+        border-bottom: 1px solid var(--mud-palette-lines-default);
+    }
+
+        .az-calendar .az-cal-cell:hover {
+            background-color: var(--mud-palette-action-default-hover);
+        }
+
+    .az-calendar .az-cal-other {
+        opacity: .45;
+    }
+
+    .az-calendar .az-cal-selected {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .az-calendar .az-cal-today .az-cal-daynum {
+        color: var(--mud-palette-primary);
+        font-weight: 700;
+    }
+
+    .az-calendar .az-cal-daynum {
+        font-size: .8rem;
+        margin-bottom: 2px;
+    }
+
+    .az-calendar .az-cal-item {
+        font-size: .72rem;
+        line-height: 1.3;
+        padding-left: 4px;
+        margin-bottom: 2px;
+        border-left: 3px solid;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .az-calendar .az-cal-more {
+        font-size: .7rem;
+        color: var(--mud-palette-text-secondary);
+    }
+</style>
+
+@code {
+    private const int MaxPerCell = 3;
+    private static readonly string[] DayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+    // First day of the month shown. Items must cover CalendarDisplay.GridStart(Month) + 42 days.
+    [Parameter] public DateOnly Month { get; set; }
+    [Parameter] public IReadOnlyList<CalendarItemResponse> Items { get; set; } = [];
+    [Parameter] public bool IsLoading { get; set; }
+
+    [Parameter] public EventCallback<DateOnly> OnMonthChanged { get; set; }
+    [Parameter] public EventCallback<CalendarItemResponse> OnItemClicked { get; set; }
+    [Parameter] public EventCallback<DateOnly> OnAddReminderClicked { get; set; }
+
+    private readonly HashSet<CalendarItemKind> _hidden = [];
+    private DateOnly _selectedDay = DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly _shownMonth;
+    private Dictionary<DateOnly, List<CalendarItemResponse>> _byDay = [];
+    private IReadOnlyList<CalendarItemResponse>? _indexed;
+
+    private DateOnly GridStart => CalendarDisplay.GridStart(Month);
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    protected override void OnParametersSet()
+    {
+        // A new month: select today if it's in it, else the 1st.
+        if (Month != _shownMonth)
+        {
+            _shownMonth = Month;
+            _selectedDay = Today.Year == Month.Year && Today.Month == Month.Month ? Today : Month;
+        }
+
+        if (!ReferenceEquals(_indexed, Items))
+            Reindex();
+    }
+
+    private void Reindex()
+    {
+        _indexed = Items;
+        _byDay = Items
+            .Where(i => !_hidden.Contains(i.Kind))
+            .GroupBy(i => i.Date)
+            .ToDictionary(g => g.Key, g => g.ToList());
+    }
+
+    private List<CalendarItemResponse> ItemsOn(DateOnly day) =>
+        _byDay.TryGetValue(day, out var list) ? list : [];
+
+    private int CountOf(CalendarItemKind kind) =>
+        Items.Count(i => i.Kind == kind && i.Date.Year == Month.Year && i.Date.Month == Month.Month);
+
+    private void ToggleKind(CalendarItemKind kind)
+    {
+        if (!_hidden.Remove(kind)) _hidden.Add(kind);
+        Reindex();
+    }
+
+    private Task GoToToday()
+    {
+        _selectedDay = Today;
+        return OnMonthChanged.InvokeAsync(new DateOnly(Today.Year, Today.Month, 1));
+    }
+
+    private string CellClass(DateOnly day)
+    {
+        var css = "az-cal-cell";
+        if (day.Month != Month.Month) css += " az-cal-other";
+        if (day == Today) css += " az-cal-today";
+        if (day == _selectedDay) css += " az-cal-selected";
+        return css;
+    }
+
+    private static string ItemTooltip(CalendarItemResponse item) =>
+        string.IsNullOrWhiteSpace(item.Detail) ? item.Title : $"{item.Title} — {item.Detail}";
+}

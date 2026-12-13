@@ -131,6 +131,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             EntityType.AContract => $"/contracts/{id}",
             EntityType.Document => $"/documents/{id}",
             EntityType.DocumentGroup => $"/document-groups/{id}",
+            EntityType.Reminder => "/calendar",
             EntityType.SwiftTransfer => $"/swift-transfers/{id}",
             EntityType.InboxEntry => $"/inbox-entry/{id}",
             EntityType.CrewContract => $"/crew-contracts/{id}",

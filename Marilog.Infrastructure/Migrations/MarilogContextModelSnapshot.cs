@@ -16,7 +16,7 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213072648_AddDocumentGroups";
+    public override string LastMigrationId => "20261213092921_AddReminders";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2540,6 +2540,74 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_Ranks_Department", "Department IN ('DECK', 'ENGINE', 'CATERING')");
                     });
+            });
+
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Reminder", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("Guid")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<int>("NotifyDaysBefore")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<int>("Repeat")
+                    .HasColumnType("int");
+
+                b.Property<int>("RepeatEvery")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasDefaultValue(1);
+
+                b.Property<DateOnly?>("RepeatUntil")
+                    .HasColumnType("date");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Guid")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
+
+                b.ToTable("Reminders");
             });
 
         modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.StoredFile", b =>

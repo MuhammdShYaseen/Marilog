@@ -78,7 +78,8 @@ namespace Marilog.Shared.UI.Pages.NavMenuDesigner
             ["FolderCopy"] = Icons.Material.Filled.FolderCopy,
             ["CardMembership"] = Icons.Material.Filled.CardMembership,
             ["Key"] = Icons.Material.Filled.VpnKey,
-            ["LockOpen"] = Icons.Material.Filled.LockOpen
+            ["LockOpen"] = Icons.Material.Filled.LockOpen,
+            ["Calendar"] = Icons.Material.Filled.CalendarMonth
         };
 
         public static IReadOnlyList<string> Names { get; } =
