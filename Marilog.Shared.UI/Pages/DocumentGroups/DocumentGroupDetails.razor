@@ -176,7 +176,7 @@
                                 <th>Document</th>
                                 <th>Date</th>
                                 <th>Company</th>
-                                <th>Side</th>
+
                                 <th class="az-num">Amount</th>
                                 <th class="az-num">Paid</th>
                                 <th class="az-num">Remaining</th>
@@ -189,7 +189,7 @@
                                 <tr style="@(doc.IsCounted ? null : "opacity:0.55;")"
                                     title="@(doc.IsCounted ? null : NotCountedReason(doc))">
                                     <td>
-                                        <MudLink Typo="Typo.body2" OnClick="@(() => OnDocumentClick.InvokeAsync(doc.DocumentId))">
+                                        <MudLink Typo="Typo.body2" Style="white-space:nowrap;" OnClick="@(() => OnDocumentClick.InvokeAsync(doc.DocumentId))">
                                             @doc.DocNumber
                                         </MudLink>
                                         <div class="az-muted" style="font-size:.75rem;">
@@ -201,8 +201,10 @@
                                         </div>
                                     </td>
                                     <td style="white-space:nowrap;">@doc.DocDate.ToString("dd MMM yyyy")</td>
-                                    <td>@(doc.CounterpartyName ?? "—")</td>
-                                    <td>@SideLabel(doc.Side)</td>
+                                    <td>
+                                        @(doc.CounterpartyName ?? "—")
+                                        <MudText Typo="Typo.caption" Color="@SideColor(doc.Side)" Class="d-block">@SideLabel(doc.Side)</MudText>
+                                    </td>
                                     <td class="az-num">@doc.NetAmount.ToString("N2") @doc.CurrencyCode</td>
                                     <td class="az-num">@doc.Paid.ToString("N2")</td>
                                     <td class="az-num">@doc.Remaining.ToString("N2")</td>
@@ -277,5 +279,12 @@
         FinancialSide.Expense => "We owe",
         FinancialSide.AssetPurchase => "We owe (asset)",
         _ => "Non-financial"
+    };
+
+    private static Color SideColor(FinancialSide side) => side switch
+    {
+        FinancialSide.Revenue or FinancialSide.AssetSale => Color.Success,
+        FinancialSide.Expense or FinancialSide.AssetPurchase => Color.Error,
+        _ => Color.Secondary
     };
 }
