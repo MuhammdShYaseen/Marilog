@@ -138,8 +138,8 @@
                             <thead>
                                 <tr>
                                     <th>Company</th>
-                                    <th class="az-num">Owed to us</th>
-                                    <th class="az-num">We owe</th>
+                                    <th class="az-num">Owed to us — remaining</th>
+                                    <th class="az-num">We owe — remaining</th>
                                     <th class="az-num">Net</th>
                                 </tr>
                             </thead>
@@ -175,10 +175,8 @@
                             <tr>
                                 <th>Document</th>
                                 <th>Date</th>
-                                <th>Company</th>
-
+                                <th style="min-width:190px;">Company</th>
                                 <th class="az-num">Amount</th>
-                                <th class="az-num">Paid</th>
                                 <th class="az-num">Remaining</th>
                                 <th></th>
                             </tr>
@@ -206,7 +204,6 @@
                                         <MudText Typo="Typo.caption" Color="@SideColor(doc.Side)" Class="d-block">@SideLabel(doc.Side)</MudText>
                                     </td>
                                     <td class="az-num">@doc.NetAmount.ToString("N2") @doc.CurrencyCode</td>
-                                    <td class="az-num">@doc.Paid.ToString("N2")</td>
                                     <td class="az-num">@doc.Remaining.ToString("N2")</td>
                                     <td class="az-actions">
                                         @if (doc.IsTopLevel)
