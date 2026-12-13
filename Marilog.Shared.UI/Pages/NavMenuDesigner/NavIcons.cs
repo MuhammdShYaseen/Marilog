@@ -72,7 +72,13 @@ namespace Marilog.Shared.UI.Pages.NavMenuDesigner
             ["CurrencyExchange"] = Icons.Material.Filled.CurrencyExchange,
             ["MilitaryTech"] = Icons.Material.Filled.MilitaryTech,
             ["ListAlt"] = Icons.Material.Filled.ListAlt,
-            ["History"] = Icons.Material.Filled.History
+            ["History"] = Icons.Material.Filled.History,
+
+            // ── Dec 2026 ─────────────────────────────────────────────────────────
+            ["FolderCopy"] = Icons.Material.Filled.FolderCopy,
+            ["CardMembership"] = Icons.Material.Filled.CardMembership,
+            ["Key"] = Icons.Material.Filled.VpnKey,
+            ["LockOpen"] = Icons.Material.Filled.LockOpen
         };
 
         public static IReadOnlyList<string> Names { get; } =

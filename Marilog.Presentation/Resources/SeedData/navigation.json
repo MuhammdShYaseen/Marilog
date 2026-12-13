@@ -33,6 +33,13 @@
         "children": []
       },
       {
+        "title": "Document Groups",
+        "route": "/document-groups",
+        "icon": "FolderCopy",
+        "isActive": true,
+        "children": []
+      },
+      {
         "title": "Financial Reports",
         "route": "/financial-reports",
         "icon": "Assessment",
@@ -147,7 +154,7 @@
       {
         "title": "Person Certificates",
         "route": "/person-certificates",
-        "icon": "Certificate",
+        "icon": "CardMembership",
         "isActive": true,
         "children": []
       },
@@ -315,14 +322,14 @@
       {
         "title": "Ship Unlock",
         "route": "/admin/ship-unlock",
-        "icon": "Security",
+        "icon": "LockOpen",
         "isActive": true,
         "children": []
       },
       {
         "title": "License",
         "route": "/admin/license",
-        "icon": "Certificate",
+        "icon": "Key",
         "isActive": true,
         "children": []
       }
