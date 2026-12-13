@@ -58,7 +58,7 @@ namespace Marilog.Application.Services.ApplicationServices.Licensing
             if (nowUtc > offlineUntil)
                 return new LicenseCheck(false, LicenseState.Expired,
                     $"Marilog has not reached the license server since {lastContact}. Data can be read and backed up, but not changed. " +
-                    "Connect the server computer to the internet and press Refresh on the License page, or contact your provider.");
+                     "Connect the server computer to the internet and press Check now on the License page, or contact your provider.");
 
             var expires = license.ExpiresAtUtc.ToString("yyyy-MM-dd");
             var state = LicenseRules.GetState(license.ExpiresAtUtc, license.GraceDays, nowUtc);

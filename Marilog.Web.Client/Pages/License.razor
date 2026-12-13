@@ -52,8 +52,9 @@
         _busy = true;
         try
         {
-            _status = await LicenseService.RefreshAsync();
-            Snackbar.Add("The license was checked with the server.", Severity.Success);
+            await LicenseService.RefreshAsync();
+            // Full reload: the banner above every page reads the new status.
+            Nav.NavigateTo(Nav.Uri, forceLoad: true);
         }
         catch (Exception ex)
         {
