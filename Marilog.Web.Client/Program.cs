@@ -1,11 +1,9 @@
 using Marilog.Client.Extensions;
 using Marilog.Contracts.Options;
 using Marilog.Shared.UI.Extensions;
-using Marilog.Web.Client.Auth;
 using Marilog.Web.Client.Http;
-using Marilog.Web.Client.Services.Implementation;
-using Marilog.Web.Client.Services.Interfaces;
-using Microsoft.AspNetCore.Authorization;
+using Marilog.Web.UI.Auth;
+using Marilog.Web.UI.Extensions;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -40,10 +38,8 @@ namespace Marilog.Web.Client
                 // Local: استخدم نفس host مع port مختلف
                 apiBase = $"{uri.Scheme}://{uri.Host}:{apiPort}/";
             }
-            builder.Services.AddAuthorizationCore();
-            builder.Services.AddSingleton<IAuthorizationPolicyProvider, PagePermissionPolicyProvider>();
-            builder.Services.AddSingleton<IAuthorizationHandler, PagePermissionHandler>();
-            builder.Services.AddCascadingAuthenticationState();
+
+            // Sign-in session (cookies) — specific to the web.
             builder.Services.AddScoped<AuthSessionEvents>();
             builder.Services.AddScoped<CookieAuthStateProvider>();
             builder.Services.AddScoped<AuthenticationStateProvider>(
@@ -55,14 +51,11 @@ namespace Marilog.Web.Client
                 handler.InnerHandler = new HttpClientHandler();
                 return new HttpClient(handler) { BaseAddress = new Uri(apiBase) };
             });
-            //builder.Services.AddMudServices();
-            builder.Services.AddMarilogClientService();
+
+            builder.Services.AddMarilogClientService();   // Contracts services over HTTP
             builder.Services.AddMarilogUI();
-            builder.Services.AddScoped<IManageStoredFiles, ManageStoredFiles>();
-            builder.Services.AddScoped<IManageComments, ManageComments>();
-            builder.Services.AddScoped<UnreadCommentsState>();
-            builder.Services.AddScoped<NotificationsState>();
-            builder.Services.AddScoped<IRecordCreator, RecordCreator>();
+            builder.Services.AddMarilogWebUI();           // pages, permissions, page services
+
             builder.RootComponents.Add<App>("#app");
             builder.RootComponents.Add<HeadOutlet>("head::after");
             builder.Services.Configure<UrlsOptions>(builder.Configuration.GetSection("Urls"));

@@ -1,9 +1,0 @@
-﻿@attribute [RequirePage(EntityType.PersonCertificate)]
-@page "/person-certificates"
-@using Marilog.Kernel.Enums
-@using MudBlazor
-@inject NavigationManager Nav
-<MudPaper Class="pa-4" Elevation="0">
-    <MudText Typo="Typo.h5" Class="mb-2">Person Certificates</MudText>
-    <PersonCertificatesPanel OnPersonClicked="@(id => Nav.NavigateTo($"/persons/{id}"))" />
-</MudPaper>

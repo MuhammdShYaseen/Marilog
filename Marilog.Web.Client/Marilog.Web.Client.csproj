@@ -15,14 +15,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Shared\" />
-    <Folder Include="wwwroot\lib\" />
-    <Folder Include="wwwroot\sample-data\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\Marilog.Client\Marilog.Client.csproj" />
     <ProjectReference Include="..\Marilog.Shared.UI\Marilog.Shared.UI.csproj" />
+    <ProjectReference Include="..\Marilog.Web.UI\Marilog.Web.UI.csproj" />
   </ItemGroup>
 
 </Project>

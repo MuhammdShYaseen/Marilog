@@ -1,5 +1,5 @@
 ﻿using System.Net;
-using Marilog.Web.Client.Auth;
+using Marilog.Web.UI.Auth;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 
 namespace Marilog.Web.Client.Http
