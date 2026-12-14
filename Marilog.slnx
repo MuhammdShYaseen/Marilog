@@ -18,9 +18,13 @@
     <Project Path="Marilog.Ship/Marilog.Ship.csproj" Id="e19965c5-a313-4a59-8dab-122c3c95d094" />
     <Project Path="Marilog.Web.Client/Marilog.Web.Client.csproj" Id="cfc408ad-9641-4452-b0e3-773071597a8f" />
   </Folder>
-  <Folder Name="/Frontend/Shared/">
+  <Folder Name="/Frontend/Shared/" />
+  <Folder Name="/Frontend/Shared/MasterShared/">
     <Project Path="Marilog.Client/Marilog.Client.csproj" Id="db06763d-0566-4374-9534-9ab6a438113c" />
     <Project Path="Marilog.Shared.UI/Marilog.Shared.UI.csproj" Id="e9fd1d37-b6fd-4e7e-bf5b-7e3062c551bd" />
+  </Folder>
+  <Folder Name="/Frontend/Shared/Web/">
+    <Project Path="Marilog.Web.UI/Marilog.Web.UI.csproj" Id="a6615be8-d356-4317-a668-b21a8865d656" />
   </Folder>
   <Folder Name="/Test/">
     <Project Path="Marilog.Test/Marilog.Test.csproj" Id="138159ff-144d-42ec-935f-76cc505c4a6a" />

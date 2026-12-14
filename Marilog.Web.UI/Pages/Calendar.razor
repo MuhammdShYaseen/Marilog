@@ -1,0 +1,107 @@
+﻿@page "/calendar"
+<PageTitle>Calendar</PageTitle>
+@using Marilog.Contracts.DTOs.Requests.ReminderDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enums
+@using Marilog.Shared.UI.Pages.Calendar
+@using MudBlazor
+@inject ICalendarService CalendarService
+@inject IReminderService ReminderService
+@inject NavigationManager Nav
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+@* Open to every signed-in user: the server only returns what the user may read. *@
+<SharedCalendarPage Month="_month"
+                    Items="_items"
+                    IsLoading="_loading"
+                    OnMonthChanged="ChangeMonthAsync"
+                    OnItemClicked="OpenItemAsync"
+                    OnAddReminderClicked="AddReminderAsync" />
+
+@code {
+    private DateOnly _month = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private IReadOnlyList<CalendarItemResponse> _items = [];
+    private bool _loading = true;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var from = CalendarDisplay.GridStart(_month);
+        var to = from.AddDays(CalendarDisplay.GridDays - 1);
+
+        try { _items = await CalendarService.GetAsync(from, to); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); }
+
+        _loading = false;
+    }
+
+    private async Task ChangeMonthAsync(DateOnly month)
+    {
+        _month = new DateOnly(month.Year, month.Month, 1);
+        await LoadAsync();
+    }
+
+    // A reminder opens its form here; anything else opens its record.
+    private async Task OpenItemAsync(CalendarItemResponse item)
+    {
+        if (item.Kind != CalendarItemKind.Reminder)
+        {
+            Nav.NavigateTo($"/open/{item.EntityType}/{item.EntityId}");
+            return;
+        }
+
+        ReminderResponse? reminder;
+        try { reminder = await ReminderService.GetByIdAsync(item.EntityId); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+        if (reminder is null) return;
+
+        var parameters = new DialogParameters<ReminderFormDialog> { { x => x.Reminder, reminder } };
+        var dialog = await DialogService.ShowAsync<ReminderFormDialog>("Edit Reminder", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled) return;
+
+        try
+        {
+            if (result.Data is "delete")
+            {
+                var confirmed = await DialogService.ShowMessageBoxAsync(
+                    "Delete Reminder",
+                    reminder.Repeat == ReminderRepeat.None
+                        ? $"Delete '{reminder.Title}'?"
+                        : $"Delete '{reminder.Title}' and all its dates?",
+                    yesText: "Delete",
+                    cancelText: "Cancel");
+                if (confirmed != true) return;
+
+                await ReminderService.DeleteAsync(reminder.Id);
+                Snackbar.Add("Reminder deleted.", Severity.Success);
+            }
+            else if (result.Data is ReminderRequest request)
+            {
+                await ReminderService.UpdateAsync(reminder.Id, request);
+                Snackbar.Add("Reminder saved.", Severity.Success);
+            }
+        }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        await LoadAsync();
+    }
+
+    private async Task AddReminderAsync(DateOnly day)
+    {
+        var parameters = new DialogParameters<ReminderFormDialog> { { x => x.DefaultDate, day } };
+        var dialog = await DialogService.ShowAsync<ReminderFormDialog>("New Reminder", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is not ReminderRequest request) return;
+
+        try { await ReminderService.CreateAsync(request); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add("Reminder added.", Severity.Success);
+        await LoadAsync();
+    }
+}

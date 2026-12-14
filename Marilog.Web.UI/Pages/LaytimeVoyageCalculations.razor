@@ -1,0 +1,133 @@
+@attribute [RequirePage(EntityType.LaytimeCalculation)]
+@page "/operations/laytime/voyage/{VoyageId:int}"
+@using Marilog.Contracts.DTOs.Reports.Contract
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.CharterLaytimeServices
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enums
+@using Marilog.Shared.UI.Pages.Laytime
+@using Marilog.Web.UI.Auth
+@using MudBlazor
+@inject IPortService PortService
+@inject IContractService ContractService
+@inject ICharterTermsService CharterTermsService
+@inject ILaytimeCalculationService CalculationService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<MudStack Spacing="4">
+
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+            <MudIcon Icon="@Icons.Material.Filled.Calculate" Color="Color.Primary" Size="Size.Large" />
+            <MudText Typo="Typo.h5">Laytime Calculations — Voyage #@VoyageId</MudText>
+        </MudStack>
+
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenCreateDialogAsync">
+            New Calculation
+        </MudButton>
+    </MudStack>
+
+    @if (_isLoading)
+    {
+        <MudStack AlignItems="AlignItems.Center" Class="py-8">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+        </MudStack>
+    }
+    else
+    {
+        <MudPaper Outlined="true" Class="pa-0">
+            <SharedLaytimeCalculationsTable Items="_calculations" OnSelect="OpenWorkspace" />
+        </MudPaper>
+    }
+
+</MudStack>
+
+@code {
+    [Parameter]
+    public int VoyageId { get; set; }
+
+    private IReadOnlyList<LaytimeCalculationSummaryResponse> _calculations = Array.Empty<LaytimeCalculationSummaryResponse>();
+    private bool _isLoading = true;
+    private IReadOnlyList<PortResponse>? _ports;
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            _calculations = await CalculationService.GetCalculationsByVoyageAsync(VoyageId);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load calculations: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenCreateDialogAsync()
+    {
+        try
+        {
+            _ports ??= await PortService.GetActiveAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load ports: {ex.Message}", Severity.Error);
+            return;
+        }
+
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+        var parameters = new DialogParameters<LaytimeCalculationCreateDialog>
+        {
+            { x => x.VoyageId, VoyageId },
+            { x => x.Search, SearchContractsAsync },
+            { x => x.Ports, _ports },
+            { x => x.LoadCharterTerms, id => CharterTermsService.GetCharterTermsAsync(id) }
+        };
+
+        var dialog = await DialogService.ShowAsync<LaytimeCalculationCreateDialog>("New Calculation", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is null || result.Canceled)
+            return;
+
+        var request = (Marilog.Contracts.DTOs.Requests.LayTimeDTOs.CreateLaytimeCalculationRequest)result.Data!;
+
+        try
+        {
+            var created = await CalculationService.CreateCalculationAsync(request);
+            Snackbar.Add("Calculation created.", Severity.Success);
+            Nav.NavigateTo($"/operations/laytime/calculation/{created.Id}");
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to create calculation: {ex.Message}", Severity.Error);
+        }
+    }
+    private async Task<IReadOnlyList<ContractSummary>> SearchContractsAsync(string? text, CancellationToken ct)
+    {
+        var page = await ContractService.GetPagedAsync(new ContractFilter
+        {
+            SearchTerm = string.IsNullOrWhiteSpace(text) ? null : text.Trim(),
+            PageSize = 20
+        }, ct);
+
+        return page.Items;
+    }
+    private void OpenWorkspace(LaytimeCalculationSummaryResponse calc)
+    {
+        Nav.NavigateTo($"/operations/laytime/calculation/{calc.Id}");
+    }
+}

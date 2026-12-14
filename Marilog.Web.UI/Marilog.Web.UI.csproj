@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="11.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+  </ItemGroup>
+
+  <!-- No reference to Marilog.Client: pages use only the Contracts interfaces,
+       so the same pages run over HTTP (web) or in-process (Personal). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Marilog.Contracts\Marilog.Contracts.csproj" />
+    <ProjectReference Include="..\Marilog.Shared.UI\Marilog.Shared.UI.csproj" />
+  </ItemGroup>
+
+</Project>

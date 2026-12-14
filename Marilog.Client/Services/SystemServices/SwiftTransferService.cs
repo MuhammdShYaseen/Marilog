@@ -63,8 +63,11 @@ namespace Marilog.Client.Services.SystemServices
             return response?.Data ?? [];
         }
 
-        public Task<SwiftTransferReport> GetSwiftTransfersReportAsync(SwiftTransferFilterOptions options, CancellationToken ct = default)
-            => throw new NotImplementedException("Endpoint not yet defined on the backend.");
+        public async Task<SwiftTransferReport> GetSwiftTransfersReportAsync(SwiftTransferFilterOptions options, CancellationToken ct = default)
+        {
+            var response = await _http.GetCheckedAsync<ApiResponse<SwiftTransferReport>>($"api/reports/swift-transfers{options.ToQueryString()}", ct);
+            return response!.Data!;
+        }
 
         // ── Commands ─────────────────────────────────────────────────────────────
 

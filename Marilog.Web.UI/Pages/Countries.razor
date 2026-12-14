@@ -1,0 +1,169 @@
+﻿@page "/admin/countries"
+@using Marilog.Contracts.DTOs.Requests.CountryDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Shared.UI.Components.SharedDialogs
+@using Marilog.Shared.UI.Pages.Countries
+@using Marilog.Web.UI.Common
+@using MudBlazor
+
+@inject ICountryService CountryService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <SharedCountriesPage Countries="_countries"
+                         OnAddClicked="OpenAddDialog"
+                         OnImportClicked="OpenImportDialog"
+                         OnEditClicked="OpenEditDialog"
+                         OnDeleteClicked="ConfirmDelete"
+                         OnActivateClicked="Activate"
+                         OnDeactivateClicked="Deactivate" />
+}
+
+@code {
+    private IReadOnlyList<CountryResponse> _countries = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _countries = await CountryService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OpenAddDialog()
+    {
+        var dialog = await DialogService.ShowAsync<CountryFormDialog>("New Country");
+        var result = await dialog.Result;
+        if (result != null)
+            if (result.Canceled) return;
+
+        var (code, name) = ((string, string))result!.Data!;
+
+        await CountryService.CreateAsync(code, name);
+        Snackbar.Add("Country created.", Severity.Success);
+        await LoadAsync();
+    }
+
+    private async Task OpenEditDialog(CountryResponse country)
+    {
+        var parameters = new DialogParameters { ["Country"] = country };
+        var dialog = await DialogService.ShowAsync<CountryFormDialog>("Edit Country", parameters);
+        var result = await dialog.Result;
+        if (result != null)
+            if (result.Canceled) return;
+
+        var (code, name) = ((string, string))result!.Data!;
+        await CountryService.UpdateAsync(country.Id, code, name);
+        Snackbar.Add("Country updated.", Severity.Success);
+        await LoadAsync();
+    }
+
+    private async Task ConfirmDelete(CountryResponse country)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Delete Country",
+            $"Are you sure you want to delete '{country.Name}'?",
+            yesText: "Delete",
+            cancelText: "Cancel");
+
+        if (confirmed != true) return;
+
+        await CountryService.DeleteAsync(country.Id);
+        Snackbar.Add("Country deleted.", Severity.Success);
+        await LoadAsync();
+    }
+
+    private async Task Activate(CountryResponse country)
+    {
+        await CountryService.ActivateAsync(country.Id);
+        Snackbar.Add($"{country.Name} activated.", Severity.Success);
+        await LoadAsync();
+    }
+
+    private async Task Deactivate(CountryResponse country)
+    {
+        await CountryService.DeactivateAsync(country.Id);
+        Snackbar.Add($"{country.Name} deactivated.", Severity.Warning);
+        await LoadAsync();
+    }
+
+    // ── Import JSON ──────────────────────────────────────────────────────────
+    private List<CreateCountryRequest> _importRequests = [];
+
+    private async Task OpenImportDialog()
+    {
+        var parameters = new DialogParameters<JsonImportDialog>
+        {
+            { x => x.Title, "Import countries" },
+            { x => x.Template, JsonImportTemplates.Countries },
+            { x => x.Validate, ValidateImportAsync },
+            { x => x.Import, ImportAsync }
+        };
+
+        var dialog = await DialogService.ShowAsync<JsonImportDialog>("Import countries", parameters, JsonImport.DialogOptions);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadAsync();
+    }
+
+    private Task<IReadOnlyList<JsonImportRow>> ValidateImportAsync(string json)
+    {
+        var rows = JsonImport.Parse<CountryJsonRow>(json);
+        var result = new List<JsonImportRow>();
+        _importRequests = [];
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            var errors = new List<string>();
+
+            if (JsonImport.Clean(r.Code) is null) errors.Add("Code is required");
+            if (JsonImport.Clean(r.Name) is null) errors.Add("Name is required");
+            JsonImport.CheckRepeated(rows, i, x => x.Code, "Code", errors);
+            JsonImport.CheckExisting(_countries.Select(c => c.Code), r.Code, "Code", errors);
+
+            result.Add(new JsonImportRow($"{r.Code} · {r.Name}", errors));
+            _importRequests.Add(new CreateCountryRequest
+            {
+                CountryCode = JsonImport.Clean(r.Code)?.ToUpperInvariant() ?? string.Empty,
+                CountryName = JsonImport.Clean(r.Name) ?? string.Empty
+            });
+        }
+
+        return Task.FromResult<IReadOnlyList<JsonImportRow>>(result);
+    }
+
+    private async Task<bool> ImportAsync()
+    {
+        try
+        {
+            await CountryService.CreateRangeAsync(_importRequests);
+            Snackbar.Add($"{_importRequests.Count} country(ies) imported.", Severity.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Import failed: {ex.Message}", Severity.Error);
+            return false;
+        }
+    }
+}

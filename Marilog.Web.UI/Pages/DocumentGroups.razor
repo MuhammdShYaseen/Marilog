@@ -1,0 +1,201 @@
+﻿@attribute [RequirePage(EntityType.DocumentGroup)]
+@page "/document-groups"
+@page "/document-groups/{Id:int}"
+<PageTitle>Document Groups</PageTitle>
+@using Marilog.Contracts.DTOs.Requests.DocumentGroupDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enums
+@using Marilog.Shared.UI.Pages.DocumentGroups
+@using Marilog.Web.UI.Auth
+@using Marilog.Web.UI.Services.Interfaces
+@using MudBlazor
+@inject IDocumentGroupService GroupService
+@inject IDocumentService DocumentService
+@inject IManageComments ManageComments
+@inject IManageStoredFiles ManageStoredFiles
+@inject NavigationManager Nav
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+
+@if (Id is not null)
+{
+    @if (_group is not null)
+    {
+        <MudPaper Outlined="true" Elevation="0">
+            <DocumentGroupDetails Group="_group"
+                                  IsLoading="_loading"
+                                  OnClose="@(() => Nav.NavigateTo("/document-groups"))"
+                                  OnEditClicked="OpenEditDialog"
+                                  OnDeleteClicked="ConfirmDelete"
+                                  OnAddDocumentsClicked="OpenAddDocumentsDialog"
+                                  OnRemoveDocumentClicked="ConfirmRemoveDocument"
+                                  OnDocumentClick="OpenDocument"
+                                  OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, GroupLabel(arg.entityId)))"
+                                  OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, GroupLabel(arg.entityId)))" />
+        </MudPaper>
+    }
+    else if (!_loading)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true">
+            Group @Id was not found. <MudLink Href="/document-groups">Back to groups</MudLink>
+        </MudAlert>
+    }
+}
+else
+{
+    <SharedDocumentGroupsPage @ref="_sharedPage"
+                              Groups="_groups"
+                              GetDetail="GetDetailAsync"
+                              OnAddClicked="OpenAddDialog"
+                              OnRefreshClicked="LoadAsync"
+                              OnEditClicked="OpenEditDialog"
+                              OnDeleteClicked="ConfirmDelete"
+                              OnAddDocumentsClicked="OpenAddDocumentsDialog"
+                              OnRemoveDocumentClicked="ConfirmRemoveDocument"
+                              OnDocumentClick="OpenDocument"
+                              OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, GroupLabel(arg.entityId)))"
+                              OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, GroupLabel(arg.entityId)))" />
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private SharedDocumentGroupsPage? _sharedPage;
+    private IReadOnlyList<DocumentGroupResponse> _groups = [];
+    private DocumentGroupDetailResponse? _group;
+    private bool _loading = true;
+    private bool _initialized;
+    private int? _shownId;
+
+    private string? GroupLabel(int id) =>
+        (_group?.Id == id ? _group?.Name : _groups.FirstOrDefault(g => g.Id == id)?.Name) is { } name
+            ? $"Group : {name}"
+            : null;
+
+    // Same component for /document-groups and /document-groups/{id}: reload only when the route changes.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_initialized && _shownId == Id) return;
+        _initialized = true;
+        _shownId = Id;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+
+        if (Id is int id)
+        {
+            // The server answers 404 for a missing group; the page shows "not found".
+            try { _group = await GroupService.GetByIdAsync(id); }
+            catch { _group = null; }
+        }
+        else
+        {
+            _groups = await GroupService.GetAllAsync();
+        }
+
+        _loading = false;
+    }
+
+    private Task<DocumentGroupDetailResponse?> GetDetailAsync(int id) => GroupService.GetByIdAsync(id);
+
+    // After a change: the list (counts, net) and whatever detail is on screen.
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        if (Id is null && _sharedPage is not null)
+            await _sharedPage.RefreshSelectedIfOpenAsync();
+    }
+
+    // ── Group ─────────────────────────────────────────────────────────────────
+    private async Task OpenAddDialog()
+    {
+        var dialog = await DialogService.ShowAsync<DocumentGroupFormDialog>("New Group");
+        var result = await dialog.Result;
+        if (result is null || result.Canceled) return;
+
+        try { await GroupService.CreateAsync((CreateDocumentGroupRequest)result.Data!); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add("Group created.", Severity.Success);
+        await LoadAsync();
+    }
+
+    private async Task OpenEditDialog(DocumentGroupResponse group)
+    {
+        var parameters = new DialogParameters { ["Group"] = group };
+        var dialog = await DialogService.ShowAsync<DocumentGroupFormDialog>("Edit Group", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled) return;
+
+        try { await GroupService.UpdateAsync(group.Id, (UpdateDocumentGroupRequest)result.Data!); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add("Group updated.", Severity.Success);
+        await ReloadAsync();
+    }
+
+    private async Task ConfirmDelete(DocumentGroupResponse group)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Delete Group",
+            $"Delete group '{group.Name}'? Its documents are not deleted — they just leave the group.",
+            yesText: "Delete",
+            cancelText: "Cancel");
+        if (confirmed != true) return;
+
+        try { await GroupService.DeleteAsync(group.Id); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add("Group deleted.", Severity.Success);
+        if (Id is not null) Nav.NavigateTo("/document-groups");
+        else await LoadAsync();
+    }
+
+    // ── Documents ─────────────────────────────────────────────────────────────
+    private async Task OpenAddDocumentsDialog(DocumentGroupResponse group)
+    {
+        var parameters = new DialogParameters<AddDocumentsToGroupDialog>
+        {
+            { x => x.Search, term => DocumentService.SearchAsync(term) }
+        };
+        var dialog = await DialogService.ShowAsync<AddDocumentsToGroupDialog>($"Add documents to '{group.Name}'", parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is not List<int> ids) return;
+
+        try { await GroupService.AddDocumentsAsync(group.Id, new AddDocumentsToGroupRequest { DocumentIds = ids }); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add($"{ids.Count} document(s) added.", Severity.Success);
+        await ReloadAsync();
+    }
+
+    private async Task ConfirmRemoveDocument((DocumentGroupResponse Group, DocumentGroupItemResponse Doc) args)
+    {
+        var doc = args.Doc;
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Remove from group",
+            $"Remove {doc.DocNumber} from the group? Its child documents leave with it. Nothing is deleted.",
+            yesText: "Remove",
+            cancelText: "Cancel");
+        if (confirmed != true) return;
+
+        try { await GroupService.RemoveDocumentAsync(args.Group.Id, doc.DocumentId); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add($"{doc.DocNumber} removed from the group.", Severity.Success);
+        await ReloadAsync();
+    }
+
+    private void OpenDocument(int documentId) => Nav.NavigateTo($"/documents/{documentId}");
+}

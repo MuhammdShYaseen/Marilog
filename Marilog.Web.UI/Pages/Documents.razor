@@ -1,0 +1,890 @@
+﻿@attribute [RequirePage(EntityType.Document)]
+@page "/documents"
+@page "/documents/{Id:int}"
+<PageTitle>Documents</PageTitle>
+@using Kernel.Enums
+@using Marilog.Contracts.Common
+@using Marilog.Contracts.DTOs.Requests.DocumentAdjustmentDTOs
+@using Marilog.Contracts.DTOs.Requests.DocumentDTOs
+@using Marilog.Contracts.DTOs.Requests.DocumentGroupDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Shared.UI.Pages.DocumentGroups
+@using Marilog.Shared.UI.Pages.Documents
+@using Marilog.Web.UI.Auth
+@using Marilog.Web.UI.Common
+@using Marilog.Web.UI.Services.Interfaces
+@using Microsoft.JSInterop
+@using MudBlazor
+@inject HttpClient Http
+@inject IDocumentService DocumentService
+@inject IPaymentService PaymentService
+@inject IVoyageService VoyageService
+@inject IVesselService VesselService
+@inject ICompanyService CompanyService
+@inject IDocumentTypeService DocTypeService
+@inject ICurrencyService CurrencyService
+@inject IPortService PortService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject ISwiftTransferService SwiftTransferService
+@inject IStoredFileService StoredFileService
+@inject IRecordCreator RecordCreator
+@inject IManageStoredFiles ManageStoredFiles
+@inject IManageComments ManageComments
+
+@inject IDocumentTemplateService TemplateService
+@inject NavigationManager Nav
+@inject IDocumentGroupService DocumentGroupService
+@implements IAsyncDisposable
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+@if (Id is not null)
+{
+    @if (_detail is not null)
+    {
+        <SharedDocumentDetailPage Document="_detail"
+                                  OnBackClicked="GoBackAsync"
+                                  OnEditClicked="OpenEditDialog"
+                                  OnDeleteClicked="ConfirmDelete"
+                                  OnAddPaymentClicked="OpenAddPaymentDialog"
+                                  OnOffsetClicked="OpenOffsetDialog"
+                                  OnAddItemClicked="OpenAddItemDialog"
+                                  OnEditItemClicked="OpenEditItemDialog"
+                                  OnRemoveItemClicked="ConfirmRemoveItem"
+                                  OnRemovePaymentClicked="ConfirmRemovePayment"
+                                  OnEditPaymentClicked="@((args) => OpenEditPaymentDialog(args.doc, args.Payment))"
+                                  OnAddAdjustmentClicked="OpenAddAdjustmentDialog"
+                                  OnEditAdjustmentClicked="OpenEditAdjustmentDialog"
+                                  OnRemoveAdjustmentClicked="ConfirmRemoveAdjustment"
+                                  OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, DocumentLabel(arg.entityId)))"
+                                  OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, DocumentLabel(arg.entityId)))"
+                                  Templates="_templates"
+                                  OnExportPdfClicked="ExportWithTemplateAsync"
+                                  Group="_group"
+                                  OnAddToGroupClicked="AddToGroupAsync"
+                                  OnRemoveFromGroupClicked="RemoveFromGroupAsync" />
+    }
+    else if (!_loading)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true">
+            Document @Id was not found. <MudLink Href="/documents">Back to documents</MudLink>
+        </MudAlert>
+    }
+}
+else
+{
+<MudDrawer @bind-Open="_isDetailDrawerOpen"
+           Anchor="Anchor.End"
+           Variant="DrawerVariant.Temporary"
+           Elevation="8"
+           Width="70%">
+
+    @if (_detail is not null)
+    {
+        <SharedDocumentDetailPage Document="_detail"
+                                  OnBackClicked="CloseDetail"
+                                  OnEditClicked="OpenEditDialog"
+                                  OnDeleteClicked="ConfirmDelete"
+                                  OnAddPaymentClicked="OpenAddPaymentDialog"
+                                  OnOffsetClicked="OpenOffsetDialog"
+                                  OnAddItemClicked="OpenAddItemDialog"
+                                  OnEditItemClicked="OpenEditItemDialog"
+                                  OnRemoveItemClicked="ConfirmRemoveItem"
+                                  OnRemovePaymentClicked="ConfirmRemovePayment"
+                                  OnEditPaymentClicked="@((args) => OpenEditPaymentDialog(args.doc, args.Payment))"
+                                  OnAddAdjustmentClicked="OpenAddAdjustmentDialog"
+                                  OnEditAdjustmentClicked="OpenEditAdjustmentDialog"
+                                  OnRemoveAdjustmentClicked="ConfirmRemoveAdjustment"
+                                  Templates="_templates"
+                                  OnExportPdfClicked="ExportWithTemplateAsync"
+                                  OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, DocumentLabel(arg.entityId)))"
+                                  OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, DocumentLabel(arg.entityId)))"
+                                  Group="_group"
+                                  OnAddToGroupClicked="AddToGroupAsync"
+                                  OnRemoveFromGroupClicked="RemoveFromGroupAsync" />
+    }
+
+</MudDrawer>
+
+<SharedDocumentsPage Unpaid="_unpaid"
+                     ByVessel="_byVessel"
+                     BySupplier="_bySupplier"
+                     ByType="_byType"
+                     Vessels="_vessels"
+                     Companies="_companies"
+                     OnAddClicked="OpenAddDialog"
+                     OnImportJson="OpenImportDialogAsync"
+                     OnEditClicked="OpenEditDialog"
+                     OnDeleteClicked="ConfirmDelete"
+                     OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, DocumentLabel(arg.entityId)))"
+                     OnDocumentSelected="LoadDetail"
+                     OnVesselSelected="LoadByVessel"
+                     OnSupplierSelected="LoadBySupplier"
+                     OnTypeSelected="LoadByType"
+                     DocTypes="_docTypes"
+                     OnSearch="HandelSearchAsync"
+                     OnLoadLastAdded="HandelGetLastAddAsync"
+                     OnLoadLastUpdated="HandelGetLastUpdatedAsync"
+                     UnpaidPage="_unpaidPage"
+                     UnpaidTotalPages="_unpaidTotalPages"
+                     OnUnpaidPageChanged="LoadUnpaidPageAsync"
+                     @ref="_documentsPage" />
+                 }
+
+@code {
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    private IReadOnlyList<DocumentResponse> _unpaid = [];
+    private IReadOnlyList<DocumentResponse> _byVessel = [];
+    private IReadOnlyList<VoyageResponse> _VoyagesbyVessel = [];
+    private IReadOnlyList<DocumentResponse> _bySupplier = [];
+    private IReadOnlyList<DocumentResponse> _byType = [];
+    private IReadOnlyList<VesselLookupResponse> _vessels = [];
+    private IReadOnlyList<CompanyResponse> _companies = [];
+    private IReadOnlyList<DocumentTypeResponse> _docTypes = [];
+    private IReadOnlyList<CurrencyResponse> _currencies = [];
+    private IReadOnlyList<PortResponse> _ports = [];
+    private IReadOnlyList<SwiftTransferResponse> _swifts = [];
+    private IReadOnlyList<DocumentTemplateSummaryResponse> _templates = [];
+    private DocumentResponse? _detail;
+    private bool _loading = true;
+    private int? _selectedVesselId;
+    private int? _selectedSupplierId;
+    private int? _selectedTypeId;
+    private bool _isDetailDrawerOpen;
+    private const int UnpaidPageSize = 40;
+    private int _unpaidPage = 1;
+    private int _unpaidTotalPages;
+    [Parameter] public int? Id { get; set; }
+    private bool _initialized;
+    private int? _shownId;
+
+
+    
+    // Back from the details page: to wherever the user came from; to the list when the page was opened directly.
+    private async Task GoBackAsync()
+    {
+        if (!await JS.InvokeAsync<bool>("marilogGoBack"))
+            Nav.NavigateTo("/documents");
+    }
+    // Same component for /documents and /documents/{id}: reload only when the route changes.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_initialized && _shownId == Id) return;
+        _initialized = true;
+        _shownId = Id;
+
+        _loading = true;
+        if (Id is int id)
+        {
+            try { await LoadDetail(id); }
+            catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound) { _detail = null; }
+        }
+        else
+        {
+            CloseDetail(); // coming back from a details page: don't reopen it in the drawer
+        }
+
+        await LoadAsync(); // lookups for the dialogs, and the unpaid list
+    }
+
+    // The scroll lock is for the drawer only; the details page must scroll.
+    // Checked after every render, so it follows the drawer however it opens or closes
+    // (row click, overlay click, Back, or navigating to /documents/{id}).
+    private bool _scrollLocked;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var shouldLock = _isDetailDrawerOpen && Id is null;
+        if (shouldLock == _scrollLocked) return;
+
+        _scrollLocked = shouldLock;
+        await JS.InvokeVoidAsync("document.body.classList.toggle", "drawer-scroll-lock", shouldLock);
+    }
+
+    // Leaving the page with the drawer open must not leave the next page without scrolling.
+    public async ValueTask DisposeAsync()
+    {
+        if (!_scrollLocked) return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("document.body.classList.remove", "drawer-scroll-lock");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            var t1 = DocumentService.GetUnpaidPagedAsync(new PagedRequest { Page = _unpaidPage, PageSize = UnpaidPageSize }, true);
+            var t2 = VesselService.GetAllAsLookUpAsync();
+            var t3 = CompanyService.GetActiveAsync();
+            var t4 = DocTypeService.GetActiveAsync();
+            var t5 = CurrencyService.GetActiveAsync();
+            var t6 = PortService.GetActiveAsync();
+
+            await Task.WhenAll(t1, t2, t3, t4, t5, t6);
+
+            _unpaid = t1.Result.Items;
+            _unpaidTotalPages = t1.Result.TotalPages;
+            if (_unpaid.Count == 0 && _unpaidPage > 1 && _unpaidTotalPages > 0)
+                await LoadUnpaidPageAsync(_unpaidTotalPages);
+            _vessels = t2.Result;
+            _companies = t3.Result;
+            _docTypes = t4.Result;
+            _currencies = t5.Result;
+            _ports = t6.Result;
+            _templates = await TemplateService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadByVessel(int? vesselId)
+    {
+        _selectedVesselId = vesselId;
+
+        if (vesselId is null)
+        {
+            _byVessel = [];
+            return;
+        }
+
+        _byVessel = await DocumentService.GetByVesselAsync(vesselId.Value, true);
+    }
+
+    private async Task LoadBySupplier(int? supplierId)
+    {
+        _selectedSupplierId = supplierId;
+
+        if (supplierId is null)
+        {
+            _bySupplier = [];
+            return;
+        }
+
+        _bySupplier = await DocumentService.GetBySupplierAsync(supplierId.Value, true);
+    }
+
+    private async Task LoadByType(int? TypeId)
+    {
+        _selectedTypeId = TypeId;
+
+        if (TypeId is null)
+        {
+            _byType = [];
+            return;
+        }
+
+        _byType = await DocumentService.GetByTypeAsync(TypeId.Value);
+    }
+   
+    private async Task LoadDetail(int id)
+    {
+        _detail = await DocumentService.GetFullAsync(id);
+        _group = await LoadGroupAsync(id);
+        _isDetailDrawerOpen = true;
+    }
+
+    private void CloseDetail()
+    {
+        _detail = null;
+        _group = null;
+        _isDetailDrawerOpen = false;
+    }
+
+    // ── Document group ────────────────────────────────────────────────────────
+    private DocumentGroupMembershipResponse? _group;
+
+    // Null hides the group field and buttons (e.g. no permission to read groups).
+    private async Task<DocumentGroupMembershipResponse?> LoadGroupAsync(int documentId)
+    {
+        try { return await DocumentGroupService.GetByDocumentAsync(documentId); }
+        catch { return null; }
+    }
+
+    private async Task AddToGroupAsync(DocumentResponse doc)
+    {
+        IReadOnlyList<DocumentGroupResponse> groups;
+        try { groups = await DocumentGroupService.GetAllAsync(); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        var parameters = new DialogParameters { ["Groups"] = groups };
+        var dialog = await DialogService.ShowAsync<SelectDocumentGroupDialog>("Add to group", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is not int groupId) return;
+
+        try { await DocumentGroupService.AddDocumentsAsync(groupId, new AddDocumentsToGroupRequest { DocumentIds = [doc.Id] }); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add("Added to the group.", Severity.Success);
+        await LoadDetail(doc.Id);
+    }
+
+    private async Task RemoveFromGroupAsync(DocumentResponse doc)
+    {
+        if (_group?.GroupId is not int groupId) return;
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Remove from group",
+            $"Remove {doc.DocNumber} from group '{_group.GroupName}'? Its child documents leave with it.",
+            yesText: "Remove",
+            cancelText: "Cancel");
+        if (confirmed != true) return;
+
+        try { await DocumentGroupService.RemoveDocumentAsync(groupId, doc.Id); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add("Removed from the group.", Severity.Success);
+        await LoadDetail(doc.Id);
+    }
+
+
+    private async Task OpenAddDialog()
+    {
+        var id = await RecordCreator.CreateDocumentAsync();
+        if (id is null) return;
+
+        Snackbar.Add("Document created.", Severity.Success);
+        await LoadAsync();
+    }
+
+    private async Task OpenEditDialog(DocumentResponse doc)
+    {
+        var parameters = new DialogParameters
+        {
+            ["Document"] = doc,
+            ["DocTypes"] = _docTypes,
+            ["Companies"] = _companies,
+            ["Currencies"] = _currencies,
+            ["Vessels"] = _vessels,
+            ["Ports"] = _ports,
+            ["GetDocsByVessel"] = async (int vesselId) => await DocumentService.GetByVesselAsync(vesselId),
+            ["GetVoyagesByVessel"] = async (int vesselId) => await VoyageService.GetByVesselAsync(vesselId),
+            ["GetDocByNumber"] = async (string docNumber) => await DocumentService.GetByNumberAsync(docNumber)
+        };
+
+        var dialog = await DialogService.ShowAsync<DocumentFormDialog>("Edit Document", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is null) return;
+
+        var model = (UpdateDocumentRequest)result.Data;
+        try { await DocumentService.UpdateAsync(doc.Id, model); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+
+        Snackbar.Add("Document updated.", Severity.Success);
+        await LoadAsync();
+
+        if (_detail?.Id == doc.Id)
+            await LoadDetail(doc.Id);
+    }
+
+    private async Task ConfirmDelete(DocumentResponse doc)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync
+        (
+            "Delete Document",
+            $"Delete document '{doc.DocNumber}'?",
+            yesText: "Delete",
+            cancelText: "Cancel"
+        );
+
+        if (confirmed != true) return;
+        try { await DocumentService.DeleteAsync(doc.Id); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+        Snackbar.Add("Document deleted.", Severity.Success);
+        if (Id is not null) { Nav.NavigateTo("/documents"); return; }
+        _detail = null;
+        await LoadAsync();
+        if (_selectedVesselId.HasValue)
+        {
+            _byVessel = await DocumentService
+                .GetByVesselAsync(_selectedVesselId.Value);
+        }
+
+        if (_selectedSupplierId.HasValue)
+        {
+            _bySupplier = await DocumentService
+                .GetBySupplierAsync(_selectedSupplierId.Value);
+        }
+    }
+
+    private async Task OpenAddPaymentDialog(DocumentResponse doc)
+    {
+        var swifts = await SwiftTransferService.GetBySenderAndReceverAsync(doc.BuyerId!.Value, doc.SupplierId!.Value);
+        var parameters = new DialogParameters
+        {
+            ["Document"] = doc,
+            ["SwiftTransfers"] = swifts,
+            ["Currencies"] = _currencies
+        };
+        var dialog = await DialogService.ShowAsync<PaymentDialog>("Add Payment", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is null) return;
+
+        var (swiftId, amount, date, method, discreption, swiftAmount) = ((int?, decimal, DateOnly, PaymentMethod, string?, decimal?))result.Data;
+        try
+        {
+            await PaymentService.AddPaymentAsync(doc.Id,
+                new AddPaymentRequest
+                {
+                    SwiftTransferId = swiftId,
+                    PaidAmount = amount,
+                    SwiftAmount = swiftAmount,
+                    PaymentDate = date,
+                    Method = method,
+                    Discreption = discreption
+                });
+        }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+        Snackbar.Add("Payment recorded.", Severity.Success);
+        await LoadDetail(doc.Id);
+    }
+
+    private async Task OpenEditPaymentDialog(DocumentResponse doc, PaymentResponse payment)
+    {
+        var swifts = await SwiftTransferService.GetBySenderAndReceverAsync(doc.BuyerId!.Value, doc.SupplierId!.Value);
+        var parameters = new DialogParameters
+        {
+            ["Document"] = doc,
+            ["SwiftTransfers"] = swifts,
+            ["ExistingPayment"] = payment,
+            ["Currencies"] = _currencies
+        };
+        var dialog = await DialogService.ShowAsync<PaymentDialog>("Edit Payment", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is null) return;
+
+        var (swiftId, amount, date, method, discreption, swiftAmount) = ((int?, decimal, DateOnly, PaymentMethod, string?, decimal?))result.Data;
+        try
+        {
+            await PaymentService.UpdatePaymentAsync(doc.Id, payment.Id,
+                new UpdatePaymentRequest
+                {
+                    SwiftTransferId = swiftId,
+                    PaidAmount = amount,
+                    SwiftAmount = swiftAmount,
+                    PaymentDate = date,
+                    Method = method,
+                    Discreption = discreption
+                });
+        }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+        Snackbar.Add("Payment updated.", Severity.Success);
+        await LoadDetail(doc.Id);
+    }
+
+    
+    private async Task OpenOffsetDialog(DocumentResponse doc)
+    {
+        if (doc.SupplierId is null || doc.BuyerId is null) return;
+
+        // Open documents the other way round between the same two companies, in the same currency.
+        var candidates = (await DocumentService.GetBySupplierAsync(doc.BuyerId.Value))
+            .Where(d => d.BuyerId == doc.SupplierId
+                        && d.CurrencyId == doc.CurrencyId
+                        && d.Side != FinancialSide.None
+                        && d.RemainingBalance > 0)
+            .ToList();
+
+        var parameters = new DialogParameters<OffsetDialog>
+        {
+            { x => x.Document, doc },
+            { x => x.Candidates, candidates }
+        };
+
+        var dialog = await DialogService.ShowAsync<OffsetDialog>("Offset", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is null) return;
+
+        var (otherId, amount, date) = ((int, decimal, DateOnly))result.Data;
+        try
+        {
+            await PaymentService.OffsetAsync(doc.Id, new OffsetPaymentRequest
+            {
+                OtherDocumentId = otherId,
+                Amount = amount,
+                Date = date
+            });
+            Snackbar.Add("Offset recorded on both documents.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+
+        await LoadDetail(doc.Id);
+    }
+
+    private async Task OpenAddItemDialog(DocumentResponse doc)
+    {
+        var dialog = await DialogService.ShowAsync<DocumentItemFormDialog>("Add Item");
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is null || result.Data is not AddDocumentItemRequest) return;
+
+        var data = (AddDocumentItemRequest)result.Data;
+        try { await DocumentService.AddItemAsync(doc.Id, data.ProductName, data.Quantity, data.UnitPrice, data.Unit); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+        Snackbar.Add("Item added.", Severity.Success);
+        await LoadDetail(doc.Id);
+    }
+
+    private async Task OpenEditItemDialog((int DocumentId, DocumentItemResponse Item) args)
+    {
+        var parameters = new DialogParameters { ["Item"] = args.Item };
+        var dialog = await DialogService.ShowAsync<DocumentItemFormDialog>("Edit Item", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is null || result.Data is not UpdateDocumentItemRequest) return;
+
+        var data = (UpdateDocumentItemRequest)result.Data;
+        try { await DocumentService.UpdateItemAsync(args.DocumentId, args.Item.Id, data.ProductName, data.Quantity, data.UnitPrice, data.Unit); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+        Snackbar.Add("Item updated.", Severity.Success);
+        await LoadDetail(args.DocumentId);
+    }
+
+    private async Task ConfirmRemovePayment((int documentId, int paymentId) args)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+           "Remove Payment", "Remove this Payment?",
+           yesText: "Remove", cancelText: "Cancel");
+
+        if (confirmed != true) return;
+        try { await PaymentService.RemovePaymentAsync(args.documentId, args.paymentId); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+        Snackbar.Add("Payment removed.", Severity.Success);
+        await LoadDetail(args.documentId);
+    }
+
+    private async Task ConfirmRemoveItem((int DocumentId, int ItemId) args)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Remove Item", "Remove this item?",
+            yesText: "Remove", cancelText: "Cancel");
+
+        if (confirmed != true) return;
+        try { await DocumentService.RemoveItemAsync(args.DocumentId, args.ItemId); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); return; }
+        Snackbar.Add("Item removed.", Severity.Success);
+        await LoadDetail(args.DocumentId);
+    }
+
+    private SharedDocumentsPage? _documentsPage;
+
+    // Export PDF menu on a document: renders the chosen template with this document's data.
+    private async Task ExportWithTemplateAsync((DocumentResponse Doc, int TemplateId) args)
+    {
+        try
+        {
+            var bytes = await TemplateService.ExportAsync(args.TemplateId, args.Doc.Id);
+            var fileName = string.Concat(args.Doc.DocNumber.Select(c => "\\/:*?\"<>|".Contains(c) ? '_' : c)) + ".pdf";
+            await JS.InvokeVoidAsync("marilogDownload.downloadBytes", fileName, "application/pdf", Convert.ToBase64String(bytes));
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    private async Task<IReadOnlyList<DocumentResponse>> HandelSearchAsync(string searchString, bool isTreeView)
+    {
+        return await DocumentService.SearchAsync(searchString, isTreeView);
+    }
+
+    private async Task<IReadOnlyList<DocumentResponse>> HandelGetLastAddAsync(int addDays, bool isTreeView)
+    {
+        return await DocumentService.GetLastAddedAsync(addDays, isTreeView);
+    }
+    
+    private async Task<IReadOnlyList<DocumentResponse>> HandelGetLastUpdatedAsync(int days, bool isTreeView)
+    {
+        return await DocumentService.GetLastUpdatedAsync(days, isTreeView);
+    }
+    private Task OnDetailDrawerOpenChanged(bool open)
+    {
+        if (!open)
+            CloseDetail();
+
+        return Task.CompletedTask;
+    }
+
+    //====Adjustment===============================================================================
+
+    private async Task OpenAddAdjustmentDialog(DocumentResponse doc)
+    {
+        var parameters = new DialogParameters { ["Document"] = doc };
+
+        var dialog = await DialogService.ShowAsync<AdjustmentDialog>("Add Price Adjustment", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is null) return;
+
+        var (amount, date, reason) = ((decimal, DateOnly, string?))result.Data;
+
+        try
+        {
+            await DocumentService.AddAdjustmentAsync(new CreateAdjustmentRequest
+            {
+                DocumentId = doc.Id,
+                Amount = amount,
+                AdjustmentDate = date,
+                Reason = reason
+            });
+
+            Snackbar.Add("Adjustment added.", Severity.Success);
+            await LoadDetail(doc.Id);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    private async Task OpenEditAdjustmentDialog((DocumentResponse Doc, AdjustmentResponse Adjustment) args)
+    {
+        var parameters = new DialogParameters
+        {
+            ["Document"] = args.Doc,
+            ["ExistingAdjustment"] = args.Adjustment
+        };
+
+        var dialog = await DialogService.ShowAsync<AdjustmentDialog>("Edit Price Adjustment", parameters);
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is null) return;
+
+        var (amount, date, reason) = ((decimal, DateOnly, string?))result.Data;
+
+        try
+        {
+            await DocumentService.UpdateAdjustmentAsync(args.Adjustment.Id, new UpdateAdjustmentRequest
+            {
+                Amount = amount,
+                AdjustmentDate = date,
+                Reason = reason
+            });
+
+            Snackbar.Add("Adjustment updated.", Severity.Success);
+            await LoadDetail(args.Doc.Id);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    private async Task ConfirmRemoveAdjustment((int DocumentId, int AdjustmentId) args)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Remove Adjustment",
+            "Remove this price adjustment? The document will revert to its previous amount.",
+            yesText: "Remove", cancelText: "Cancel");
+
+        if (confirmed != true) return;
+
+        try
+        {
+            await DocumentService.RemoveAdjustmentAsync(args.AdjustmentId);
+            Snackbar.Add("Adjustment removed.", Severity.Success);
+            await LoadDetail(args.DocumentId);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+   
+    private async Task LoadUnpaidPageAsync(int page)
+    {
+        _unpaidPage = page;
+        _loading = true;
+        try
+        {
+            var response = await DocumentService.GetUnpaidPagedAsync(
+                new PagedRequest { Page = _unpaidPage, PageSize = UnpaidPageSize }, true);
+
+            _unpaid = response.Items;
+            _unpaidTotalPages = response.TotalPages;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string? DocumentLabel(int documentId)
+    {
+        var doc = _detail?.Id == documentId
+            ? _detail
+            : _unpaid.Concat(_byVessel).Concat(_bySupplier).Concat(_byType)
+                     .FirstOrDefault(d => d.Id == documentId);
+
+        return doc is null ? null : BuildDocumentLabel(doc);
+    }
+
+    private static string BuildDocumentLabel(DocumentResponse d)
+    {
+        var title = $"{d.DocTypeName} {d.DocNumber}".Trim();
+
+        var parties = string.Join(" → ",
+            new[] { d.SupplierName, d.BuyerName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        var details = string.Join(" · ", new[]
+        {
+            parties,
+            $"{d.TotalAmount:N2} {d.CurrencyCode}".Trim(),
+            string.IsNullOrWhiteSpace(d.Reference) ? null : $"Ref {d.Reference}"
+        }.Where(p => !string.IsNullOrWhiteSpace(p)));
+
+        return string.IsNullOrWhiteSpace(details) ? title : $"{title}\n{details}";
+    }
+
+
+    private async Task OpenImportDialogAsync()
+    {
+        var parameters = new DialogParameters<ImportDocumentsDialog>
+        {
+
+            { x => x.Post, PostDocumentsAsync },
+            { x => x.FromJson, DocumentsFromJsonAsync },
+            { x => x.JsonTemplate, JsonImportTemplates.Documents },
+            { x => x.PromptHints, DocumentPromptHintsAsync }
+        };
+
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraExtraLarge, FullWidth = true };
+
+        var dialog = await DialogService.ShowAsync<ImportDocumentsDialog>("Import documents", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+            await LoadAsync();   // your existing list refresh
+    }
+
+    private async Task<bool> PostDocumentsAsync(IReadOnlyList<CreateDocumentRequest> payloads)
+    {
+        try
+        {
+            var created = await DocumentService.CreateRangeAsync(payloads);
+            Snackbar.Add($"{created.Count} document(s) created.", Severity.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            return false;
+        }
+    }
+
+
+    
+    // Pasted JSON → the same rows the PDF extraction produces, so the grid handles review and fixes.
+    private async Task<ExtractionResponse?> DocumentsFromJsonAsync(string json)
+    {
+        var rows = JsonImport.Parse<DocumentJsonRow>(json);   // invalid JSON throws — the dialog shows it
+
+        try
+        {
+            var docTypes = await DocTypeService.GetAllAsync();
+            var currencies = await CurrencyService.GetAllAsync();
+            var companies = await CompanyService.GetAllAsync();
+            var vessels = await VesselService.GetAllAsLookUpAsync();
+            var ports = await PortService.GetAllAsync();
+
+            var own = companies.Where(c => c.IsOwn).ToList();
+            int? ownId = own.Count == 1 ? own[0].Id : null;
+
+            var results = new List<ExtractionResult>();
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var r = rows[i];
+                var unresolved = new List<string>();
+
+                var side = FinancialSide.None;
+                var sideText = JsonImport.Clean(r.Side);
+                if (sideText is not null
+                    && !(Enum.TryParse(sideText, ignoreCase: true, out side) && side != FinancialSide.None && Enum.IsDefined(side)))
+                {
+                    side = FinancialSide.None;
+                    unresolved.Add($"Side '{sideText}' not recognised");
+                }
+
+                var supplierId = JsonImport.Match(companies, r.Supplier, "Supplier", unresolved, c => c.Id, c => c.Name);
+                var buyerId = JsonImport.Match(companies, r.Buyer, "Buyer", unresolved, c => c.Id, c => c.Name);
+
+                // AI output usually leaves out our own company: it buys the expenses and issues the revenue.
+                if (JsonImport.Clean(r.Buyer) is null && (side is FinancialSide.Expense or FinancialSide.AssetPurchase))
+                    buyerId = ownId;
+                if (JsonImport.Clean(r.Supplier) is null && (side is FinancialSide.Revenue or FinancialSide.AssetSale))
+                    supplierId = ownId;
+
+                var payload = new CreateDocumentRequest
+                {
+                    DocNumber = JsonImport.Clean(r.DocNumber) ?? string.Empty,
+                    DocTypeId = JsonImport.Match(docTypes, r.DocType, "Type", unresolved, d => d.Id, d => d.Code, d => d.Name) ?? 0,
+                    Side = side,
+                    DocDate = r.DocDate ?? default,
+                    DocDue = r.DocDue,
+                    CurrencyId = JsonImport.Match(currencies, r.Currency, "Currency", unresolved, c => c.Id, c => c.Code, c => c.Name) ?? 0,
+                    TotalAmount = r.Total ?? 0,
+                    SupplierId = supplierId,
+                    BuyerId = buyerId,
+                    VesselId = JsonImport.Match(vessels, r.Vessel, "Vessel", unresolved, v => v.Id, v => v.Name, v => v.IMONumber),
+                    PortId = JsonImport.Match(ports, r.Port, "Port", unresolved, p => p.Id, p => p.Name, p => p.Code),
+                    Reference = JsonImport.Clean(r.Reference)
+                };
+
+                results.Add(new ExtractionResult($"JSON #{i + 1}", [], payload, unresolved, []));
+            }
+
+            var lookups = new ExtractionLookups(
+                docTypes.Select(d => new LookupItem(d.Id, d.Name ?? d.Code ?? string.Empty)).OrderBy(x => x.Name).ToList(),
+                currencies.Select(c => new LookupItem(c.Id, c.Code)).OrderBy(x => x.Name).ToList(),
+                companies.Select(c => new LookupItem(c.Id, c.Name)).OrderBy(x => x.Name).ToList(),
+                vessels.Select(v => new LookupItem(v.Id, v.Name)).OrderBy(x => x.Name).ToList(),
+                ports.Select(p => new LookupItem(p.Id, p.Name)).OrderBy(x => x.Name).ToList());
+
+            return new ExtractionResponse(results, [], lookups);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            return null;
+        }
+    }
+
+    
+    // Real codes and names from the database, so the AI copies them instead of guessing.
+    private async Task<string?> DocumentPromptHintsAsync()
+    {
+        var docTypes = await DocTypeService.GetActiveAsync();
+        var currencies = await CurrencyService.GetActiveAsync();
+        var companies = await CompanyService.GetActiveAsync();
+        var vessels = await VesselService.GetAllAsLookUpAsync();
+
+        return JsonImportHints.Join(
+            JsonImportHints.DocumentTypes(docTypes),
+            JsonImportHints.Currencies(currencies),
+            JsonImportHints.Companies(companies, "supplier", "buyer"),
+            JsonImportHints.Vessels(vessels));
+    }
+
+}
+<style>
+    body.drawer-scroll-lock {
+        overflow: hidden;
+    }
+</style>
