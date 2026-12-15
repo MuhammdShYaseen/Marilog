@@ -370,3 +370,4 @@ Marilog.Ship/Installer/Releases/
 # License server: database and keys never enter the repository
 Marilog.LicenseServer/App_Data/
 *.pem
+/Marilog.Personal/personal.settings.json
