@@ -136,12 +136,23 @@ namespace Marilog.Personal
                 await next();
             });
 
+            // index.html never comes from the cache: after an update it names new _framework files.
+            var staticFiles = new StaticFileOptions
+            {
+                FileProvider = files,
+                ServeUnknownFileTypes = true,
+                OnPrepareResponse = ctx =>
+                {
+                    if (ctx.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+                        ctx.Context.Response.Headers.CacheControl = "no-cache";
+                }
+            };
+
             app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
-            app.UseStaticFiles(new StaticFileOptions { FileProvider = files, ServeUnknownFileTypes = true });
+            app.UseStaticFiles(staticFiles);
 
             // Page addresses (/vessels, /documents/12...) load index.html; the pages handle sign-in themselves.
-            app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = files })
-               .AllowAnonymous();
+            app.MapFallbackToFile("index.html", staticFiles).AllowAnonymous();
         }
 
         // ── Port ─────────────────────────────────────────────────────────────────────────
