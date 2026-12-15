@@ -135,8 +135,11 @@ namespace Marilog.Infrastructure.Services.DataBackup
                         "Could not read the logical names of the data/log files from the backup file. " +
                         "Make sure the uploaded file is a valid .bak file actually produced by BACKUP DATABASE.");
 
-                var dataDir = await GetServerPropertyAsync(connection, "InstanceDefaultDataPath", ct);
-                var logDir = await GetServerPropertyAsync(connection, "InstanceDefaultLogPath", ct);
+                // Over the database's own files (Marilog Personal keeps them in its data folder);
+                // the engine's default folders only when the database has no files yet.
+                var (dataPath, logPath) = await GetCurrentFilePathsAsync(connection, ct);
+                dataPath ??= Path.Combine(await GetServerPropertyAsync(connection, "InstanceDefaultDataPath", ct), _databaseName + ".mdf");
+                logPath ??= Path.Combine(await GetServerPropertyAsync(connection, "InstanceDefaultLogPath", ct), _databaseName + "_log.ldf");
 
                 var restoreSql = $@"
                 RESTORE DATABASE [{_databaseName}] FROM DISK = @path
@@ -147,9 +150,9 @@ namespace Marilog.Infrastructure.Services.DataBackup
                 await using var cmd = new SqlCommand(restoreSql, connection);
                 cmd.Parameters.AddWithValue("@path", serverPath);
                 cmd.Parameters.AddWithValue("@dataLogical", dataLogical);
-                cmd.Parameters.AddWithValue("@dataPath", Path.Combine(dataDir, _databaseName + ".mdf"));
+                cmd.Parameters.AddWithValue("@dataPath", dataPath);
                 cmd.Parameters.AddWithValue("@logLogical", logLogical);
-                cmd.Parameters.AddWithValue("@logPath", Path.Combine(logDir, _databaseName + "_log.ldf"));
+                cmd.Parameters.AddWithValue("@logPath", logPath);
                 cmd.CommandTimeout = 0;
                 await cmd.ExecuteNonQueryAsync(ct);
 
@@ -206,7 +209,24 @@ namespace Marilog.Infrastructure.Services.DataBackup
             return result as string
                 ?? throw new InvalidOperationException($"SERVERPROPERTY('{prop}') returned NULL or an unexpected type");
         }
+        /// <summary>Where the database's data and log files are now (null when it has none yet).</summary>
+        private async Task<(string? Data, string? Log)> GetCurrentFilePathsAsync(SqlConnection c, CancellationToken ct)
+        {
+            string? data = null, log = null;
 
+            await using var cmd = new SqlCommand(
+                "SELECT type, physical_name FROM sys.master_files WHERE database_id = DB_ID(@db)", c);
+            cmd.Parameters.AddWithValue("@db", _databaseName);
+
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                var type = reader.GetByte(0);   // 0 = data, 1 = log
+                if (type == 0) data ??= reader.GetString(1);
+                else if (type == 1) log ??= reader.GetString(1);
+            }
+            return (data, log);
+        }
         private static async Task<bool> SupportsBackupCompressionAsync(SqlConnection c, CancellationToken ct)
         {
             // EngineEdition: 4 = Express (لا يدعم Compression)

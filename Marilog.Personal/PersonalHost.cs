@@ -31,9 +31,11 @@ namespace Marilog.Personal
         private WebApplication? _app;
 
         /// <summary>Starts the API and returns the address to open.</summary>
-        public async Task<string> StartAsync()
+        public async Task<string> StartAsync(IProgress<string> progress)
         {
             PersonalPaths.CreateAll();
+
+            progress.Report("Preparing the database…");
             EnsureDatabase();
 
             var port = PickPort();
@@ -55,7 +57,11 @@ namespace Marilog.Personal
 
             builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, port));
 
+            // Migrations, the first data and the license run in here (MarilogApiHost.Build).
+            progress.Report("Updating the database…");
             _app = MarilogApiHost.Build(builder, ServeWebClient);
+
+            progress.Report("Starting Marilog…");
             await _app.StartAsync();
             return url;
         }

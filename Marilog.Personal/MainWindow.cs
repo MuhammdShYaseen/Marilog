@@ -105,7 +105,10 @@ namespace Marilog.Personal
             try
             {
                 // Migrations and seeding run here: off the UI thread, so the window stays responsive.
-                var url = await Task.Run(_host.StartAsync);
+                // Progress is made here (UI thread), so its reports update the text on the UI thread.
+                var progress = new Progress<string>(text => _status.Text = text);
+                var url = await Task.Run(() => _host.StartAsync(progress));
+                _status.Text = "Opening Marilog…";
 
                 // WebView2 keeps its data (cache, sign-in cookie) in our data folder, not next to the exe.
                 var environment = await CoreWebView2Environment.CreateAsync(null, PersonalPaths.WebView2);
@@ -121,7 +124,7 @@ namespace Marilog.Personal
             }
             catch (Exception ex)
             {
-                _status.Text = "Marilog could not start.\n\n" + ex.Message;
+                _status.Text = "Marilog could not start.\n\n" + ex.Message + "\n\nAlt+F4 closes this window.";
             }
         }
 
