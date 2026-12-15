@@ -28,6 +28,7 @@ namespace Marilog.Application.Services.ApplicationServices.Licensing
                 _license = license;
                 _lastSeenUtc = lastSeenUtc;
             }
+            PrintStamp.Update(license);
         }
 
         public LicenseCheck Check(DateTime nowUtc)
@@ -46,6 +47,13 @@ namespace Marilog.Application.Services.ApplicationServices.Licensing
                 return new LicenseCheck(false, null,
                     "Marilog is not activated. Data can be read and backed up, but not changed. " +
                     "A super admin can activate it from the License page.");
+
+
+            // A license for another edition (e.g. a Personal license on the server): read only.
+            if (!ProgramEdition.Accepts(license.Edition))
+                return new LicenseCheck(false, LicenseState.Expired,
+                    $"This license is for Marilog {license.Edition}, and this program is Marilog {ProgramEdition.Current}. " +
+                    "Data can be read and backed up, but not changed. Contact your provider for the right license.");
 
             if (LicenseRules.IsClockRolledBack(lastSeenUtc, nowUtc))
                 return new LicenseCheck(false, LicenseState.Expired,

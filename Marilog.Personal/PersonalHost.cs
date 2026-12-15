@@ -1,4 +1,5 @@
-﻿using Marilog.Presentation;
+﻿using Marilog.Kernel.Licensing;
+using Marilog.Presentation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -33,6 +34,9 @@ namespace Marilog.Personal
         /// <summary>Starts the API and returns the address to open.</summary>
         public async Task<string> StartAsync(IProgress<string> progress)
         {
+            // This program is Marilog Personal: it takes Personal and Academic licenses (code, never a setting).
+            ProgramEdition.Set(LicenseEdition.Personal);
+
             PersonalPaths.CreateAll();
 
             progress.Report("Preparing the database…");

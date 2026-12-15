@@ -37,7 +37,9 @@ namespace Marilog.Application.Services.ApplicationServices.Licensing
                 license?.ExpiresAtUtc,
                 license?.GraceDays,
                 row.LastRefreshUtc,
-                check.Message);
+                check.Message,
+                license?.Edition,
+                PrintStamp.Text);
         }
 
         public async Task<LicenseStatusResponse> ActivateAsync(ActivateLicenseRequest request, CancellationToken ct = default)

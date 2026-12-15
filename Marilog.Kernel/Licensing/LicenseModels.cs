@@ -1,12 +1,14 @@
 ﻿namespace Marilog.Kernel.Licensing
 {
-    /// <summary>Signed by the license server, read by Marilog (office). One per company.</summary>
+    /// <summary>Signed by the license server, read by Marilog (office). One per company.
+    /// Edition: missing in licenses signed before editions existed → Server.</summary>
     public sealed record CompanyLicense(
         int CompanyId,
         string CompanyName,
         DateTime IssuedAtUtc,
         DateTime ExpiresAtUtc,
-        int GraceDays);
+        int GraceDays,
+        LicenseEdition Edition = LicenseEdition.Server);
 
     /// <summary>
     /// Signed by the license server at the office's request, read by Marilog.Ship.

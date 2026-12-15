@@ -9,7 +9,7 @@ namespace Marilog.LicenseServer.Services
     public sealed record CompanyView(int Id, string Name, DateOnly ExpiresOn, int OfficeGraceDays, int ShipGraceDays,
         LicenseState State, bool IsActive, string? Notes, string? ActivationCode, DateTime? ActivationCodeExpiresAtUtc,
                bool IsActivated, DateTime? ActivatedAtUtc, DateTime? LastSeenAtUtc, string? LastSeenVersion, DateTime CreatedAtUtc,
-        bool IsTrial);
+               bool IsTrial, LicenseEdition Edition);
 
     public sealed record CustomerRow(int Id, string Email, string ContactName, string CompanyName, int? CompanyId,
         bool IsVerified, DateTime CreatedAtUtc, DateTime? LastLoginAtUtc);
@@ -26,6 +26,7 @@ namespace Marilog.LicenseServer.Services
     /// <summary>Bound by the company dialog.</summary>
     public sealed class CompanyForm
     {
+        public LicenseEdition Edition { get; set; } = LicenseEdition.Server;
         public string Name { get; set; } = string.Empty;
         public DateTime? ExpiresOn { get; set; } = DateTime.UtcNow.Date.AddYears(1);
         public int OfficeGraceDays { get; set; } = LicenseRules.DefaultOfficeGraceDays;

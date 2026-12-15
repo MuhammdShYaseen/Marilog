@@ -30,6 +30,7 @@
 @inject IContractService ContractService
 @inject IManageStoredFiles ManageStoredFiles
 @inject IManageComments ManageComments
+@inject ILicenseService LicenseService
 <VoyageDetailsPage Voyage="_voyage"
                    BillsOfLading="_bills"
                    Documents="_docs"
@@ -377,7 +378,11 @@
     }
 
     private async Task PrintAsync()
-        => await JS.InvokeVoidAsync("blPrint", "bl-print-area");
+    {
+        // The edition and license line under the print, as on every Marilog PDF.
+        var stamp = (await LicenseService.GetStatusAsync()).PrintStamp;
+        await JS.InvokeVoidAsync("blPrint", "bl-print-area", stamp);
+    }
 
     private async Task ExportPdfAsync(int blId, string blNumber)
     {

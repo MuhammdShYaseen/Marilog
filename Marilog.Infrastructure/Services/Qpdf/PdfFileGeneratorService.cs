@@ -49,7 +49,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
                     page.Size(PageSizes.A4);
                     page.Margin(1.4f, Unit.Centimetre);
                     page.DefaultTextStyle(x => x.FontSize(9).FontFamily(Az.Font).FontColor(Az.Text));
-
+                    page.AddPrintStamp();
                     page.Header().Element(ComposeHeader(title, report.BaseCurrencyCode));
                     page.Content().PaddingTop(10).Element(ComposeSummaryContent(report));
                     page.Footer().Element(ComposeFooter("Document Report", report.BaseCurrencyCode));
@@ -63,7 +63,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
                         page.Size(PageSizes.A4.Landscape());
                         page.Margin(1.4f, Unit.Centimetre);
                         page.DefaultTextStyle(x => x.FontSize(9).FontFamily(Az.Font).FontColor(Az.Text));
-
+                        page.AddPrintStamp();
                         page.Header().Element(ComposeHeader($"{title} — Detail", report.BaseCurrencyCode));
                         page.Content().PaddingTop(10).Element(ComposeDetailContent(report, hasAdjustments));
                         page.Footer().Element(ComposeFooter("Document Report", report.BaseCurrencyCode));
@@ -411,7 +411,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
                     page.Size(PageSizes.A4);
                     page.Margin(1.4f, Unit.Centimetre);
                     page.DefaultTextStyle(x => x.FontSize(9).FontFamily(Az.Font).FontColor(Az.Text));
-
+                    page.AddPrintStamp();
                     page.Header().Element(ComposeHeader(title, baseCurrency));
                     page.Content().PaddingTop(10).Element(ComposePaymentSummaryContent(report));
                     page.Footer().Element(ComposeFooter("Payment Report", baseCurrency));
@@ -676,7 +676,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
                     page.Size(PageSizes.A4);
                     page.Margin(1.4f, Unit.Centimetre);
                     page.DefaultTextStyle(x => x.FontSize(9).FontFamily(Az.Font).FontColor(Az.Text));
-
+                    page.AddPrintStamp();
                     page.Header().Element(ComposeHeader(title, report.BaseCurrencyCode));
                     page.Content().PaddingTop(10).Column(col =>
                     {
@@ -774,7 +774,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
                     page.Size(PageSizes.A4);
                     page.Margin(1.4f, Unit.Centimetre);
                     page.DefaultTextStyle(x => x.FontSize(9).FontFamily(Az.Font).FontColor(Az.Text));
-
+                    page.AddPrintStamp();
                     page.Header().Element(ComposeHeader("Statement of Account", report.BaseCurrencyCode));
                     page.Content().PaddingTop(10).Column(col =>
                     {
@@ -848,7 +848,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
                     page.Size(PageSizes.A4);
                     page.Margin(1.4f, Unit.Centimetre);
                     page.DefaultTextStyle(x => x.FontSize(9.5f).FontFamily(Az.Font).FontColor(Az.Text));
-
+                    page.AddPrintStamp();
                     page.Header().BorderBottom(2).BorderColor(Az.Primary).PaddingBottom(8).Row(row =>
                     {
                         row.RelativeItem().Column(c =>

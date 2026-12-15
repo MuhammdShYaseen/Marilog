@@ -2,6 +2,12 @@
     <DialogContent>
         <MudTextField @bind-Value="Form.Name" Label="Company name" Required="true" MaxLength="200"
                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
+        <MudSelect T="LicenseEdition" @bind-Value="Form.Edition" Label="Edition"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3">
+            <MudSelectItem Value="LicenseEdition.Server">Server</MudSelectItem>
+            <MudSelectItem Value="LicenseEdition.Personal">Personal</MudSelectItem>
+            <MudSelectItem Value="LicenseEdition.Academic">Academic (free, not for commercial use)</MudSelectItem>
+        </MudSelect>
         <MudDatePicker @bind-Date="Form.ExpiresOn" Label="Valid until (last day)" DateFormat="yyyy-MM-dd"
                        Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
         <MudGrid Spacing="2">

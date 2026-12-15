@@ -28,6 +28,7 @@ else
                             <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@StateColor">@StateText</MudChip></td>
                         </tr>
                         <tr><td>Licensed to</td><td>@(Status.CompanyName ?? "—")</td></tr>
+                        <tr><td>Edition</td><td>@(Status.Edition?.ToString() ?? "—")</td></tr>
                         <tr><td>Valid until</td><td>@(Status.ExpiresAtUtc?.ToString("yyyy-MM-dd") ?? "—")</td></tr>
                         <tr><td>Grace days</td><td>@(Status.GraceDays?.ToString() ?? "—")</td></tr>
                         <tr><td>Last check with the license server (UTC)</td><td>@(Status.LastRefreshUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td></tr>

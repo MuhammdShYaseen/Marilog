@@ -59,14 +59,16 @@ namespace Marilog.Infrastructure
         {
             // ── DbContext ─────────────────────────────────────────────────────────
             services.AddScoped<AuditSaveChangesInterceptor>();
-
+            services.AddSingleton<AcademicLimitsInterceptor>();
             services.AddDbContext<MarilogContext>((sp, options) =>
                 options.UseSqlServer(
                         configuration.GetConnectionString("DefaultConnection"),
                         sql => sql
                             .MigrationsAssembly("Marilog.Infrastructure")
                             .EnableRetryOnFailure(3, TimeSpan.FromSeconds(5), null))
-                    .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>()));
+                                        .AddInterceptors(
+                        sp.GetRequiredService<AuditSaveChangesInterceptor>(),
+                        sp.GetRequiredService<AcademicLimitsInterceptor>()));
 
             // ──Repository — covers all Aggregate Roots ───────────────────
             services.AddScoped(typeof(IRepository<>), typeof(Repository<>));

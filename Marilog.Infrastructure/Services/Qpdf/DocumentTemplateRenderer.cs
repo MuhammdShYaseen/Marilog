@@ -101,7 +101,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
                         page.Size(pageWidth, pageHeight, Unit.Point);
                         page.PageColor(Colors.White);
                         page.DefaultTextStyle(x => x.FontFamily(fonts).FontSize(10).FontColor(Colors.Black));
-
+                        page.AddPrintStamp();
                         page.Background().Layers(layers =>
                         {
                             layers.PrimaryLayer();

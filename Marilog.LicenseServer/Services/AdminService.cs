@@ -59,7 +59,7 @@ namespace Marilog.LicenseServer.Services
 
             return new CompanyView(c.Id, c.Name, c.ExpiresOn, c.OfficeGraceDays, c.ShipGraceDays,
                 c.GetState(DateTime.UtcNow), c.IsActive, c.Notes, c.ActivationCode, c.ActivationCodeExpiresAtUtc,
-                c.IsActivated, c.ActivatedAtUtc, c.LastSeenAtUtc, c.LastSeenVersion, c.CreatedAtUtc, c.IsTrial);
+                   c.IsActivated, c.ActivatedAtUtc, c.LastSeenAtUtc, c.LastSeenVersion, c.CreatedAtUtc, c.IsTrial, c.Edition);
         }
 
         public async Task<List<ShipRow>> GetShipsAsync(int? companyId)
@@ -112,8 +112,8 @@ namespace Marilog.LicenseServer.Services
             var now = DateTime.UtcNow;
             await using var db = await dbFactory.CreateDbContextAsync();
 
-            var company = Company.Create(form.Name, ToDate(form.ExpiresOn), form.OfficeGraceDays, form.ShipGraceDays,
-                form.Notes, now);
+            var company = Company.Create(form.Name, form.Edition, ToDate(form.ExpiresOn), form.OfficeGraceDays,
+                form.ShipGraceDays, form.Notes, now);
             db.Companies.Add(company);
             await db.SaveChangesAsync();
 
@@ -126,10 +126,9 @@ namespace Marilog.LicenseServer.Services
             await using var db = await dbFactory.CreateDbContextAsync();
             var company = await FindAsync(db, id);
 
-            var before = $"{company.Name}, expires {company.ExpiresOn:yyyy-MM-dd}, grace {company.OfficeGraceDays}/{company.ShipGraceDays}";
-            company.Update(form.Name, ToDate(form.ExpiresOn), form.OfficeGraceDays, form.ShipGraceDays, form.Notes);
-            var after = $"{company.Name}, expires {company.ExpiresOn:yyyy-MM-dd}, grace {company.OfficeGraceDays}/{company.ShipGraceDays}";
-
+            var before = $"{company.Name}, {company.Edition}, expires {company.ExpiresOn:yyyy-MM-dd}, grace {company.OfficeGraceDays}/{company.ShipGraceDays}";
+            company.Update(form.Name, form.Edition, ToDate(form.ExpiresOn), form.OfficeGraceDays, form.ShipGraceDays, form.Notes);
+            var after = $"{company.Name}, {company.Edition}, expires {company.ExpiresOn:yyyy-MM-dd}, grace {company.OfficeGraceDays}/{company.ShipGraceDays}";
             await LogAsync(db, id, ActivityAction.CompanyUpdated, $"{before} → {after}");
         }
 

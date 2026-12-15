@@ -8,6 +8,7 @@ namespace Marilog.LicenseServer.Data
     {
         public int Id { get; private set; }
         public string Name { get; private set; } = null!;
+        public LicenseEdition Edition { get; private set; }      // in the signed license; Server for rows made before
         public DateOnly ExpiresOn { get; private set; }          // last valid day (UTC)
         public int OfficeGraceDays { get; private set; }
         public int ShipGraceDays { get; private set; }
@@ -30,30 +31,33 @@ namespace Marilog.LicenseServer.Data
         public DateTime ExpiresAtUtc => ExpiresOn.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
         public bool IsActivated => CompanyKeyHash is not null;
 
-        public static Company Create(string name, DateOnly expiresOn, int officeGraceDays, int shipGraceDays,
-            string? notes, DateTime nowUtc)
+        public static Company Create(string name, LicenseEdition edition, DateOnly expiresOn, int officeGraceDays,
+            int shipGraceDays, string? notes, DateTime nowUtc)
         {
             var company = new Company { IsActive = true, CreatedAtUtc = nowUtc };
-            company.Update(name, expiresOn, officeGraceDays, shipGraceDays, notes);
+            company.Update(name, edition, expiresOn, officeGraceDays, shipGraceDays, notes);
             company.NewActivationCode(nowUtc);
             return company;
         }
         /// <summary>Made when a portal customer verifies the email: full program for the trial days.</summary>
         public static Company CreateTrial(string name, int trialDays, string? notes, DateTime nowUtc)
         {
-            var company = Create(name, DateOnly.FromDateTime(nowUtc).AddDays(trialDays),
+            var company = Create(name, LicenseEdition.Server, DateOnly.FromDateTime(nowUtc).AddDays(trialDays),
                 LicenseRules.DefaultOfficeGraceDays, LicenseRules.DefaultShipGraceDays, notes, nowUtc);
             company.IsTrial = true;
             return company;
         }
-        public void Update(string name, DateOnly expiresOn, int officeGraceDays, int shipGraceDays, string? notes)
+        public void Update(string name, LicenseEdition edition, DateOnly expiresOn, int officeGraceDays,
+            int shipGraceDays, string? notes)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             if (name.Trim().Length > 200) throw new ArgumentException("The name is longer than 200 characters.");
+            if (!Enum.IsDefined(edition)) throw new ArgumentException("Unknown edition.");
             if (officeGraceDays is < 0 or > LicenseRules.MaxGraceDays || shipGraceDays is < 0 or > LicenseRules.MaxGraceDays)
                 throw new ArgumentException($"Grace days must be between 0 and {LicenseRules.MaxGraceDays}.");
 
             Name = name.Trim();
+            Edition = edition;
             ExpiresOn = expiresOn;
             OfficeGraceDays = officeGraceDays;
             ShipGraceDays = shipGraceDays;
@@ -106,13 +110,14 @@ namespace Marilog.LicenseServer.Data
                 LastSeenVersion = appVersion.Trim()[..Math.Min(appVersion.Trim().Length, 50)];
         }
 
-        /// <summary>Inactive → no renewal and no new ship licenses. Licenses already issued run to their date.</summary>
+        /// <summary>Inactive → no renewal and no new ship licenses. The office turns read only after
+        /// LicenseRules.OfficeOfflineDays without renewal; ship licenses already issued run to their date.</summary>
         public void SetActive(bool isActive) => IsActive = isActive;
 
         public LicenseState GetState(DateTime nowUtc) => LicenseRules.GetState(ExpiresAtUtc, OfficeGraceDays, nowUtc);
 
         public CompanyLicense ToLicense(DateTime nowUtc) =>
-            new(Id, Name, nowUtc, ExpiresAtUtc, OfficeGraceDays);
+            new(Id, Name, nowUtc, ExpiresAtUtc, OfficeGraceDays, Edition);
 
         public ShipLicense ToShipLicense(string imoNumber, string vesselName, string ownerCompanyName, string shipKey,
             DateTime nowUtc) =>
