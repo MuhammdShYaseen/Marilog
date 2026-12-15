@@ -1,0 +1,19 @@
+[
+  {
+    "Name": "Full Run",
+    "Projects": [
+      {
+        "Path": "Marilog.Presentation\\Marilog.Presentation.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "Marilog.Web.Client\\Marilog.Web.Client.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "Marilog.LicenseServer\\Marilog.LicenseServer.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

@@ -6,6 +6,7 @@
 @using Marilog.Shared.UI.Layout
 @using Marilog.Shared.UI.Services
 @using Marilog.Web.UI.Auth
+@using Marilog.Web.UI.Components
 @using Marilog.Web.UI.Services.Implementation
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.JSInterop
@@ -34,6 +35,9 @@
         <AppBarActions>
             <NotificationBell />
         </AppBarActions>
+            <AppBarEnd>
+                <WindowButtons />
+            </AppBarEnd>
         <ChildContent>
           <LicenseBanner Status="_license" />
             @Body

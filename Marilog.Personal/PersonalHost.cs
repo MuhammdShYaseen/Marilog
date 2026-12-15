@@ -85,7 +85,8 @@ namespace Marilog.Personal
             ["MapTiles:StoragePath"] = PersonalPaths.MapTiles,
             ["Urls:Frontend"] = url,
             ["Urls:Presentation"] = url,
-            ["Encryption:Key"] = EncryptionKey()
+            ["Encryption:Key"] = EncryptionKey(),
+            ["Auth:StaySignedIn"] = "true"
         };
 
         // One random key per installation, made on first run. It encrypts saved secrets (e-mail password).
@@ -136,16 +137,14 @@ namespace Marilog.Personal
                 await next();
             });
 
-            // index.html never comes from the cache: after an update it names new _framework files.
+            // No file comes from the cache unchecked: after an update the same names hold new content.
             var staticFiles = new StaticFileOptions
             {
                 FileProvider = files,
                 ServeUnknownFileTypes = true,
-                OnPrepareResponse = ctx =>
-                {
-                    if (ctx.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
-                        ctx.Context.Response.Headers.CacheControl = "no-cache";
-                }
+                // Every file is checked again on each load (a 304 when unchanged: nothing on 127.0.0.1).
+                // Otherwise WebView2 keeps old copies of marilog.js, app.css... after an update.
+                OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache"
             };
 
             app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });

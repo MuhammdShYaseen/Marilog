@@ -52,8 +52,6 @@ namespace Marilog.Infrastructure.BackgroundServices
             var _pdfThumbnail = scope.ServiceProvider.GetRequiredService<IThumbnailGenerator>();
             var _pdfConverter = scope.ServiceProvider.GetRequiredService<IPdfConversionService>();
 
-            OcrDocumentResult result;
-
             var ocrOptions = new OcrOptions
             {
                 Languages = "eng+ara",
@@ -101,12 +99,13 @@ namespace Marilog.Infrastructure.BackgroundServices
 
             try
             {
-                result = await _pdfService.ProcessAsync(inputPdfPath: pdfPath, outputPdfPath: pdfPath, ocrOptions, ct: ct);
+                await _pdfService.ProcessAsync(inputPdfPath: pdfPath, outputPdfPath: pdfPath, ocrOptions, ct: ct);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "OCR pipelines failed | DocumentId: {Id}", request.DocumentId);
-                return;
+                // No OCR (OCRmyPDF not installed, e.g. Marilog Personal, or it failed on this file):
+                // still read the text the PDF already has and make the thumbnail. Scanned pages just get no text.
+                _logger.LogWarning(ex, "OCR skipped | DocumentId: {Id}", request.DocumentId);
             }
 
             var extractedContent = _pdfDirectText.ExtractText(pdfPath, ct);

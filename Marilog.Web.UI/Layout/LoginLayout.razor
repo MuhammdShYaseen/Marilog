@@ -1,10 +1,18 @@
 ﻿@namespace Marilog.Web.UI.Layout
 @inherits LayoutComponentBase
 @using MudBlazor
+@using Marilog.Web.UI.Components
 <MudThemeProvider />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
+
+@* Marilog Personal only (css/app.css): the sign-in page has no app bar, so this thin bar
+   moves the window and holds the window buttons. Hidden in a browser. *@
+<div class="marilog-login-titlebar">
+    <div class="marilog-drag"></div>
+    <WindowButtons />
+</div>
 
 <MudLayout>
     <MudMainContent>

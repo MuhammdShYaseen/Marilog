@@ -371,3 +371,162 @@
         animation: none;
     }
 }
+
+
+/* ── Marilog Personal: frameless desktop window (js/marilog.js adds .marilog-desktop to <html>) ── */
+.marilog-caption,
+.marilog-login-titlebar,
+.marilog-icon-restore {
+    display: none;
+}
+
+.marilog-desktop .marilog-caption {
+    display: flex;
+    align-self: stretch;
+    margin-left: 4px;
+}
+
+.marilog-desktop .mud-appbar .mud-toolbar {
+    padding-right: 0 !important;
+}
+
+.marilog-caption-btn {
+    width: 46px;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    transition: background-color .12s ease;
+}
+
+    .marilog-caption-btn svg {
+        width: 10px;
+        height: 10px;
+    }
+
+    .marilog-caption-btn:hover {
+        background: rgba(255,255,255,.12);
+    }
+
+    .marilog-caption-btn:active {
+        background: rgba(255,255,255,.20);
+    }
+
+.marilog-caption-close:hover {
+    background: #C42B1C;
+    color: #fff;
+}
+
+.marilog-caption-close:active {
+    background: #A92A1E;
+    color: #fff;
+}
+
+.marilog-maximized .marilog-icon-maximize {
+    display: none;
+}
+
+.marilog-maximized .marilog-icon-restore {
+    display: inline;
+}
+
+/* Sign-in page: a thin bar on top (light page, so darker hover). */
+.marilog-desktop .marilog-login-titlebar {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 36px;
+    z-index: 4000;
+}
+
+.marilog-login-titlebar .marilog-drag {
+    flex: 1 1 auto;
+}
+.marilog-login-titlebar .marilog-caption {
+    height: 100%;
+}
+
+.marilog-login-titlebar .marilog-caption-btn:hover {
+    background: rgba(0,0,0,.08);
+}
+
+/* Resize edges; none when maximized. */
+.marilog-edge {
+    position: fixed;
+    z-index: 5000;
+}
+
+    .marilog-edge[data-edge="t"] {
+        top: 0;
+        left: 6px;
+        right: 6px;
+        height: 4px;
+        cursor: n-resize;
+    }
+
+    .marilog-edge[data-edge="b"] {
+        bottom: 0;
+        left: 6px;
+        right: 6px;
+        height: 5px;
+        cursor: s-resize;
+    }
+
+    .marilog-edge[data-edge="l"] {
+        left: 0;
+        top: 6px;
+        bottom: 6px;
+        width: 5px;
+        cursor: w-resize;
+    }
+
+    .marilog-edge[data-edge="r"] {
+        right: 0;
+        top: 6px;
+        bottom: 6px;
+        width: 5px;
+        cursor: e-resize;
+    }
+
+    .marilog-edge[data-edge="tl"] {
+        top: 0;
+        left: 0;
+        width: 8px;
+        height: 8px;
+        cursor: nw-resize;
+    }
+
+    .marilog-edge[data-edge="tr"] {
+        top: 0;
+        right: 0;
+        width: 8px;
+        height: 8px;
+        cursor: ne-resize;
+    }
+
+    .marilog-edge[data-edge="bl"] {
+        bottom: 0;
+        left: 0;
+        width: 8px;
+        height: 8px;
+        cursor: sw-resize;
+    }
+
+    .marilog-edge[data-edge="br"] {
+        bottom: 0;
+        right: 0;
+        width: 8px;
+        height: 8px;
+        cursor: se-resize;
+    }
+
+.marilog-maximized .marilog-edge {
+    display: none;
+}

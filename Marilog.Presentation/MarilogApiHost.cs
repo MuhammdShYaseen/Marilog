@@ -62,6 +62,17 @@ namespace Marilog.Presentation
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
                 options.SlidingExpiration = true;
 
+                // Marilog Personal: the sign-in survives closing the program (a persistent cookie, same
+                // 8-hour sliding life). The server keeps a browser-session cookie.
+                if (builder.Configuration["Auth:StaySignedIn"] == "true")
+                {
+                    options.Events.OnSigningIn = ctx =>
+                    {
+                        ctx.Properties.IsPersistent = true;
+                        return Task.CompletedTask;
+                    };
+                }
+
                 options.Events.OnRedirectToLogin = ctx =>
                 {
                     ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;

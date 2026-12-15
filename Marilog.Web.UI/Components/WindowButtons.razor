@@ -1,0 +1,22 @@
+@namespace Marilog.Web.UI.Components
+
+@* Window buttons for Marilog Personal (frameless desktop window). Hidden in a browser: shown only when
+   <html> has .marilog-desktop (js/marilog.js). Clicks: js/marilog.js (data-window). Drawn as SVG lines,
+   so they need no Windows icon font. *@
+<div class="marilog-caption">
+    <button type="button" class="marilog-caption-btn" title="Minimize" data-window="minimize">
+        <svg viewBox="0 0 10 10"><path d="M0 5.5 H10" stroke="currentColor" stroke-width="1" /></svg>
+    </button>
+    <button type="button" class="marilog-caption-btn" title="Maximize / Restore" data-window="maximize">
+        <svg class="marilog-icon-maximize" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1">
+            <rect x="0.5" y="0.5" width="9" height="9" />
+        </svg>
+        <svg class="marilog-icon-restore" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1">
+            <rect x="0.5" y="2.5" width="7" height="7" />
+            <path d="M2.5 2.5 V0.5 H9.5 V7.5 H7.5" />
+        </svg>
+    </button>
+    <button type="button" class="marilog-caption-btn marilog-caption-close" title="Close" data-window="close">
+        <svg viewBox="0 0 10 10"><path d="M0 0 L10 10 M10 0 L0 10" stroke="currentColor" stroke-width="1.1" /></svg>
+    </button>
+</div>

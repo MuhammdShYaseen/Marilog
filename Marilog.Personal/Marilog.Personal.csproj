@@ -12,6 +12,8 @@
     <Product>Marilog Personal</Product>
     <!-- Our own Main (App.cs), as in Marilog.Ship: Velopack must run before WPF starts. -->
     <StartupObject>Marilog.Personal.App</StartupObject>
+    <!-- The exe and taskbar icon. -->
+    <ApplicationIcon>Assets\marilog-personal.ico</ApplicationIcon>
   </PropertyGroup>
 
   <!-- The API runs inside this program. -->
@@ -35,11 +37,15 @@
   <ItemGroup>
     <None Update="personal.settings.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The first-run data (countries, ports, ...): DataSeeder reads <content root>\Resources\SeedData. -->
-    <None Include="..\Marilog.Presentation\Resources\SeedData\*.json"
-          Link="Resources\SeedData\%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Marilog.Presentation\Resources\SeedData\*.json" Link="Resources\SeedData\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Read from disk by MainWindow (no WPF resources here: the XAML compiler fails in this project). -->
+  <ItemGroup>
+    <None Update="Assets\marilog-personal.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Assets\marilog-logo.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  
   <!-- The web pages: Marilog.Web.Client published into <output>\webclient, served by the API.
        Release, so it never touches the Debug build of Web.Client that Visual Studio runs. -->
   <Target Name="PublishWebClient" AfterTargets="Build">
