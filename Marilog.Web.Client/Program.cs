@@ -21,7 +21,12 @@ namespace Marilog.Web.Client
 
             string apiBase;
 
-            if (uri.Host.Contains(".devtunnels.ms"))
+            if (builder.Configuration["ApiSettings:SameOrigin"] == "true")
+            {
+                // Served by the API itself (Marilog Personal): the API is on this same address.
+                apiBase = host;
+            }
+            else if (uri.Host.Contains(".devtunnels.ms"))
             {
                 // Dev Tunnel: استبدل الـ port في الـ subdomain
                 // من: m7bcrg1w-5003.euw.devtunnels.ms

@@ -6,6 +6,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Marilog</title>
+    <!-- Filled on build/publish (OverrideHtmlAssetPlaceholders): preloads the runtime. -->
+    <link rel="preload" id="webassembly" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="icon" href="favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -18,6 +20,8 @@
     <link href="_content/Marilog.Shared.UI/ui-framework.css" rel="stylesheet" />
     <link href="_content/Marilog.Shared.UI/app.css" rel="stylesheet" />
     <link href="_content/Marilog.Web.UI/css/app.css" rel="stylesheet" />
+    <!-- Filled on build/publish: maps dotnet.js and the other _framework files to their published names. -->
+    <script type="importmap"></script>
 </head>
 <body>
     <div id="app">
@@ -27,7 +31,7 @@
         </div>
     </div>
     <script src="_content/Marilog.Web.UI/js/fileDownload.js"></script>
-    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
     <script src="_content/Marilog.Web.UI/js/scrollLock.js"></script>
     <script src="_content/Marilog.Web.UI/Bldialog.js"></script>
