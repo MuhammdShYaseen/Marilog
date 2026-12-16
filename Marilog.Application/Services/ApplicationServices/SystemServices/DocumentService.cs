@@ -362,6 +362,41 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             };
         }
 
+        // Top-level documents with no financial effect: no side, or a zero amount. Newest first.
+        public async Task<PagedResponse<DocumentResponse>> GetNonFinancialPagedAsync(PagedRequest request, bool treeView = false, CancellationToken ct = default)
+        {
+            var query = Operating()
+                .AsNoTracking()
+                .Where(x => x.IsActive
+                            && x.ParentDocumentId == null
+                            && (x.Side == FinancialSide.None || x.TotalAmount == 0));
+
+            var totalCount = await query.CountAsync(ct);
+
+            var result = await query
+                .OrderByDescending(x => x.DocDate)
+                .ThenByDescending(x => x.Id)
+                .Skip((request.Page - 1) * request.PageSize)
+                .Take(request.PageSize)
+                .Select(ToResponse())
+                .ToListAsync(ct);
+
+            await ApplyBaseRateAsync(result, ct);
+
+            if (treeView)
+            {
+                await ApplyBaseRateToTreeAsync(result, ct);
+                result = BuildTree(await IncludeDescendantsAsync(result, ct)).ToList();
+            }
+
+            return new PagedResponse<DocumentResponse>
+            {
+                Items = result,
+                TotalCount = totalCount,
+                Page = request.Page,
+                PageSize = request.PageSize
+            };
+        }
 
         // ══ Aging ═════════════════════════════════════════════════════════════════
         // All open operating documents as of today — no filters.

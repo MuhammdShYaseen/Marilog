@@ -47,6 +47,19 @@
                            OnManageAttachedFilesClicked="OnManageAttachedFilesClicked" />
         </MudTabPanel>
 
+        
+        @* ── No value: top-level documents with no side or a zero amount ── *@
+        <MudTabPanel Text="No value">
+            <DocumentTable Items="NonFinancial"
+                           OnRowClick="OnDocumentClick"
+                           OnEditClicked="OnEditClicked"
+                           OnDeleteClicked="OnDeleteClicked"
+                           CurrentPage="NonFinancialPage"
+                           TotalPages="NonFinancialTotalPages"
+                           OnPageChanged="OnNonFinancialPageChanged"
+                           OnManageAttachedFilesClicked="OnManageAttachedFilesClicked" />
+        </MudTabPanel>
+
         @* ── Recent (last added / last updated) ─────────────────────── *@
         <MudTabPanel Text="Recent">
 
@@ -227,6 +240,10 @@
     [Parameter] public int UnpaidTotalPages { get; set; }
     [Parameter] public EventCallback<int> OnUnpaidPageChanged { get; set; }
     [Parameter] public EventCallback OnImportJson { get; set; }
+    [Parameter] public IReadOnlyList<DocumentResponse> NonFinancial { get; set; } = [];
+    [Parameter] public int NonFinancialPage { get; set; } = 1;
+    [Parameter] public int NonFinancialTotalPages { get; set; }
+    [Parameter] public EventCallback<int> OnNonFinancialPageChanged { get; set; }
 
     private int? _selectedVesselId;
     private int? _selectedSupplierId;

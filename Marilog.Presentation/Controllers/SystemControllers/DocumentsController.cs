@@ -123,6 +123,13 @@ namespace Marilog.Presentation.Controllers.SystemControllers
             return docs is null ? NotFound() : Ok(ApiResponse<IReadOnlyList<DocumentResponse>>.Ok(docs));
         }
 
+
+        [HttpGet("non-financial/paged")]
+        public async Task<ActionResult<PagedResponse<DocumentResponse>>> GetNonFinancialPaged([FromQuery] PagedRequest request, [FromQuery] bool treeView = false, CancellationToken ct = default)
+        {
+            return Ok(await _service.GetNonFinancialPagedAsync(request, treeView, ct));
+        }
+
         [HttpGet("unpaid/paged")]
         public async Task<ActionResult<PagedResponse<DocumentResponse>>> GetUnpaidPaged([FromQuery] PagedRequest request, [FromQuery] bool treeView = false, CancellationToken ct = default)
         { 

@@ -101,6 +101,19 @@ namespace Marilog.Client.Services.SystemServices
             var response = await _http.GetCheckedAsync<ApiResponse<IReadOnlyList<DocumentResponse>>>($"{Base}/unpaid?treeView={treeView}", ct);
             return response?.Data ?? [];
         }
+
+
+        public async Task<PagedResponse<DocumentResponse>> GetNonFinancialPagedAsync(PagedRequest request, bool treeView = false, CancellationToken ct = default)
+        {
+            var url = $"{Base}/non-financial/paged?page={request.Page}&pageSize={request.PageSize}&treeView={treeView}";
+
+            return await _http.GetCheckedAsync<PagedResponse<DocumentResponse>>(url, ct) ?? new PagedResponse<DocumentResponse>
+            {
+                Page = request.Page,
+                PageSize = request.PageSize,
+                TotalPages = 0
+            };
+        }
         public async Task<AgingReport> GetAgingAsync(CancellationToken ct = default)
         {
             var response = await _http.GetCheckedAsync<ApiResponse<AgingReport>>($"{Base}/aging", ct);

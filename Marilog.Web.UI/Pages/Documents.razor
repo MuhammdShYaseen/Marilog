@@ -131,6 +131,10 @@ else
                      UnpaidPage="_unpaidPage"
                      UnpaidTotalPages="_unpaidTotalPages"
                      OnUnpaidPageChanged="LoadUnpaidPageAsync"
+                     NonFinancial="_nonFinancial"
+                     NonFinancialPage="_nonFinancialPage"
+                     NonFinancialTotalPages="_nonFinancialTotalPages"
+                     OnNonFinancialPageChanged="LoadNonFinancialPageAsync"
                      @ref="_documentsPage" />
                  }
 
@@ -157,6 +161,9 @@ else
     private const int UnpaidPageSize = 40;
     private int _unpaidPage = 1;
     private int _unpaidTotalPages;
+    private IReadOnlyList<DocumentResponse> _nonFinancial = [];
+    private int _nonFinancialPage = 1;
+    private int _nonFinancialTotalPages;
     [Parameter] public int? Id { get; set; }
     private bool _initialized;
     private int? _shownId;
@@ -228,8 +235,9 @@ else
             var t4 = DocTypeService.GetActiveAsync();
             var t5 = CurrencyService.GetActiveAsync();
             var t6 = PortService.GetActiveAsync();
+            var t7 = DocumentService.GetNonFinancialPagedAsync(new PagedRequest { Page = _nonFinancialPage, PageSize = UnpaidPageSize }, true);
 
-            await Task.WhenAll(t1, t2, t3, t4, t5, t6);
+            await Task.WhenAll(t1, t2, t3, t4, t5, t6, t7);
 
             _unpaid = t1.Result.Items;
             _unpaidTotalPages = t1.Result.TotalPages;
@@ -240,6 +248,8 @@ else
             _docTypes = t4.Result;
             _currencies = t5.Result;
             _ports = t6.Result;
+            _nonFinancial = t7.Result.Items;
+            _nonFinancialTotalPages = t7.Result.TotalPages;
             _templates = await TemplateService.GetAllAsync();
         }
         catch (Exception ex)
@@ -726,11 +736,34 @@ else
         }
     }
 
+    
+    private async Task LoadNonFinancialPageAsync(int page)
+    {
+        _nonFinancialPage = page;
+        _loading = true;
+        try
+        {
+            var response = await DocumentService.GetNonFinancialPagedAsync(
+                new PagedRequest { Page = _nonFinancialPage, PageSize = UnpaidPageSize }, true);
+
+            _nonFinancial = response.Items;
+            _nonFinancialTotalPages = response.TotalPages;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
     private string? DocumentLabel(int documentId)
     {
         var doc = _detail?.Id == documentId
             ? _detail
-            : _unpaid.Concat(_byVessel).Concat(_bySupplier).Concat(_byType)
+            : _unpaid.Concat(_nonFinancial).Concat(_byVessel).Concat(_bySupplier).Concat(_byType)
                      .FirstOrDefault(d => d.Id == documentId);
 
         return doc is null ? null : BuildDocumentLabel(doc);
