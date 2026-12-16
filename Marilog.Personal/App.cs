@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Velopack;
 
 namespace Marilog.Personal
 {
@@ -10,7 +11,10 @@ namespace Marilog.Personal
         [STAThread]
         private static void Main()
         {
-            // Velopack goes here, first thing (step 4), as in Marilog.Ship.
+            // First thing, before any window (as in Marilog.Ship): the installer and the updater start the
+            // program with special arguments, handled here (then the process ends). A downloaded update
+            // is installed here too.
+            VelopackApp.Build().Run();
 
             // One copy per Windows user: a second one would run a second API and the same background jobs
             // on the same database. Opening Marilog again shows the window that is already open.

@@ -425,7 +425,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
                         page.Size(PageSizes.A4.Landscape());
                         page.Margin(1.4f, Unit.Centimetre);
                         page.DefaultTextStyle(x => x.FontSize(9).FontFamily(Az.Font).FontColor(Az.Text));
-
+                        page.AddPrintStamp();
                         page.Header().Element(ComposeHeader($"{title} — Payments", baseCurrency));
                         page.Content().PaddingTop(10).Element(ComposePaymentsContent(report));
                         page.Footer().Element(ComposeFooter("Payment Report", baseCurrency));

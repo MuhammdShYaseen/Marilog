@@ -104,6 +104,18 @@ namespace Marilog.Personal
         {
             try
             {
+
+                // First run on this computer: Personal's database engine (Windows asks for admin rights once).
+                if (!LocalDb.IsInstalled())
+                {
+                    _status.Text = "Installing SQL Server Express LocalDB (one time)…";
+                    if (!await LocalDb.InstallAsync())
+                    {
+                        _status.Text = "Marilog needs SQL Server Express LocalDB.\n\n" +
+                                       "Open Marilog again and choose Yes when Windows asks.\n\nAlt+F4 closes this window.";
+                        return;
+                    }
+                }
                 // Migrations and seeding run here: off the UI thread, so the window stays responsive.
                 // Progress is made here (UI thread), so its reports update the text on the UI thread.
                 var progress = new Progress<string>(text => _status.Text = text);
@@ -121,6 +133,8 @@ namespace Marilog.Personal
 
                 _splash.Visibility = Visibility.Collapsed;
                 _webView.Visibility = Visibility.Visible;
+
+                PersonalUpdater.Start();
             }
             catch (Exception ex)
             {
