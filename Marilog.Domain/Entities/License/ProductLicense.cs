@@ -14,7 +14,7 @@ namespace Marilog.Domain.Entities.SystemEntities
         /// <summary>Signed company license from the license server (LicenseCodec text). Null until activated.</summary>
         public string? LicenseText { get; private set; }
 
-        /// <summary>This installation's key on the license server. Null until activated.</summary>
+        /// <summary>This installation's key on the license server. Changes on every refresh. Null until activated.</summary>
         public string? CompanyKey { get; private set; }
 
         /// <summary>Source of every ship key (ShipUnlockRules.ShipKey). Made once, never changes.</summary>
@@ -48,6 +48,13 @@ namespace Marilog.Domain.Entities.SystemEntities
             LicenseText = licenseText;
             LastRefreshUtc = nowUtc;
             Seen(nowUtc);
+        }
+
+        /// <summary>The license server refused the key (used elsewhere, or a new code was issued): back to "not activated".</summary>
+        public void Deactivate()
+        {
+            LicenseText = null;
+            CompanyKey = null;
         }
 
         /// <summary>Moves forward only: turning the clock back never lowers it.</summary>

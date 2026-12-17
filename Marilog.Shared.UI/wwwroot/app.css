@@ -98,14 +98,5 @@
         }
 
 
-    /* ── App bar title: fills the free space (it replaced MudSpacer); moves the window in Marilog Personal ── */
-    .marilog-drag {
-        flex: 1 1 auto;
-        align-self: stretch;
-        display: flex;
-        align-items: center;
-        min-width: 0;
-        user-select: none;
-        cursor: default;
-    }
+   
 }

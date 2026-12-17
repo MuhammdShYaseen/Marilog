@@ -45,8 +45,9 @@ namespace Marilog.Application.Services.ApplicationServices.Licensing
 
             if (license is null)
                 return new LicenseCheck(false, null,
-                    "Marilog is not activated. Data can be read and backed up, but not changed. " +
-                    "A super admin can activate it from the License page.");
+                    "Marilog is not activated on this computer, or its license was activated on another computer. " +
+                    "Data can be read and backed up, but not changed. A super admin can activate it from the License page " +
+                    "with a new activation code from the customer portal or your provider.");
 
 
             // A license for another edition (e.g. a Personal license on the server): read only.

@@ -76,10 +76,9 @@ namespace Marilog.LicenseServer.Data
             IsTrial = false;   // paid from now on
             return ExpiresOn;
         }
-
         /// <summary>
-        /// New one-time code, valid 7 days. The current office key stops working at once;
-        /// the office keeps its last license until it expires.
+        /// New one-time code, valid 7 days. The current office key stops working at once:
+        /// the office turns read only at its next hourly refresh.
         /// </summary>
         public string NewActivationCode(DateTime nowUtc)
         {
@@ -103,6 +102,12 @@ namespace Marilog.LicenseServer.Data
             Touch(appVersion, nowUtc);
         }
 
+        /// <summary>Every refresh: a new key replaces the old one, so a copy still holding the old key is refused.</summary>
+        public void ReplaceKey(string companyKeyHash, string? appVersion, DateTime nowUtc)
+        {
+            CompanyKeyHash = companyKeyHash;
+            Touch(appVersion, nowUtc);
+        }
         public void Touch(string? appVersion, DateTime nowUtc)
         {
             LastSeenAtUtc = nowUtc;

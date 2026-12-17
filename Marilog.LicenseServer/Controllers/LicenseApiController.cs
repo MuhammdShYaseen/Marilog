@@ -21,7 +21,7 @@ namespace Marilog.LicenseServer.Controllers
             Ok(await service.ActivateAsync(request, appVersion, ClientIp, ct));
 
         [HttpGet(LicenseApi.LicenseRoute)]
-        public async Task<ActionResult<LicenseResponse>> GetLicense(
+        public async Task<ActionResult<ActivateResponse>> GetLicense(
             [FromHeader(Name = LicenseApi.CompanyKeyHeader)] string? companyKey,
             [FromHeader(Name = LicenseApi.AppVersionHeader)] string? appVersion, CancellationToken ct) =>
             Ok(await service.GetLicenseAsync(companyKey, appVersion, ct));

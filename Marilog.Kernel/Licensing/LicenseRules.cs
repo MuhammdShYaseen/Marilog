@@ -7,7 +7,7 @@
         public const int DefaultShipGraceDays = 60;
         public const int MaxGraceDays = 365;
 
-        // The office renews its license every day. A license not renewed for this many days
+        // The office renews its license every hour (and gets a new key each time). A license not renewed for this many days
         // (no internet, the server blocked, or the subscription stopped) makes Marilog read only.
         public const int OfficeOfflineDays = 15;
         public const int OfflineWarningDays = 3;

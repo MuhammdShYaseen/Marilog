@@ -1,7 +1,8 @@
-﻿using System.Net.Http.Json;
-using System.Text.Json;
-using Marilog.Application.Interfaces.Licensing;
+﻿using Marilog.Application.Interfaces.Licensing;
 using Marilog.Kernel.Licensing;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Marilog.Infrastructure.Services.Licensing
 {
@@ -20,10 +21,8 @@ namespace Marilog.Infrastructure.Services.Licensing
 
         public Task<ActivateResponse> ActivateAsync(string activationCode, CancellationToken ct = default) =>
             SendAsync<ActivateResponse>(HttpMethod.Post, LicenseApi.ActivateRoute, null, new ActivateRequest(activationCode), ct);
-
-        public Task<LicenseResponse> GetLicenseAsync(string companyKey, CancellationToken ct = default) =>
-            SendAsync<LicenseResponse>(HttpMethod.Get, LicenseApi.LicenseRoute, companyKey, null, ct);
-
+        public Task<ActivateResponse> GetLicenseAsync(string companyKey, CancellationToken ct = default) =>
+            SendAsync<ActivateResponse>(HttpMethod.Get, LicenseApi.LicenseRoute, companyKey, null, ct);
         public async Task<IReadOnlyList<ShipLicenseItem>> GetShipsAsync(string companyKey, CancellationToken ct = default) =>
             await SendAsync<List<ShipLicenseItem>>(HttpMethod.Get, LicenseApi.ShipsRoute, companyKey, null, ct);
 
@@ -59,7 +58,11 @@ namespace Marilog.Infrastructure.Services.Licensing
                     return await response.Content.ReadFromJsonAsync<T>(ct)
                         ?? throw new InvalidOperationException("The license server sent an empty answer.");
 
-                throw new InvalidOperationException(await ReadErrorAsync(response, ct));
+                var error = await ReadErrorAsync(response, ct);
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                    throw new LicenseKeyReplacedException(error);
+
+                throw new InvalidOperationException(error);
             }
         }
 

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Marilog.Infrastructure.BackgroundServices;
 
-// Every hour: records that Marilog ran (clock check) and, once a day, gets the latest license from the server.
+// Every hour: records that Marilog ran (clock check) and gets the latest license and a new key from the server.
 // If the server cannot be reached the saved license stays in use and the next hour tries again.
 public sealed class LicenseRefreshJob : BackgroundService
 {

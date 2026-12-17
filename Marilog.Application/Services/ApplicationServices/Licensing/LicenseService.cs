@@ -9,7 +9,7 @@ namespace Marilog.Application.Services.ApplicationServices.Licensing
 {
     public sealed class LicenseService : ILicenseService
     {
-        private static readonly TimeSpan RefreshEvery = TimeSpan.FromHours(24);
+        private static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(55);
 
         private readonly IProductLicenseRepository _repo;
         private readonly ILicenseServerClient _server;
@@ -76,7 +76,7 @@ namespace Marilog.Application.Services.ApplicationServices.Licensing
             _gate.Load(row.LicenseText, row.LastSeenUtc);
         }
 
-        /// <summary>Every hour: records that Marilog ran, and asks the server once a day.</summary>
+        /// <summary>Every hour: records that Marilog ran, and renews the license (new key each time).</summary>
         public async Task TickAsync(CancellationToken ct = default)
         {
             var now = DateTime.UtcNow;
@@ -97,10 +97,22 @@ namespace Marilog.Application.Services.ApplicationServices.Licensing
             if (row.CompanyKey is null)
                 throw new InvalidOperationException("Marilog is not activated yet. Enter the activation code first.");
 
-            var answer = await _server.GetLicenseAsync(row.CompanyKey, ct);
+            ActivateResponse answer;
+            try
+            {
+                answer = await _server.GetLicenseAsync(row.CompanyKey, ct);
+            }
+            catch (LicenseKeyReplacedException)
+            {
+                // Another computer renewed with this key, or a new code was issued: read only from now.
+                row.Deactivate();
+                await SaveAndLoadAsync(row, ct);
+                throw;
+            }
+
             EnsureGenuine(answer.License);
 
-            row.SetLicense(answer.License, DateTime.UtcNow);
+            row.SetActivation(answer.CompanyKey, answer.License, DateTime.UtcNow);
             await SaveAndLoadAsync(row, ct);
         }
 

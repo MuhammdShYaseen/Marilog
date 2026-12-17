@@ -37,17 +37,21 @@ namespace Marilog.LicenseServer.Services
             return new ActivateResponse(companyKey, signer.Sign(company.ToLicense(now)));
         }
 
-        /// <summary>Called daily by the office: the latest license, with any renewal or date change.</summary>
-        public async Task<LicenseResponse> GetLicenseAsync(string? companyKey, string? appVersion, CancellationToken ct)
+        /// <summary>
+        /// Called every hour by the office: the latest license and a new key. The old key stops working,
+        /// so only the installation that renewed last keeps working — a copy with the old key is refused.
+        /// </summary>
+        public async Task<ActivateResponse> GetLicenseAsync(string? companyKey, string? appVersion, CancellationToken ct)
         {
             var now = DateTime.UtcNow;
             await using var db = await dbFactory.CreateDbContextAsync(ct);
             var company = await FindCompanyAsync(db, companyKey, ct);
 
-            company.Touch(appVersion, now);
+            var newKey = Secrets.NewCompanyKey();
+            company.ReplaceKey(Secrets.Hash(newKey), appVersion, now);
             await db.SaveChangesAsync(ct);
 
-            return new LicenseResponse(signer.Sign(company.ToLicense(now)));
+            return new ActivateResponse(newKey, signer.Sign(company.ToLicense(now)));
         }
 
         public async Task<IReadOnlyList<ShipLicenseItem>> GetShipsAsync(string? companyKey, CancellationToken ct)
@@ -110,8 +114,9 @@ namespace Marilog.LicenseServer.Services
 
             var hash = Secrets.Hash(companyKey);
             var company = await db.Companies.FirstOrDefaultAsync(x => x.CompanyKeyHash == hash, ct)
-                ?? throw new LicenseApiException(StatusCodes.Status401Unauthorized,
-                    "This installation is not activated, or its key was replaced. Activate again with a new code.");
+                               ?? throw new LicenseApiException(StatusCodes.Status401Unauthorized,
+                    "This license is now used by another Marilog installation, or a new activation code was issued. " +
+                    "Activate again with a new code from the customer portal or your provider.");
 
             if (!company.IsActive)
                 throw new LicenseApiException(StatusCodes.Status403Forbidden,
