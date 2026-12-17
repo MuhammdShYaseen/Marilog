@@ -74,14 +74,9 @@
         @if (_isPhone == false)
         {
             <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
-                       StartIcon="@Icons.Material.Filled.UnfoldMore"
-                       OnClick="() => SetExpandAllAsync(true)">
-                Expand all
-            </MudButton>
-            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
-                       StartIcon="@Icons.Material.Filled.UnfoldLess"
-                       OnClick="() => SetExpandAllAsync(false)">
-                Collapse all
+                       StartIcon="@(_expandAll ? Icons.Material.Filled.UnfoldLess : Icons.Material.Filled.UnfoldMore)"
+                       OnClick="() => SetExpandAllAsync(!_expandAll)">
+                @(_expandAll ? "Collapse all" : "Expand all")
             </MudButton>
         }
     </div>
