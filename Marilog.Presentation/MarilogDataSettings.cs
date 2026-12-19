@@ -22,8 +22,23 @@ namespace Marilog.Presentation
                 ["DailyNotification:EmailSettingsFilePath"] = Path.Combine(MarilogPaths.Config, "notification-email-settings.json"),
                 ["DailyNotification:ScheduleFilePath"] = Path.Combine(MarilogPaths.Config, "notification-schedule.json"),
                 ["MapTiles:StoragePath"] = MarilogPaths.MapTiles,
-                ["Encryption:Key"] = MachineKey.Compute()
+                ["Encryption:Key"] = EncryptionKey()
             };
+        }
+
+
+        // An existing Keys\encryption.key (from before the hardware key) is kept, so secrets saved with it still open.
+        // Nothing creates this file any more: new installations use the hardware key.
+        private static string EncryptionKey()
+        {
+            var file = Path.Combine(MarilogPaths.Keys, "encryption.key");
+            if (File.Exists(file))
+            {
+                var key = File.ReadAllText(file).Trim();
+                if (key != "")
+                    return key;
+            }
+            return MachineKey.Compute();
         }
     }
 }
