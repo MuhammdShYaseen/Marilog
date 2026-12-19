@@ -1,11 +1,10 @@
 ﻿using Marilog.Kernel;
-using System.Security.Cryptography;
 
 namespace Marilog.Presentation
 {
     /// <summary>
     /// The data settings of every office program (Visual Studio, Server, Personal): everything in C:\Marilog,
-    /// with the same file names, and one encryption key per computer in Keys\encryption.key.
+    /// with the same file names. The encryption key comes from this computer's hardware (MachineKey).
     /// </summary>
     public static class MarilogDataSettings
     {
@@ -23,17 +22,8 @@ namespace Marilog.Presentation
                 ["DailyNotification:EmailSettingsFilePath"] = Path.Combine(MarilogPaths.Config, "notification-email-settings.json"),
                 ["DailyNotification:ScheduleFilePath"] = Path.Combine(MarilogPaths.Config, "notification-schedule.json"),
                 ["MapTiles:StoragePath"] = MarilogPaths.MapTiles,
-                ["Encryption:Key"] = EncryptionKey()
+                ["Encryption:Key"] = MachineKey.Compute()
             };
-        }
-
-        // Made on first run, then never changed: it encrypts saved secrets (e-mail password, AI keys).
-        private static string EncryptionKey()
-        {
-            var file = Path.Combine(MarilogPaths.Keys, "encryption.key");
-            if (!File.Exists(file))
-                File.WriteAllText(file, Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
-            return File.ReadAllText(file).Trim();
         }
     }
 }

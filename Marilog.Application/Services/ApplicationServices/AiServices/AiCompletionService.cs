@@ -6,6 +6,7 @@ using Marilog.Domain.Interfaces.Repositories;
 using Marilog.Kernel.Enums;
 using Microsoft.EntityFrameworkCore;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 
 namespace Marilog.Application.Services.ApplicationServices.AiServices
 {
@@ -81,6 +82,18 @@ namespace Marilog.Application.Services.ApplicationServices.AiServices
                 ?? throw new KeyNotFoundException($"AI provider {providerId} not found.");
 
         private string? DecryptKey(AiProvider provider)
-            => provider.ApiKeyEncrypted is null ? null : _encryption.Decrypt(provider.ApiKeyEncrypted);
+        {
+            if (provider.ApiKeyEncrypted is null) return null;
+            try
+            {
+                return _encryption.Decrypt(provider.ApiKeyEncrypted);
+            }
+            catch (CryptographicException)
+            {
+                // The key comes from the hardware: a key saved on another computer can't be read here.
+                throw new InvalidOperationException(
+                    $"The API key of '{provider.Name}' was saved on another computer. Enter it again in the AI provider settings.");
+            }
+        }
     }
 }

@@ -55,6 +55,13 @@
     <Compile Include="..\Marilog.Infrastructure\Services\OCR\PdfConversionService.cs" Link="Services\Files\Linked\PdfConversionService.cs" />
     <Compile Include="..\Marilog.Infrastructure\Services\OCR\PdfDirectTextExtractor.cs" Link="Services\Files\Linked\PdfDirectTextExtractor.cs" />
     <Compile Include="..\Marilog.Infrastructure\Services\OCR\PdfThumbnailGenerator.cs" Link="Services\Files\Linked\PdfThumbnailGenerator.cs" />
+    <!-- OCR: the same services as Marilog, using the tools in C:\Marilog\Tools. -->
+    <Compile Include="..\Marilog.Infrastructure\Interfaces\OCR\ISearchablePdfService.cs" Link="Services\Files\Linked\ISearchablePdfService.cs" />
+    <Compile Include="..\Marilog.Infrastructure\Interfaces\OCR\IPdfCompressionService.cs" Link="Services\Files\Linked\IPdfCompressionService.cs" />
+    <Compile Include="..\Marilog.Infrastructure\Services\OCR\OcrTools.cs" Link="Services\Files\Linked\OcrTools.cs" />
+    <Compile Include="..\Marilog.Infrastructure\Services\OCR\OcrMyPdfService.cs" Link="Services\Files\Linked\OcrMyPdfService.cs" />
+    <Compile Include="..\Marilog.Infrastructure\Services\OCR\GhostscriptPdfCompressionService.cs" Link="Services\Files\Linked\GhostscriptPdfCompressionService.cs" />
+    <Compile Include="..\Marilog.Infrastructure\Models\OCR\*.cs" Link="Services\Files\Linked\%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- App.xaml as a Page: WPF must not generate a second Main. -->
   <ItemGroup>

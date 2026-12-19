@@ -7,6 +7,7 @@
     ///   Files     attachments
     ///   Backup    backups (staging for the office, zips for the ship)
     ///   Logs, Keys, Config, MapTiles
+    ///   Tools     OCR tools (Python + OCRmyPDF, Tesseract, Ghostscript), shared by every program
     ///   Ship      the ship program: ship.db and its files
     /// The office database is MarilogDb in every edition.
     /// </summary>
@@ -23,6 +24,7 @@
         public static string Config => Path.Combine(Root, "Config");
         public static string MapTiles => Path.Combine(Root, "MapTiles");
         public static string Ship => Path.Combine(Root, "Ship");
+        public static string Tools => Path.Combine(Root, "Tools");
 
         /// <summary>The office folders (the ship program makes its own).</summary>
         public static void CreateOfficeFolders()

@@ -72,6 +72,8 @@ namespace Marilog.Ship
             services.AddSingleton<IFileStorageProvider, ShipFileStorageProvider>();
             services.AddSingleton<IPdfConversionService, PdfConversionService>();
             services.AddSingleton<IPdfDirectTextExtractor, PdfDirectTextExtractor>();
+            services.AddSingleton<ISearchablePdfService, OcrMyPdfService>();
+            services.AddSingleton<IPdfCompressionService, GhostscriptPdfCompressionService>();
 #pragma warning disable CA1416 // Windows only
             services.AddSingleton<IThumbnailGenerator, PdfThumbnailGenerator>();
 #pragma warning restore CA1416

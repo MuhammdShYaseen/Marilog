@@ -9,24 +9,10 @@ namespace Marilog.Infrastructure.Services.OCR
     public sealed class GhostscriptPdfCompressionService : IPdfCompressionService
     {
         private readonly ILogger<GhostscriptPdfCompressionService> _logger;
-        private readonly string _gsExecutable;
 
         public GhostscriptPdfCompressionService(ILogger<GhostscriptPdfCompressionService> logger)
         {
             _logger = logger;
-            _gsExecutable = ResolveGsExecutable();
-        }
-
-        private static string ResolveGsExecutable()
-        {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                // نفضل console (c) عشان ما تفتح نافذة، ونفضل 64-bit
-                return Environment.Is64BitOperatingSystem ? "gswin64c" : "gswin32c";
-            }
-
-            // Linux/macOS
-            return "gs";
         }
 
         public async Task<bool> CompressAsync(string pdfPath, CancellationToken ct = default)
@@ -36,14 +22,7 @@ namespace Marilog.Infrastructure.Services.OCR
             var tempPath = pdfPath + ".compressed.tmp";
             var originalSize = new FileInfo(pdfPath).Length;
 
-            var psi = new ProcessStartInfo
-            {
-                FileName = _gsExecutable,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
+            var psi = OcrTools.Ghostscript();
 
             // /ebook = ~150 DPI للصور، توازن ممتاز جودة/حجم (هذا نفس الـ preset اللي PDF24 يستخدمه بالوضع الافتراضي)
             // لو الجودة مهمة أكثر من الحجم، استخدم /printer بدل /ebook (300 DPI)

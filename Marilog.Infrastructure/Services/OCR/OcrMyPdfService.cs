@@ -11,24 +11,10 @@ namespace Marilog.Infrastructure.Services.OCR
     internal class OcrMyPdfService : ISearchablePdfService
     {
         private readonly ILogger<OcrMyPdfService> _logger;
-        private readonly string _ocrMyPdfExecutable;
 
         public OcrMyPdfService(ILogger<OcrMyPdfService> logger)
         {
             _logger = logger;
-
-            _ocrMyPdfExecutable = ResolveOcrMyPdfExecutable();
-        }
-
-        private static string ResolveOcrMyPdfExecutable()
-        {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                return "ocrmypdf";
-            }
-
-            // Linux / macOS
-            return "ocrmypdf";
         }
 
         public async Task<OcrDocumentResult> ProcessAsync(
@@ -47,14 +33,7 @@ namespace Marilog.Infrastructure.Services.OCR
             var tempOutputPath = outputPdfPath + ".ocrmypdf.tmp";
             var sidecarPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.sidecar.txt");
 
-            var psi = new ProcessStartInfo
-            {
-                FileName = _ocrMyPdfExecutable,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
+            var psi = OcrTools.OcrMyPdf();
 
             // --skip-text: لا يلمس الصفحات النصية، تماماً زي منطق PageAnalyzer عندك
             // --rasterizer pypdfium: يتجنب الاعتماد على Ghostscript AGPL في خطوة الرندرة
