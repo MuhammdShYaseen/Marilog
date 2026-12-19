@@ -1,4 +1,5 @@
-﻿using Marilog.Ship.Domain.Entities;
+﻿using Marilog.Kernel;
+using Marilog.Ship.Domain.Entities;
 using Marilog.Ship.Services.License;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,15 +10,14 @@ namespace Marilog.Ship.Data
 {
     /// <summary>
     /// Everything the ship program keeps is in one folder, so a backup is a copy of that folder
-    /// (with the program closed):
-    ///   C:\Users\Public\Documents\Marilog Ship\ship.db   ← database
-    ///   C:\Users\Public\Documents\Marilog Ship\Files\    ← attachments, previews, thumbnails
-    /// Public Documents: visible in Explorer, the same for every Windows user on the PC, and not synced by OneDrive.
+    /// (with the program closed). It is in the data folder of every Marilog program (MarilogPaths):
+    ///   C:\Marilog\Ship\ship.db   ← database
+    ///   C:\Marilog\Ship\Files\    ← attachments, previews, thumbnails
+    /// The same for every Windows user on the PC (ShareDataFolder), and not synced by OneDrive.
     /// </summary>
     public static class ShipDatabase
     {
-        public static string DataFolder { get; } = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments), "Marilog Ship");
+        public static string DataFolder { get; } = MarilogPaths.Ship;
 
         public static string FilePath { get; } = Path.Combine(DataFolder, "ship.db");
 

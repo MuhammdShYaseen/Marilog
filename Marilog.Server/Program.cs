@@ -1,10 +1,10 @@
-﻿using Marilog.Kernel.Licensing;
+﻿using Marilog.Kernel;
+using Marilog.Kernel.Licensing;
 using Marilog.Presentation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
-using System.Security.Cryptography;
 
 namespace Marilog.Server
 {
@@ -34,10 +34,8 @@ namespace Marilog.Server
             builder.Configuration.Sources.Clear();
             builder.Configuration.AddJsonFile(
                 Path.Combine(AppContext.BaseDirectory, "server.settings.json"), optional: false);
-            ServerPaths.Use(builder.Configuration["Server:DataFolder"]);
-            ServerPaths.CreateAll();
 
-            var port = builder.Configuration.GetValue("Server:Port", 80);
+            var port = int.TryParse(builder.Configuration["Server:Port"], out var setPort) ? setPort : 80;
             var url = $"http://{Environment.MachineName.ToLowerInvariant()}:{port}/";
             builder.Configuration.AddInMemoryCollection(Settings(builder.Configuration, url));
 
@@ -47,45 +45,27 @@ namespace Marilog.Server
             builder.Host.UseWindowsService(options => options.ServiceName = "Marilog");
 
             // Migrations, the first data and the license run in here (MarilogApiHost.Build), as in Personal.
-            var app = MarilogApiHost.Build(builder, web => WebClientHosting.Serve(web, ServerPaths.WebClient));
+            var app = MarilogApiHost.Build(builder, web => WebClientHosting.Serve(web, WebClientFolder));
             app.Run();
         }
 
-        // ── Settings: every path points into the data folder ─────────────────────────────
+        /// <summary>The published Marilog.Web.Client, next to the exe (see PublishWebClient in the csproj).</summary>
+        private static string WebClientFolder => Path.Combine(AppContext.BaseDirectory, "webclient", "wwwroot");
 
         private static Dictionary<string, string?> Settings(IConfiguration config, string url)
         {
             // SQL Server 2025 Express, installed with Marilog as the instance MARILOG.
-            var sqlServer = config["Server:SqlServer"] ?? @".\MARILOG";
-            var database = config["Server:Database"] ?? "Marilog";
+            var sqlServer = config["Server:SqlServer"];
+            if (string.IsNullOrWhiteSpace(sqlServer)) sqlServer = @".\MARILOG";
 
-            return new()
-            {
-                ["ConnectionStrings:DefaultConnection"] =
-                    $"Server={sqlServer};Database={database};Integrated Security=True;TrustServerCertificate=True",
-                ["Database:Provider"] = "SqlServer",
-                ["FileStorage:BasePath"] = ServerPaths.Files,
-                ["Backup:SqlServerStagingPath"] = ServerPaths.Backup,
-                ["LogFiles:Directory"] = ServerPaths.Logs,
-                ["DataProtection:KeysPath"] = ServerPaths.Keys,
-                ["AuditSettings:FilePath"] = Path.Combine(ServerPaths.Config, "audit-settings.json"),
-                ["DailyNotification:EmailSettingsFilePath"] = Path.Combine(ServerPaths.Config, "notification-email-settings.json"),
-                ["DailyNotification:ScheduleFilePath"] = Path.Combine(ServerPaths.Config, "notification-schedule.json"),
-                ["DailyNotification:AppUrl"] = url,
-                ["MapTiles:StoragePath"] = ServerPaths.MapTiles,
-                ["Urls:Frontend"] = url,
-                ["Urls:Presentation"] = url,
-                ["Encryption:Key"] = EncryptionKey()
-            };
-        }
-
-        // One random key per installation, made on first run. It encrypts saved secrets (e-mail password).
-        private static string EncryptionKey()
-        {
-            var file = Path.Combine(ServerPaths.Keys, "encryption.key");
-            if (!File.Exists(file))
-                File.WriteAllText(file, Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
-            return File.ReadAllText(file).Trim();
+            var settings = MarilogDataSettings.Paths();
+            settings["ConnectionStrings:DefaultConnection"] =
+                $"Server={sqlServer};Database={MarilogPaths.DatabaseName};Integrated Security=True;TrustServerCertificate=True";
+            settings["Database:Provider"] = "SqlServer";
+            settings["DailyNotification:AppUrl"] = url;
+            settings["Urls:Frontend"] = url;
+            settings["Urls:Presentation"] = url;
+            return settings;
         }
     }
 }

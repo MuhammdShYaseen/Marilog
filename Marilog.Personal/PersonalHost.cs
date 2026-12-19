@@ -1,4 +1,5 @@
-﻿using Marilog.Kernel.Licensing;
+﻿using Marilog.Kernel;
+using Marilog.Kernel.Licensing;
 using Marilog.Presentation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -7,7 +8,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using System.Net;
 using System.Net.Sockets;
-using System.Security.Cryptography;
 
 namespace Marilog.Personal
 {
@@ -21,7 +21,7 @@ namespace Marilog.Personal
         // A fixed port keeps the browser cache between runs (it is per address). Another one if taken.
         private const int PreferredPort = 51780;
         private const string LocalDbServer = @"(localdb)\MSSQLLocalDB";
-        private const string DatabaseName = "MarilogPersonal";
+        private const string DatabaseName = MarilogPaths.DatabaseName;
 
         private static string ConnectionString(string database) =>
             $"Server={LocalDbServer};Database={database};Integrated Security=True;TrustServerCertificate=True";
@@ -35,6 +35,7 @@ namespace Marilog.Personal
             ProgramEdition.Set(LicenseEdition.Personal);
 
             PersonalPaths.CreateAll();
+            MarilogPaths.CreateOfficeFolders();
 
             progress.Report("Preparing the database…");
             EnsureDatabase();
@@ -75,45 +76,29 @@ namespace Marilog.Personal
             _app = null;
         }
 
-        // ── Settings: every path points into the data folder ─────────────────────────────
+        // ── Settings: the shared data folders (MarilogDataSettings) plus Personal's own ─────
 
-        private static Dictionary<string, string?> Settings(string url) => new()
+        private static Dictionary<string, string?> Settings(string url)
         {
-            ["ConnectionStrings:DefaultConnection"] = ConnectionString(DatabaseName),
-            ["Database:Provider"] = "SqlServer",
-            ["FileStorage:BasePath"] = PersonalPaths.Files,
-            ["Backup:SqlServerStagingPath"] = PersonalPaths.Backup,
-            ["LogFiles:Directory"] = PersonalPaths.Logs,
-            ["DataProtection:KeysPath"] = PersonalPaths.Keys,
-            ["AuditSettings:FilePath"] = Path.Combine(PersonalPaths.Config, "audit-settings.json"),
-            ["DailyNotification:EmailSettingsFilePath"] = Path.Combine(PersonalPaths.Config, "notification-email-settings.json"),
-            ["DailyNotification:ScheduleFilePath"] = Path.Combine(PersonalPaths.Config, "notification-schedule.json"),
-            ["DailyNotification:AppUrl"] = url,
-            ["MapTiles:StoragePath"] = PersonalPaths.MapTiles,
-            ["Urls:Frontend"] = url,
-            ["Urls:Presentation"] = url,
-            ["Encryption:Key"] = EncryptionKey(),
-            ["Auth:StaySignedIn"] = "true"
-        };
-
-        // One random key per installation, made on first run. It encrypts saved secrets (e-mail password).
-        private static string EncryptionKey()
-        {
-            var file = Path.Combine(PersonalPaths.Keys, "encryption.key");
-            if (!File.Exists(file))
-                File.WriteAllText(file, Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
-            return File.ReadAllText(file).Trim();
+            var settings = MarilogDataSettings.Paths();
+            settings["ConnectionStrings:DefaultConnection"] = ConnectionString(DatabaseName);
+            settings["Database:Provider"] = "SqlServer";
+            settings["DailyNotification:AppUrl"] = url;
+            settings["Urls:Frontend"] = url;
+            settings["Urls:Presentation"] = url;
+            settings["Auth:StaySignedIn"] = "true";
+            return settings;
         }
 
-        // ── Database: created with its files in the data folder (not LocalDB's default place) ──
+        // ── Database: created with its files in C:\Marilog\Db (not LocalDB's default place) ──
 
         private static void EnsureDatabase()
         {
-            var mdf = Path.Combine(PersonalPaths.Database, DatabaseName + ".mdf").Replace("'", "''");
-            var ldf = Path.Combine(PersonalPaths.Database, DatabaseName + "_log.ldf").Replace("'", "''");
+            var mdf = Path.Combine(MarilogPaths.Db, DatabaseName + ".mdf").Replace("'", "''");
+            var ldf = Path.Combine(MarilogPaths.Db, DatabaseName + "_log.ldf").Replace("'", "''");
 
             // Files there but LocalDB doesn't know the database (LocalDB reinstalled): attach them.
-            var create = File.Exists(Path.Combine(PersonalPaths.Database, DatabaseName + ".mdf"))
+            var create = File.Exists(Path.Combine(MarilogPaths.Db, DatabaseName + ".mdf"))
                 ? $"CREATE DATABASE [{DatabaseName}] ON (FILENAME = N'{mdf}'), (FILENAME = N'{ldf}') FOR ATTACH"
                 : $"CREATE DATABASE [{DatabaseName}] ON (NAME = N'{DatabaseName}', FILENAME = N'{mdf}') " +
                   $"LOG ON (NAME = N'{DatabaseName}_log', FILENAME = N'{ldf}')";

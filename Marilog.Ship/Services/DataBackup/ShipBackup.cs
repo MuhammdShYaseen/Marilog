@@ -1,6 +1,7 @@
-﻿using System.IO.Compression;
+﻿using Marilog.Kernel;
 using Marilog.Ship.Data;
 using Microsoft.Data.Sqlite;
+using System.IO.Compression;
 
 namespace Marilog.Ship.Services.DataBackup
 {
@@ -13,10 +14,9 @@ namespace Marilog.Ship.Services.DataBackup
     {
         private const string FolderSettingFile = "backup-folder.txt";
 
-        public static string DefaultFolder => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Marilog Ship Backups");
+        public static string DefaultFolder => MarilogPaths.Backup;
 
-        /// <summary>The folder used last time (kept in the data folder), else Documents\Marilog Ship Backups.</summary>
+        /// <summary>The folder used last time (kept in the data folder), else C:\Marilog\Backup.</summary>
         public static string GetFolder()
         {
             var setting = Path.Combine(ShipDatabase.DataFolder, FolderSettingFile);
