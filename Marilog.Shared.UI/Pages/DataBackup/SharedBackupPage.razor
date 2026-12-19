@@ -32,8 +32,10 @@
            CREATE BACKUP
            ========================= *@
 
+        @if (ShowBackup)
+        {
         <MudItem xs="12"
-                 md="6">
+                 md="@ColumnWidth">
 
             <MudPaper Outlined="true"
                       Class="pa-5 h-100">
@@ -104,15 +106,18 @@
 
             </MudPaper>
 
-        </MudItem>
+            </MudItem>
+        }
 
 
         @* =========================
            RESTORE BACKUP
            ========================= *@
 
+       @if (ShowRestore)
+        {
         <MudItem xs="12"
-                 md="6">
+                 md="@ColumnWidth">
 
             <MudPaper Outlined="true"
                       Class="pa-5 h-100">
@@ -255,7 +260,8 @@
 
             </MudPaper>
 
-        </MudItem>
+            </MudItem>
+        }
 
     </MudGrid>
 
@@ -275,6 +281,15 @@
     [Parameter]
     public EventCallback<IBrowserFile> OnUploadRestoreFileClicked { get; set; }
 
+    
+    [Parameter]
+    public bool ShowBackup { get; set; } = true;
+
+    [Parameter]
+    public bool ShowRestore { get; set; } = true;
+
+    // One card fills the row, two share it
+    private int ColumnWidth => ShowBackup && ShowRestore ? 6 : 12;
 
     private IReadOnlyList<IBrowserFile>? _files;
     private bool _allowActions = false;

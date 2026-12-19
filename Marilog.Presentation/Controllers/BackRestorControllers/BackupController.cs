@@ -14,7 +14,7 @@ namespace Marilog.Presentation.Controllers.BackRestorControllers
 {
     [ApiController]
     [Route("api/backup")]
-    [Authorize(Policy = AuthPolicies.SuperAdmin)]
+    [Authorize]
     public class BackupController : ControllerBase
     {
         // Backups being built, or ready and waiting to be downloaded.
@@ -34,7 +34,7 @@ namespace Marilog.Presentation.Controllers.BackRestorControllers
         }
 
         // ── Backup in the background ─────────────────────────────
-
+        [RequirePermission(AppScreen.DataBackup)]
         [HttpPost("jobs")]
         public ActionResult<ApiResponse<BackupJobResponse>> StartBackup()
         {
@@ -55,7 +55,7 @@ namespace Marilog.Presentation.Controllers.BackRestorControllers
 
             return Ok(ApiResponse<BackupJobResponse>.Ok(job.ToResponse()));
         }
-
+        [RequirePermission(AppScreen.DataBackup)]
         [HttpGet("jobs/{token}")]
         public ActionResult<ApiResponse<BackupJobResponse>> GetBackup(string token)
         {
@@ -80,7 +80,7 @@ namespace Marilog.Presentation.Controllers.BackRestorControllers
         }
 
         // ── Direct backup (old way) ──────────────────────────────
-
+        [RequirePermission(AppScreen.DataBackup)]
         [HttpGet("create")]
         [DisableRequestSizeLimit]
         public async Task<IActionResult> CreateBackup(CancellationToken ct)
@@ -109,7 +109,7 @@ namespace Marilog.Presentation.Controllers.BackRestorControllers
         }
 
         // ── Restore ──────────────────────────────────────────────
-
+        [RequirePermission(AppScreen.DataRestore)]
         [HttpPost("restore")]
         [DisableRequestSizeLimit]
         [RequestFormLimits(MultipartBodyLengthLimit = long.MaxValue)]

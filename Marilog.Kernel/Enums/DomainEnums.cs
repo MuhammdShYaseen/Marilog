@@ -95,7 +95,9 @@
     public enum AppScreen
     {
         FinancialDashboard = 1,
-        OperationalDashboard = 2
+        OperationalDashboard = 2,
+        DataBackup = 3,
+        DataRestore = 4
     }
     public enum PermissionTargetKind
     {

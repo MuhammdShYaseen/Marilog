@@ -2,12 +2,9 @@
 using Marilog.Presentation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
-using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -63,7 +60,7 @@ namespace Marilog.Personal
 
             // Migrations, the first data and the license run in here (MarilogApiHost.Build).
             progress.Report("Updating the database…");
-            _app = MarilogApiHost.Build(builder, ServeWebClient);
+            _app = MarilogApiHost.Build(builder, app => WebClientHosting.Serve(app, PersonalPaths.WebClient));
 
             progress.Report("Starting Marilog…");
             await _app.StartAsync();
@@ -127,41 +124,6 @@ namespace Marilog.Personal
             command.CommandText = $"IF DB_ID(N'{DatabaseName}') IS NULL {create}";
             command.ExecuteNonQuery();
             // Migrations, the admin and the first data then run in MarilogApiHost, as on the server.
-        }
-
-        // ── Web pages ────────────────────────────────────────────────────────────────────
-
-        private static void ServeWebClient(WebApplication app)
-        {
-            var files = new PhysicalFileProvider(PersonalPaths.WebClient);
-
-            // Tells Marilog.Web.Client that the API is on this same address (its Program.cs).
-            app.Use(async (context, next) =>
-            {
-                if (context.Request.Path.Equals("/appsettings.json", StringComparison.OrdinalIgnoreCase))
-                {
-                    context.Response.ContentType = "application/json";
-                    await context.Response.WriteAsync("{\"ApiSettings\":{\"SameOrigin\":\"true\"}}");
-                    return;
-                }
-                await next();
-            });
-
-            // No file comes from the cache unchecked: after an update the same names hold new content.
-            var staticFiles = new StaticFileOptions
-            {
-                FileProvider = files,
-                ServeUnknownFileTypes = true,
-                // Every file is checked again on each load (a 304 when unchanged: nothing on 127.0.0.1).
-                // Otherwise WebView2 keeps old copies of marilog.js, app.css... after an update.
-                OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache"
-            };
-
-            app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
-            app.UseStaticFiles(staticFiles);
-
-            // Page addresses (/vessels, /documents/12...) load index.html; the pages handle sign-in themselves.
-            app.MapFallbackToFile("index.html", staticFiles).AllowAnonymous();
         }
 
         // ── Port ─────────────────────────────────────────────────────────────────────────

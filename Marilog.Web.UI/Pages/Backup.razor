@@ -1,9 +1,11 @@
-﻿@attribute [Authorize(Roles = CookieAuthStateProvider.SuperAdminRole)]
+﻿@attribute [Authorize]
 @page "/admin/backup"
 @using Marilog.Contracts.Interfaces.DataManagment
+@using Marilog.Kernel.Enumerations
 @using Marilog.Kernel.Enums
 @using Marilog.Shared.UI.Pages.DataBackup
-@using Marilog.Web.UI.Auth
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
 @using MudBlazor
 @inject IFullBackupService BackupService
@@ -12,12 +14,43 @@
 @inject ISnackbar Snackbar
 @implements IDisposable
 
-<SharedBackupPage OnDownloadBackupClicked="DownloadBackupFile"
-                  OnUploadRestoreFileClicked="UploadRestoreFile"
-                  FileExtension="@BackupService.FileExtension" />
+@if (!_loaded)
+{
+}
+else if (!_canBackup && !_canRestore)
+{
+    <ForbiddenPage />
+}
+else
+{
+    <SharedBackupPage ShowBackup="_canBackup"
+                      ShowRestore="_canRestore"
+                      OnDownloadBackupClicked="DownloadBackupFile"
+                      OnUploadRestoreFileClicked="UploadRestoreFile"
+                      FileExtension="@BackupService.FileExtension" />
+}
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
     private readonly CancellationTokenSource _cts = new();
+
+    private bool _loaded;
+    private bool _canBackup;
+    private bool _canRestore;
+
+    // Each card shows only with its own permission. Cosmetic: the server is the real gate.
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+        {
+            var permissions = (await AuthState).User.GetPermissions();
+            _canBackup = permissions.Can(AppScreen.DataBackup);
+            _canRestore = permissions.Can(AppScreen.DataRestore);
+        }
+
+        _loaded = true;
+    }
 
     // The server builds the file in the background; once ready, the browser downloads it itself
     // (its own progress bar, and the file never passes through the app's memory).
