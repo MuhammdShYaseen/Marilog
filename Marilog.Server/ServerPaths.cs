@@ -1,9 +1,9 @@
 ﻿namespace Marilog.Server
 {
     /// <summary>
-    /// Where Marilog Server keeps its data: C:\ProgramData\Marilog, for the whole computer
-    /// (a Windows service has no user profile). Outside the program folder: an update
-    /// replaces that folder, and the data must survive it.
+    /// Where Marilog Server keeps its data: C:\Marilog by default (Server:DataFolder in
+    /// server.settings.json can move it). Outside the program folder: an update replaces
+    /// that folder, and the data must survive it.
     /// </summary>
     public static class ServerPaths
     {

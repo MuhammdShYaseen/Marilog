@@ -1,0 +1,7 @@
+{
+  "Server": {
+    "Port": 8080,
+    "SqlServer": ".\\SQLEXPRESS",
+    "Database": "MarilogServerTest"
+  }
+}

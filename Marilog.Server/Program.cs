@@ -20,8 +20,6 @@ namespace Marilog.Server
             // This program is Marilog Server: it takes Server licenses only (code, never a setting).
             ProgramEdition.Set(LicenseEdition.Server);
 
-            ServerPaths.CreateAll();
-
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions
             {
                 Args = args,
