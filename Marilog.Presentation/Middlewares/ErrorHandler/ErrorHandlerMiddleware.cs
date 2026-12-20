@@ -80,7 +80,7 @@ namespace Marilog.Presentation.Middlewares.ErrorHandler
                 ErrorSummary = isDevelopment ? safeErrorDetails : null,
             };
 
-            await context.Response.WriteAsync(JsonSerializer.Serialize(response));
+            await context.Response.WriteAsync(JsonSerializer.Serialize(response, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         }
 
         private static SafeErrorDetails BuildSafeErrorDetails(Exception ex)

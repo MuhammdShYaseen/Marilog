@@ -39,7 +39,7 @@ namespace Marilog.Presentation.Extensions
         {
             null => null,
             string s => s,
-            ProblemDetails pd => pd.Detail ?? pd.Title,
+            ProblemDetails pd => pd.Detail,
             // anonymous objects such as new { message = "..." }
             _ => value.GetType().GetProperty("message")?.GetValue(value) as string
               ?? value.GetType().GetProperty("Message")?.GetValue(value) as string
