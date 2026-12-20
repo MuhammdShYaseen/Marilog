@@ -125,15 +125,15 @@ namespace Marilog.Presentation.Controllers.SystemControllers
 
 
         [HttpGet("non-financial/paged")]
-        public async Task<ActionResult<PagedResponse<DocumentResponse>>> GetNonFinancialPaged([FromQuery] PagedRequest request, [FromQuery] bool treeView = false, CancellationToken ct = default)
+        public async Task<ActionResult<ApiResponse<PagedResponse<DocumentResponse>>>> GetNonFinancialPaged([FromQuery] PagedRequest request, [FromQuery] bool treeView = false, CancellationToken ct = default)
         {
-            return Ok(await _service.GetNonFinancialPagedAsync(request, treeView, ct));
+            return Ok(ApiResponse<PagedResponse<DocumentResponse>>.Ok(await _service.GetNonFinancialPagedAsync(request, treeView, ct)));
         }
 
         [HttpGet("unpaid/paged")]
-        public async Task<ActionResult<PagedResponse<DocumentResponse>>> GetUnpaidPaged([FromQuery] PagedRequest request, [FromQuery] bool treeView = false, CancellationToken ct = default)
-        { 
-            return Ok(await _service.GetUnpaidPagedAsync(request, treeView, ct)); 
+        public async Task<ActionResult<ApiResponse<PagedResponse<DocumentResponse>>>> GetUnpaidPaged([FromQuery] PagedRequest request, [FromQuery] bool treeView = false, CancellationToken ct = default)
+        {
+            return Ok(ApiResponse<PagedResponse<DocumentResponse>>.Ok(await _service.GetUnpaidPagedAsync(request, treeView, ct)));
         }
 
 
@@ -158,9 +158,9 @@ namespace Marilog.Presentation.Controllers.SystemControllers
 
         // GET api/documents/assets?page=1&pageSize=20&side=AssetPurchase&vesselId=3 ...
         [HttpGet("assets")]
-        public async Task<ActionResult<PagedResponse<DocumentResponse>>> GetFilteredAssets(
+        public async Task<ActionResult<ApiResponse<PagedResponse<DocumentResponse>>>> GetFilteredAssets(
             [FromQuery] DocumentFilterOptions options, [FromQuery] PagedRequest request, CancellationToken ct = default)
-            => Ok(await _service.GetFilteredAssetsAsync(options, request, ct));
+                 => Ok(ApiResponse<PagedResponse<DocumentResponse>>.Ok(await _service.GetFilteredAssetsAsync(options, request, ct)));
 
         [HttpGet("{id:int}/children")]
         public async Task<ActionResult<IReadOnlyList<DocumentResponse>>> GetChildren(int id, CancellationToken ct)
@@ -270,10 +270,10 @@ namespace Marilog.Presentation.Controllers.SystemControllers
         // ─────────────────────────────────────────────
 
         [HttpPost("{id:int}/items")]
-        public async Task<ActionResult<DocumentItemResponse>> AddItem(int id, [FromBody] AddDocumentItemRequest request, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<DocumentItemResponse>>> AddItem(int id, [FromBody] AddDocumentItemRequest request, CancellationToken ct)
         {
             var item = await _service.AddItemAsync(id, request.ProductName, request.Quantity, request.UnitPrice, request.Unit, ct);
-            return Ok(item);
+            return Ok(ApiResponse<DocumentItemResponse>.Ok(item));
         }
 
         [HttpPost("{documentId:int}/items/batch")]
@@ -311,7 +311,7 @@ namespace Marilog.Presentation.Controllers.SystemControllers
 
         [HttpGet("item-price-history")]
         [ProducesResponseType(typeof(IReadOnlyList<PriceHistoryResponse>), StatusCodes.Status200OK)]
-        public async Task<ActionResult<IReadOnlyList<PriceHistoryResponse>>> GetPriceHistory([FromQuery] string productName, [FromQuery] DateOnly? from,
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<PriceHistoryResponse>>>> GetPriceHistory([FromQuery] string productName, [FromQuery] DateOnly? from,
                                                                                              [FromQuery] DateOnly? to, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(productName))
@@ -319,7 +319,7 @@ namespace Marilog.Presentation.Controllers.SystemControllers
 
             var result = await _service.GetPriceHistoryAsync(productName, from, to, cancellationToken);
 
-            return Ok(result);
+            return Ok(ApiResponse<IReadOnlyList<PriceHistoryResponse>>.Ok(result));
         }
 
         //---------------------------------------------
@@ -327,19 +327,19 @@ namespace Marilog.Presentation.Controllers.SystemControllers
         //---------------------------------------------
         [RequirePermission(EntityType.DocumentAdjustment, PermissionAction.Create)]
         [HttpPost("adjustments")]
-        public async Task<ActionResult<AdjustmentResponse>> AddAdjustment([FromBody] CreateAdjustmentRequest request, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<AdjustmentResponse>>> AddAdjustment([FromBody] CreateAdjustmentRequest request, CancellationToken ct)
         {
             var adjustment = await _service.AddAdjustmentAsync(request, ct);
-            return Ok(adjustment);
+            return Ok(ApiResponse<AdjustmentResponse>.Ok(adjustment));
         }
 
         [RequirePermission(EntityType.DocumentAdjustment, PermissionAction.Update)]
         [HttpPut("adjustments/{adjustmentId:int}")]
-        public async Task<ActionResult<IActionResult>> Updateadjustment(int adjustmentId, [FromBody] UpdateAdjustmentRequest request, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<AdjustmentResponse>>> Updateadjustment(int adjustmentId, [FromBody] UpdateAdjustmentRequest request, CancellationToken ct)
         {
             var updatedAdjustment =  await _service.UpdateAdjustmentAsync(adjustmentId, request, ct);
 
-            return Ok(updatedAdjustment);
+            return Ok(ApiResponse<AdjustmentResponse>.Ok(updatedAdjustment));
         }
         [RequirePermission(EntityType.DocumentAdjustment, PermissionAction.Delete)]
         [HttpDelete("adjustment/{adjustmentId:int}")]

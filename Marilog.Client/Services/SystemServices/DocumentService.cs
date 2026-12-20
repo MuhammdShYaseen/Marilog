@@ -107,7 +107,7 @@ namespace Marilog.Client.Services.SystemServices
         {
             var url = $"{Base}/non-financial/paged?page={request.Page}&pageSize={request.PageSize}&treeView={treeView}";
 
-            return await _http.GetCheckedAsync<PagedResponse<DocumentResponse>>(url, ct) ?? new PagedResponse<DocumentResponse>
+            return (await _http.GetCheckedAsync<ApiResponse<PagedResponse<DocumentResponse>>>(url, ct))?.Data ?? new PagedResponse<DocumentResponse>
             {
                 Page = request.Page,
                 PageSize = request.PageSize,
@@ -135,7 +135,7 @@ namespace Marilog.Client.Services.SystemServices
             if (!string.IsNullOrWhiteSpace(request.SearchTerm))
                 url += $"&searchTerm={Uri.EscapeDataString(request.SearchTerm)}";
 
-            return await _http.GetCheckedAsync<PagedResponse<DocumentResponse>>(url, ct) ?? new PagedResponse<DocumentResponse>
+            return (await _http.GetCheckedAsync<ApiResponse<PagedResponse<DocumentResponse>>>(url, ct))?.Data ?? new PagedResponse<DocumentResponse>
             {
                  Page = request.Page,
                  PageSize = request.PageSize,
@@ -156,7 +156,7 @@ namespace Marilog.Client.Services.SystemServices
             if (!string.IsNullOrWhiteSpace(request.SearchTerm))
                 url += $"&searchTerm={Uri.EscapeDataString(request.SearchTerm)}";
 
-            return await _http.GetCheckedAsync<PagedResponse<DocumentResponse>>(url, ct) ?? new PagedResponse<DocumentResponse>
+            return (await _http.GetCheckedAsync<ApiResponse<PagedResponse<DocumentResponse>>>(url, ct))?.Data ?? new PagedResponse<DocumentResponse>
             {
                 Page = request.Page,
                 PageSize = request.PageSize,
@@ -248,7 +248,7 @@ namespace Marilog.Client.Services.SystemServices
             var request = new AddDocumentItemRequest { ProductName = productName, Quantity = quantity, UnitPrice = unitPrice, Unit = unit };
             var http = await _http.PostAsJsonAsync($"{Base}/{documentId}/items", request, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            var response = await http.Content.ReadFromJsonAsync<DocumentItemResponse>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<DocumentItemResponse>>(ct))?.Data;
             return response!;
         }
 
@@ -288,7 +288,7 @@ namespace Marilog.Client.Services.SystemServices
 
             var url = $"{Base}/item-price-history?{string.Join("&", query)}";
 
-            return await _http.GetCheckedAsync<IReadOnlyList<PriceHistoryResponse>>(url,  cancellationToken) ?? [];
+            return (await _http.GetCheckedAsync<ApiResponse<IReadOnlyList<PriceHistoryResponse>>>(url, cancellationToken))?.Data ?? [];
         }
 
         // -- Adjustment ------------------------------------------------------------
@@ -296,7 +296,7 @@ namespace Marilog.Client.Services.SystemServices
         {
             var http = await _http.PostAsJsonAsync($"{Base}/adjustments", request, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            var response = await http.Content.ReadFromJsonAsync<AdjustmentResponse>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<AdjustmentResponse>>(ct))?.Data;
             return response!;
         }
 
@@ -306,7 +306,7 @@ namespace Marilog.Client.Services.SystemServices
 
             await http.EnsureSuccessWithMessageAsync(ct);
 
-            var response = await http.Content.ReadFromJsonAsync<AdjustmentResponse>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<AdjustmentResponse>>(ct))?.Data;
 
             return response!;
 

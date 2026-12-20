@@ -1,4 +1,5 @@
-﻿using Marilog.Contracts.DTOs.Reports.PaymentReports;
+﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.Reports.PaymentReports;
 using Marilog.Contracts.DTOs.Requests.DocumentDTOs;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.SystemServices;
@@ -21,7 +22,7 @@ namespace Marilog.Client.Services.SystemServices
         {
             var http = await _http.PostAsJsonAsync($"{Base}/{documentId}/payments", create, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            var response = await http.Content.ReadFromJsonAsync<PaymentResponse>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<PaymentResponse>>(ct))?.Data;
             return response!;
         }
 
@@ -32,7 +33,7 @@ namespace Marilog.Client.Services.SystemServices
 
             await http.EnsureSuccessWithMessageAsync(ct);
 
-            var response = await http.Content.ReadFromJsonAsync<PaymentResponse>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<PaymentResponse>>(ct))?.Data;
 
             return response!;
         }
