@@ -123,7 +123,7 @@ namespace Marilog.Presentation.Controllers.BackRestorControllers
             await using var uploadStream = file.OpenReadStream();
             await _backupService.RestoreBackupAsync(uploadStream, ct);
 
-            return Ok(new { message = "Full restore (database + files) completed successfully." });
+            return Ok(ApiResponse<object>.Ok("Full restore (database + files) completed successfully."));
         }
 
         // ── Private Helpers ──────────────────────────────────────

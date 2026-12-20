@@ -1,4 +1,5 @@
-﻿using Marilog.Contracts.DTOs.Requests.UserIdenty;
+﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.Requests.UserIdenty;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.UserIdenty;
 using Marilog.Kernel.Enums;
@@ -15,8 +16,8 @@ namespace Marilog.Client.Services.UserIdenty
 
         public async Task<IReadOnlyList<UserResponse>> GetAllAsync(CancellationToken ct = default)
         {
-            var users = await _http.GetCheckedAsync<List<UserResponse>>(Base, ct);
-            return users ?? [];
+            var users = await _http.GetCheckedAsync<ApiResponse<List<UserResponse>>>(Base, ct);
+            return users?.Data ?? [];
         }
 
         public async Task<UserManagementResult> CreateAsync(CreateUserRequest request, CancellationToken ct = default)

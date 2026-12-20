@@ -65,8 +65,8 @@ namespace Marilog.Presentation.Controllers.SystemControllers
 
         [RequirePermission(EntityType.Person, PermissionAction.Read)]
         [HttpPost("filter")]
-        public async Task<IActionResult> GetFiltered([FromBody] PersonFilterOptions filter, CancellationToken ct)
-            => Ok(await _service.GetFilteredPersonsAsync(filter, ct));
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<PersonResponse>>>> GetFiltered([FromBody] PersonFilterOptions filter, CancellationToken ct)
+            => Ok(ApiResponse<IReadOnlyList<PersonResponse>>.Ok(await _service.GetFilteredPersonsAsync(filter, ct)));
 
         [HttpPost]
         public async Task<ActionResult<PersonResponse>> Create([FromBody] CreatePersonRequest request, CancellationToken ct)

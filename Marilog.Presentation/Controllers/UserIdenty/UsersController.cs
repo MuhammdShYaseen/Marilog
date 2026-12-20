@@ -1,4 +1,5 @@
-﻿using Marilog.Contracts.DTOs.Requests.UserIdenty;
+﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.Requests.UserIdenty;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.UserIdenty;
 using Marilog.Infrastructure.Helpers.UserIdentity;
@@ -14,8 +15,8 @@ namespace Marilog.Presentation.Controllers.UserIdenty
     public sealed class UsersController(IUserManagementService userService, IRoleManagementService roleService) : ControllerBase
     {
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<UserResponse>>> GetAll(CancellationToken ct)
-            => Ok(await userService.GetAllAsync(ct));
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<UserResponse>>>> GetAll(CancellationToken ct)
+            => Ok(ApiResponse<IReadOnlyList<UserResponse>>.Ok(await userService.GetAllAsync(ct)));
 
         [HttpPost]
         public async Task<IActionResult> Create(CreateUserRequest request, CancellationToken ct)

@@ -34,9 +34,9 @@ namespace Marilog.Client.Services.SystemServices
         }
         public async Task<IReadOnlyList<CurrencyTickerItemResponse>> GetCurrencyTickerAsync(CancellationToken ct = default)
         {
-            var response = await _http.GetCheckedAsync<List<CurrencyTickerItemResponse>>(
+            var response = await _http.GetCheckedAsync<ApiResponse<List<CurrencyTickerItemResponse>>>(
                 "api/operations/dashboard/currency-ticker", ct);
-            return response ?? [];
+            return response?.Data ?? [];
         }
         private static string BuildQuery(DocumentFilterOptions o)
         {

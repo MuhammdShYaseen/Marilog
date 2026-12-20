@@ -51,8 +51,8 @@ namespace Marilog.Client.Services.SystemServices
 
         public async Task<IReadOnlyList<CrewContractResponse>> GetActiveOnDateAsync(DateOnly date, CancellationToken ct = default)
         {
-            var response = await _http.GetCheckedAsync<IReadOnlyList<CrewContractResponse>>($"{Base}/active-on-date?date={date:yyyy-MM-dd}", ct);
-            return response ?? [];
+            var response = await _http.GetCheckedAsync<ApiResponse<IReadOnlyList<CrewContractResponse>>>($"{Base}/active-on-date?date={date:yyyy-MM-dd}", ct);
+            return response?.Data ?? [];
         }
 
         public async Task<IReadOnlyList<CrewContractResponse>> GetAllAsync(CancellationToken ct)

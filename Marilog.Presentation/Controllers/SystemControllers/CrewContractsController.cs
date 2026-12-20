@@ -57,12 +57,12 @@ namespace Marilog.Presentation.Controllers.SystemControllers
         }
 
         [HttpGet("active-on-date")]
-        public async Task<ActionResult<IReadOnlyList<CrewContractResponse>>> GetActiveOnDate(
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<CrewContractResponse>>>> GetActiveOnDate(
             [FromQuery] DateOnly date,
             CancellationToken ct)
         {
             var contracts = await _service.GetActiveOnDateAsync(date, ct);
-            return Ok(contracts);
+            return Ok(ApiResponse<IReadOnlyList<CrewContractResponse>>.Ok(contracts));
         }
 
         [HttpGet("about-expire")]

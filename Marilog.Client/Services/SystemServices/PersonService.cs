@@ -65,7 +65,7 @@ namespace Marilog.Client.Services.SystemServices
             var response = await _http.PostAsJsonAsync($"{Base}/filter", filter, ct);
             await response.EnsureSuccessWithMessageAsync(ct);
 
-            return await response.Content.ReadFromJsonAsync<List<PersonResponse>>(ct) ?? [];
+            return (await response.Content.ReadFromJsonAsync<ApiResponse<List<PersonResponse>>>(ct))?.Data ?? [];
         }
 
         // ── Commands ─────────────────────────────────────────────────────────────

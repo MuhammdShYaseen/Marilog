@@ -1,4 +1,5 @@
-﻿using Marilog.Infrastructure.Helpers.Seeding;
+﻿using Marilog.Contracts.Common;
+using Marilog.Infrastructure.Helpers.Seeding;
 using Marilog.Infrastructure.Helpers.UserIdentity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,7 +25,7 @@ namespace Marilog.Presentation.Controllers.BackRestorControllers
 
             var folder = DataSeeder.Folder(_env.ContentRootPath);
             await DataSeeder.ExportAsync(HttpContext.RequestServices, folder, ct);
-            return Ok(new { folder });
+            return Ok(ApiResponse<string>.Ok(folder, null));
         }
     }
 }

@@ -1,9 +1,7 @@
-﻿
-
+﻿using Marilog.Contracts.Common;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.VesselPositions;
 using System.Net;
-using System.Net.Http.Json;
 
 namespace Marilog.Client.Services.VesselPosition
 {
@@ -16,7 +14,7 @@ namespace Marilog.Client.Services.VesselPosition
                 return null;
 
             await res.EnsureSuccessWithMessageAsync(ct);
-            return await res.Content.ReadFromJsonAsync<VesselPositionResponse>(ct);
+            return (await res.Content.ReadFromJsonAsync<ApiResponse<VesselPositionResponse>>(ct))?.Data;
         }
     }
 }

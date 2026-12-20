@@ -1,4 +1,5 @@
-﻿using Marilog.Contracts.DTOs.Responses;
+﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.VesselPositions;
 using Marilog.Infrastructure.Helpers.UserIdentity;
 using Marilog.Kernel.Enums;
@@ -12,9 +13,9 @@ namespace Marilog.Presentation.Controllers.VesselPosition
     public sealed class VesselPositionsController(IVesselPositionService service) : ControllerBase
     {
         [HttpGet("{imo:int:range(1000000,9999999)}")]
-        public async Task<ActionResult<VesselPositionResponse>> GetByImo(int imo, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<VesselPositionResponse>>> GetByImo(int imo, CancellationToken ct)
             => await service.GetByImoAsync(imo, ct) is { } response
-                ? Ok(response)
+                ? Ok(ApiResponse<VesselPositionResponse>.Ok(response))
                 : NotFound();
     }
 }

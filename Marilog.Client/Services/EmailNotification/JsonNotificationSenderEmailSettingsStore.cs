@@ -1,5 +1,6 @@
 ﻿
 
+using Marilog.Contracts.Common;
 using Marilog.Contracts.DTOs.EmailNotificationDTOs;
 using Marilog.Contracts.Interfaces.Services.EmailNotificationConfig;
 using System.Net.Http.Json;
@@ -19,10 +20,7 @@ namespace Marilog.Client.Services.EmailNotification
 
         public async Task<NotificationSenderEmailSettingsOptions> GetAsync(CancellationToken cancellationToken = default)
         {
-            var options =
-                await _http.GetCheckedAsync<NotificationSenderEmailSettingsOptions>(
-                    Base,
-                    cancellationToken);
+            var options = (await _http.GetCheckedAsync<ApiResponse<NotificationSenderEmailSettingsOptions>>(Base, cancellationToken))?.Data;
 
             return options ?? throw new InvalidOperationException("Notification email settings response was empty.");
         }

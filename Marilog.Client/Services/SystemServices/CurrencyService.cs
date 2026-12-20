@@ -112,20 +112,20 @@ namespace Marilog.Client.Services.SystemServices
             var response = await _http.PostAsync($"{Base}/refresh-rates", null, ct);
             await response.EnsureSuccessWithMessageAsync(ct);
 
-            return await response.Content.ReadFromJsonAsync<RefreshRatesResponse>(cancellationToken: ct)
-                   ?? new RefreshRatesResponse();
+            return (await response.Content.ReadFromJsonAsync<ApiResponse<RefreshRatesResponse>>(cancellationToken: ct))?.Data
+                ?? new RefreshRatesResponse();
         }
 
         public async Task<IReadOnlyDictionary<string, decimal>> GetLatestRatesAsync(CancellationToken ct = default)
         {
-            var response = await _http.GetCheckedAsync<Dictionary<string, decimal>>($"{Base}/latest", ct);
-            return response ?? new Dictionary<string, decimal>();
+            var response = await _http.GetCheckedAsync<ApiResponse<Dictionary<string, decimal>>>($"{Base}/latest", ct);
+            return response?.Data ?? new Dictionary<string, decimal>();
         }
 
         public async Task<IReadOnlyDictionary<string, decimal>> GetHistoricalRatesAsync(DateOnly date, CancellationToken ct = default)
         {
-            var response = await _http.GetCheckedAsync<Dictionary<string, decimal>>($"{Base}/historical/{date:yyyy-MM-dd}", ct);
-            return response ?? new Dictionary<string, decimal>();
+            var response = await _http.GetCheckedAsync<ApiResponse<Dictionary<string, decimal>>>($"{Base}/historical/{date:yyyy-MM-dd}", ct);
+            return response?.Data ?? new Dictionary<string, decimal>();
         }
     }
 }

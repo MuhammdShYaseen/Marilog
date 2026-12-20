@@ -2,7 +2,7 @@
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.UserIdenty;
 using Marilog.Kernel.Enums;
-using System.Net.Http.Json;
+using Marilog.Contracts.Common;
 
 namespace Marilog.Client.Services.UserIdenty
 {
@@ -16,12 +16,12 @@ namespace Marilog.Client.Services.UserIdenty
 
         public async Task<IReadOnlyList<RoleResponse>> GetAllAsync(CancellationToken ct = default)
         {
-            var roles = await _http.GetCheckedAsync<List<RoleResponse>>(Base, ct);
-            return roles ?? [];
+            var roles = await _http.GetCheckedAsync<ApiResponse<List<RoleResponse>>>(Base, ct);
+            return roles?.Data ?? [];
         }
 
         public async Task<IReadOnlyList<RolePermissionResponse>?> GetPermissionsAsync(int roleId, CancellationToken ct = default)
-            => await _http.GetCheckedAsync<List<RolePermissionResponse>>($"{Base}/{roleId}/permissions", ct);
+             => (await _http.GetCheckedAsync<ApiResponse<List<RolePermissionResponse>>>($"{Base}/{roleId}/permissions", ct))?.Data;
 
         public async Task<RoleManagementResult> CreateAsync(CreateRoleRequest request, CancellationToken ct = default)
         {

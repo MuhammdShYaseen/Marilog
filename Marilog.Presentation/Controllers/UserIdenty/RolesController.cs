@@ -1,4 +1,5 @@
-﻿using Marilog.Contracts.DTOs.Requests.UserIdenty;
+﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.Requests.UserIdenty;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.UserIdenty;
 using Marilog.Infrastructure.Helpers.UserIdentity;
@@ -14,16 +15,16 @@ namespace Marilog.Presentation.Controllers.UserIdenty
     public sealed class RolesController(IRoleManagementService roleService) : ControllerBase
     {
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<RoleResponse>>> GetAll(CancellationToken ct)
-            => Ok(await roleService.GetAllAsync(ct));
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<RoleResponse>>>> GetAll(CancellationToken ct)
+            => Ok(ApiResponse<IReadOnlyList<RoleResponse>>.Ok(await roleService.GetAllAsync(ct)));
 
         [HttpGet("{id:int}/permissions")]
-        public async Task<ActionResult<IReadOnlyList<RolePermissionResponse>>> GetPermissions(int id, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<RolePermissionResponse>>>> GetPermissions(int id, CancellationToken ct)
         {
             var permissions = await roleService.GetPermissionsAsync(id, ct);
             return permissions is null
                 ? Problem(detail: "Role not found.", statusCode: StatusCodes.Status404NotFound)
-                : Ok(permissions);
+                : Ok(ApiResponse<IReadOnlyList<RolePermissionResponse>>.Ok(permissions));
         }
 
         [HttpPost]

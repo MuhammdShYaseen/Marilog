@@ -1,4 +1,5 @@
-﻿using Marilog.Contracts.DTOs.EmailNotificationDTOs;
+﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.EmailNotificationDTOs;
 using Marilog.Contracts.Interfaces.Services.EmailNotificationConfig;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,12 +17,11 @@ namespace Marilog.Presentation.Controllers.EmailConfigCRUD
         }
 
         [HttpGet]
-        [ProducesResponseType(typeof(NotificationScheduleOptions), StatusCodes.Status200OK)]
-        public async Task<ActionResult<NotificationScheduleOptions>> GetAsync(CancellationToken cancellationToken)
+        public async Task<ActionResult<ApiResponse<NotificationScheduleOptions>>> GetAsync(CancellationToken cancellationToken)
         {
             var schedule = await _notificationSchedule.GetAsync(cancellationToken);
 
-            return Ok(schedule);
+            return Ok(ApiResponse<NotificationScheduleOptions>.Ok(schedule));
         }
 
         [HttpPut]
@@ -34,16 +34,15 @@ namespace Marilog.Presentation.Controllers.EmailConfigCRUD
         }
 
         [HttpGet("next-execution")]
-        [ProducesResponseType(typeof(DateTimeOffset), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
-        public async Task<ActionResult<DateTimeOffset>> GetNextExecutionAsync(CancellationToken cancellationToken)
+        public async Task<ActionResult<ApiResponse<DateTimeOffset>>> GetNextExecutionAsync(CancellationToken cancellationToken)
         {
             var nextExecution = await _notificationSchedule.GetNextExecutionAsync(DateTimeOffset.UtcNow, cancellationToken);
 
             if (nextExecution is null)
                 return NoContent();
 
-            return Ok(nextExecution.Value);
+            return Ok(ApiResponse<DateTimeOffset>.Ok(nextExecution.Value));
         }
     }
 }

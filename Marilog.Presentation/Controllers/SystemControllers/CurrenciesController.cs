@@ -157,10 +157,10 @@ namespace Marilog.Presentation.Controllers.SystemControllers
 
         [RequirePermission(EntityType.Currency, PermissionAction.Update)]
         [HttpPost("refresh-rates")]
-        public async Task<ActionResult<RefreshRatesResponse>> RefreshRates(CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<RefreshRatesResponse>>> RefreshRates(CancellationToken ct)
         {
             var result = await _service.RefreshRatesAsync(ct);
-            return Ok(result);
+            return Ok(ApiResponse<RefreshRatesResponse>.Ok(result));
         }
 
 
@@ -168,20 +168,20 @@ namespace Marilog.Presentation.Controllers.SystemControllers
         // GET api/exchange-rates/latest
         [RequirePermission(EntityType.Currency, PermissionAction.Read)]
         [HttpGet("latest")]
-        public async Task<ActionResult<IReadOnlyDictionary<string, decimal>>> GetLatest(CancellationToken ct)
-            => Ok(await _service.GetLatestRatesAsync(ct));
+        public async Task<ActionResult<ApiResponse<IReadOnlyDictionary<string, decimal>>>> GetLatest(CancellationToken ct)
+                 => Ok(ApiResponse<IReadOnlyDictionary<string, decimal>>.Ok(await _service.GetLatestRatesAsync(ct)));
 
         // GET api/exchange-rates/historical/2024-03-15
         [HttpGet("historical/{date}")]
         [RequirePermission(EntityType.Currency, PermissionAction.Read)]
-        public async Task<ActionResult<IReadOnlyDictionary<string, decimal>>> GetHistorical(
+        public async Task<ActionResult<ApiResponse<IReadOnlyDictionary<string, decimal>>>> GetHistorical(
             DateOnly date, CancellationToken ct)
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             if (date < MinHistoricalDate || date > today)
                 return BadRequest($"Date must be between {MinHistoricalDate:yyyy-MM-dd} and today.");
 
-            return Ok(await _service.GetHistoricalRatesAsync(date, ct));
+            return Ok(ApiResponse<IReadOnlyDictionary<string, decimal>>.Ok(await _service.GetHistoricalRatesAsync(date, ct)));
         }
     }
 }

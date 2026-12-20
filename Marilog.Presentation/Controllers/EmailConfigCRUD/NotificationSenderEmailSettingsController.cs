@@ -1,4 +1,5 @@
-﻿using Marilog.Contracts.DTOs.EmailNotificationDTOs;
+﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.EmailNotificationDTOs;
 using Marilog.Contracts.Interfaces.Services.EmailNotificationConfig;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,11 +17,11 @@ namespace Marilog.Presentation.Controllers.EmailConfigCRUD
         }
 
         [HttpGet]
-        public async Task<ActionResult<NotificationSenderEmailSettingsOptions>> Get(CancellationToken cancellationToken)
+        public async Task<ActionResult<ApiResponse<NotificationSenderEmailSettingsOptions>>> Get(CancellationToken cancellationToken)
         {
             var options = await _store.GetAsync(cancellationToken);
 
-            return Ok(options);
+            return Ok(ApiResponse<NotificationSenderEmailSettingsOptions>.Ok(options));
         }
 
         [HttpPut]

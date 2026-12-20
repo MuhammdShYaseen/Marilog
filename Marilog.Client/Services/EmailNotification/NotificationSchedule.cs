@@ -1,6 +1,6 @@
-﻿using Marilog.Contracts.DTOs.EmailNotificationDTOs;
+﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.EmailNotificationDTOs;
 using Marilog.Contracts.Interfaces.Services.EmailNotificationConfig;
-using System.Net.Http.Json;
 
 namespace Marilog.Client.Services.EmailNotification
 {
@@ -17,11 +17,11 @@ namespace Marilog.Client.Services.EmailNotification
 
         public async Task<NotificationScheduleOptions> GetAsync(CancellationToken ct = default)
         {
-            var response =await _httpClient.GetAsync(Endpoint, ct);
+            var response = await _httpClient.GetAsync(Endpoint, ct);
 
             await response.EnsureSuccessWithMessageAsync(ct);
 
-            var result = await response.Content.ReadFromJsonAsync<NotificationScheduleOptions>(cancellationToken: ct);
+            var result = (await response.Content.ReadFromJsonAsync<ApiResponse<NotificationScheduleOptions>>(cancellationToken: ct))?.Data;
 
             return result ?? throw new InvalidOperationException("Notification schedule response was empty.");
         }
@@ -44,8 +44,8 @@ namespace Marilog.Client.Services.EmailNotification
 
             await response.EnsureSuccessWithMessageAsync(ct);
 
-            return await response.Content.ReadFromJsonAsync<DateTimeOffset>(
-                cancellationToken: ct);
+            return (await response.Content.ReadFromJsonAsync<ApiResponse<DateTimeOffset>>(
+                cancellationToken: ct))?.Data;
         }
     }
 }

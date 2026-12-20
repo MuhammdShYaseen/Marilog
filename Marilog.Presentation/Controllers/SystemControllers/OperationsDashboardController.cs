@@ -53,7 +53,7 @@ namespace Marilog.Presentation.Controllers.SystemControllers
         }
         [Authorize]
         [HttpGet("currency-ticker")]
-        public async Task<IActionResult> GetCurrencyTicker(CancellationToken ct)
-            => Ok(await _service.GetCurrencyTickerAsync(ct));
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<CurrencyTickerItemResponse>>>> GetCurrencyTicker(CancellationToken ct)
+            => Ok(ApiResponse<IReadOnlyList<CurrencyTickerItemResponse>>.Ok(await _service.GetCurrencyTickerAsync(ct)));
     }
 }
