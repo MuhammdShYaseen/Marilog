@@ -187,7 +187,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         public async Task<BillOfLadingResponse> ChangeBlNumberAsync(int id, ChangeBlNumberRequest r, CancellationToken ct = default)
         {
             var bl = await _repo.GetByIdAsync(id, ct)
-                ?? throw new NullReferenceException(nameof(BillOfLading) + id.ToString());
+                        ?? throw new KeyNotFoundException($"Bill of lading {id} not found.");
 
             await EnsureUniqueBlNumberAsync(r.NewBlNumber, bl.VoyageID, excludeId: id, ct);
 
@@ -200,7 +200,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         public async Task<BillOfLadingResponse> ChangeIssuanceTypeAsync(int id, ChangeIssuanceTypeRequest r, CancellationToken ct = default)
         {
             var bl = await _repo.GetByIdAsync(id, ct)
-                ?? throw new NullReferenceException(nameof(BillOfLading) + id.ToString());
+                        ?? throw new KeyNotFoundException($"Bill of lading {id} not found.");
 
             bl.ChangeIssuanceType(r.NewIssuanceType, r.MasterBlId);
             await _repo.SaveChangesAsync(ct);
@@ -211,7 +211,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         public async Task<BillOfLadingResponse> LinkToMasterBlAsync(int id, LinkToMasterBlRequest r, CancellationToken ct = default)
         {
             var bl = await _repo.GetByIdAsync(id, ct)
-                ?? throw new NullReferenceException(nameof(BillOfLading) + id.ToString());
+                       ?? throw new KeyNotFoundException($"Bill of lading {id} not found.");
 
             bl.LinkToMasterBl(r.MasterBlId);
             await _repo.SaveChangesAsync(ct);

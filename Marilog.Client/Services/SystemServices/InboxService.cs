@@ -18,16 +18,16 @@ namespace Marilog.Client.Services.SystemServices
         // ── Queries ───────────────────────────────────────────────────────────────
         public async Task<InboxEntryResponse?> GetByIdAsync(int id, CancellationToken ct)
         {
-            var http = await _http.GetCheckedAsync<InboxEntryResponse>($"{Base}/{id}", ct);
-            return http;
+            var response = await _http.GetCheckedAsync<ApiResponse<InboxEntryResponse>>($"{Base}/{id}", ct);
+            return response?.Data;
         }
         public async Task<PagedResponse<InboxEntryResponse>> GetFilteredAsync(InboxEntryFilter filter,
             CancellationToken ct = default)
         {
-            var response = await _http.GetCheckedAsync<PagedResponse<InboxEntryResponse>>(
+            var response = await _http.GetCheckedAsync<ApiResponse<PagedResponse<InboxEntryResponse>>>(
                 $"{Base}/filter{BuildQuery(filter)}", ct);
 
-            return response ?? Empty(filter.Page, filter.PageSize);
+            return response?.Data ?? Empty(filter.Page, filter.PageSize);
         }
 
         public async Task<PagedResponse<InboxEntryResponse>> GetPagedAsync(PagedRequest request,
@@ -38,15 +38,15 @@ namespace Marilog.Client.Services.SystemServices
             if (!string.IsNullOrWhiteSpace(request.SearchTerm))
                 query += $"&searchTerm={Uri.EscapeDataString(request.SearchTerm.Trim())}";
 
-            var response = await _http.GetCheckedAsync<PagedResponse<InboxEntryResponse>>(
+            var response = await _http.GetCheckedAsync<ApiResponse<PagedResponse<InboxEntryResponse>>>(
                 $"{Base}{query}", ct);
 
-            return response ?? Empty(request.Page, request.PageSize);
+            return response?.Data ?? Empty(request.Page, request.PageSize);
         }
 
         public async Task<List<LinkCandidateResponse>> SearchLinkCandidatesAsync(EntityType type, string? term, CancellationToken ct = default)
-            => await _http.GetCheckedAsync<List<LinkCandidateResponse>>(
-                $"{Base}/link-candidates?type={type}&search={Uri.EscapeDataString(term ?? string.Empty)}", ct) ?? [];
+            => (await _http.GetCheckedAsync<ApiResponse<List<LinkCandidateResponse>>>(
+                $"{Base}/link-candidates?type={type}&search={Uri.EscapeDataString(term ?? string.Empty)}", ct))?.Data ?? [];
 
         // ── Commands ─────────────────────────────────────────────────────────────
 
@@ -59,14 +59,15 @@ namespace Marilog.Client.Services.SystemServices
 
             var http = await _http.PostAsJsonAsync(Base, request, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            return (await http.Content.ReadFromJsonAsync<string>(ct))!;
+            return (await http.Content.ReadFromJsonAsync<ApiResponse<string>>(ct))!.Data!;
         }
 
 
-        public async Task<List<string>> CreateRangeAsync(List<CreateInboxEntryItem> items,  bool keepInputOrder = false, CancellationToken ct = default)
+        public async Task<List<string>> CreateRangeAsync(List<CreateInboxEntryItem> items, bool keepInputOrder = false, CancellationToken ct = default)
         {
             var http = await _http.PostAsJsonAsync($"{Base}/range?keepInputOrder={(keepInputOrder ? "true" : "false")}", items, ct);
-            return await http.Content.ReadFromJsonAsync<List<string>>(ct) ?? [];
+            await http.EnsureSuccessWithMessageAsync(ct);
+            return (await http.Content.ReadFromJsonAsync<ApiResponse<List<string>>>(ct))?.Data ?? [];
         }
         public async Task UpdateAsync(int id, DateOnly receivedDate, InboxSource source,
             List<int> vesselIds, string description, CancellationToken ct = default)
@@ -135,6 +136,5 @@ namespace Marilog.Client.Services.SystemServices
         private static PagedResponse<InboxEntryResponse> Empty(int page, int pageSize)
             => new() { Page = page, PageSize = pageSize };
 
-       
     }
 }
