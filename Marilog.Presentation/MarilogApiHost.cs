@@ -102,7 +102,12 @@ namespace Marilog.Presentation
             var keysPath = builder.Configuration["DataProtection:KeysPath"];
             if (!string.IsNullOrWhiteSpace(keysPath))
                 dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
-            builder.Services.AddControllers(options => options.Conventions.Add(new PermissionConvention()));
+            builder.Services.AddControllers(options =>
+            {
+                options.Conventions.Add(new PermissionConvention());
+                options.Filters.Add<ApiErrorResultFilter>();
+            });
+            builder.Services.AddModelStateValidationHandler();
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowClient", policy =>

@@ -1,4 +1,5 @@
-﻿using Marilog.Presentation.Middlewares.ErrorHandler;
+﻿using Marilog.Contracts.Common;
+using Marilog.Presentation.Middlewares.ErrorHandler;
 using Marilog.Presentation.Middlewares.Licensing;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,17 +15,16 @@ namespace Marilog.Presentation.Extensions
                 {
                     var errors = context.ModelState
                         .Where(x => x.Value?.Errors != null && x.Value.Errors.Count > 0)
-                        .Select(x => new
-                        {
-                            field = x.Key,
-                            errors = x.Value!.Errors.Select(e => e.ErrorMessage)
-                        });
+                        .SelectMany(x => x.Value!.Errors.Select(e =>
+                                     string.IsNullOrWhiteSpace(x.Key) ? e.ErrorMessage : $"{x.Key}: {e.ErrorMessage}"))
+                        .ToList();
 
-                    return new BadRequestObjectResult(new
+                    return new BadRequestObjectResult(new ApiErrorResponse
                     {
-                        success = false,
-                        message = "Validation error",
-                        errors
+                        Success = false,
+                        Message = "Validation error",
+                        Errors = errors,
+                        ErrorCode = "BadRequest"
                     });
                 };
             });
