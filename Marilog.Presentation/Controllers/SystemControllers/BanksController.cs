@@ -1,5 +1,4 @@
-﻿
-using Marilog.Contracts.Common;
+﻿using Marilog.Contracts.Common;
 using Marilog.Contracts.DTOs.Requests.BankDTOs;
 using Marilog.Contracts.DTOs.Requests.ContactsRequestDTOs;
 using Marilog.Contracts.DTOs.Responses;
@@ -17,51 +16,51 @@ namespace Marilog.Presentation.Controllers
         public BanksController(IBankService bankService) => _bankService = bankService;
 
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<BankResponse>> GetById(int id, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<BankResponse>>> GetById(int id, CancellationToken ct)
         {
             var bank = await _bankService.GetByIdAsync(id, ct);
-            return bank is null ? NotFound() : Ok(bank);
+            return bank is null ? NotFound() : Ok(ApiResponse<BankResponse>.Ok(bank));
         }
         [HttpGet]
-        public async Task<ActionResult<PagedResponse<BankResponse>>> GetPaged(
+        public async Task<ActionResult<ApiResponse<PagedResponse<BankResponse>>>> GetPaged(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
             [FromQuery] bool treeMode = false,
             CancellationToken ct = default)
-            => Ok(await _bankService.GetPagedAsync(page, pageSize, treeMode, ct));
+            => Ok(ApiResponse<PagedResponse<BankResponse>>.Ok(await _bankService.GetPagedAsync(page, pageSize, treeMode, ct)));
 
         [HttpGet("active")]
-        public async Task<ActionResult<IReadOnlyList<BankResponse>>> GetAllActive(
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<BankResponse>>>> GetAllActive(
             [FromQuery] bool treeMode = false, CancellationToken ct = default)
-            => Ok(await _bankService.GetAllActiveAsync(treeMode, ct));
+            => Ok(ApiResponse<IReadOnlyList<BankResponse>>.Ok(await _bankService.GetAllActiveAsync(treeMode, ct)));
 
         [HttpGet("by-country/{countryId:int}")]
-        public async Task<ActionResult<IReadOnlyList<BankResponse>>> GetByCountry(
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<BankResponse>>>> GetByCountry(
             int countryId, [FromQuery] bool treeMode = false, CancellationToken ct = default)
-            => Ok(await _bankService.GetByCountryIdAsync(countryId, treeMode, ct));
+            => Ok(ApiResponse<IReadOnlyList<BankResponse>>.Ok(await _bankService.GetByCountryIdAsync(countryId, treeMode, ct)));
 
         [HttpGet("lookup")]
-        public async Task<ActionResult<List<LookupItem<int>>>> GetLookup(CancellationToken ct)
-            => Ok(await _bankService.GetLookupAsync(ct));
+        public async Task<ActionResult<ApiResponse<List<LookupItem<int>>>>> GetLookup(CancellationToken ct)
+            => Ok(ApiResponse<List<LookupItem<int>>>.Ok(await _bankService.GetLookupAsync(ct)));
 
         [HttpGet("lookup/parents")]
-        public async Task<ActionResult<List<LookupItem<int>>>> GetParentBanksLookup(
+        public async Task<ActionResult<ApiResponse<List<LookupItem<int>>>>> GetParentBanksLookup(
             [FromQuery] int? excludeBankId, CancellationToken ct)
-            => Ok(await _bankService.GetParentBanksLookupAsync(excludeBankId, ct));
+            => Ok(ApiResponse<List<LookupItem<int>>>.Ok(await _bankService.GetParentBanksLookupAsync(excludeBankId, ct)));
 
         [HttpPost]
-        public async Task<ActionResult<BankResponse>> Create(CreateBankRequest request, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<BankResponse>>> Create(CreateBankRequest request, CancellationToken ct)
         {
             var created = await _bankService.CreateAsync(request, ct);
-            return CreatedAtAction(nameof(GetById), new { id = created.BankId }, created);
+            return CreatedAtAction(nameof(GetById), new { id = created.BankId }, ApiResponse<BankResponse>.Ok(created));
         }
 
         [HttpPost("batch")]
-        public async Task<ActionResult<IReadOnlyList<BankResponse>>> CreateRange(
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<BankResponse>>>> CreateRange(
             List<CreateBankRequest> requests, CancellationToken ct)
         {
             var created = await _bankService.CreateRangAsync(requests, ct);
-            return Ok(created);
+            return Ok(ApiResponse<IReadOnlyList<BankResponse>>.Ok(created));
         }
 
         [HttpPut("{id:int}")]

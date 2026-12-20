@@ -1,4 +1,5 @@
-﻿using Marilog.Contracts.DTOs.Requests.BillOfLadingDTOs;
+﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.Requests.BillOfLadingDTOs;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.SystemServices;
 using System.Net.Http.Json;
@@ -17,9 +18,9 @@ namespace Marilog.Client.Services.SystemServices
 
         // ── Queries ──────────────────────────────────────────────────────────
         public async Task<BillOfLadingResponse> GetByIdAsync(int id, CancellationToken ct = default)
-        { 
-            var bl = await _http.GetCheckedAsync<BillOfLadingResponse>($"{Base}/{id}", ct);
-            if(bl == null)
+        {
+            var bl = (await _http.GetCheckedAsync<ApiResponse<BillOfLadingResponse>>($"{Base}/{id}", ct))?.Data;
+            if (bl == null)
                 return new BillOfLadingResponse();
 
             return bl;
@@ -27,8 +28,8 @@ namespace Marilog.Client.Services.SystemServices
 
         public async Task<IReadOnlyList<BillOfLadingResponse>> GetByVoyageAsync(int voyageId, CancellationToken ct = default)
         {
-            var response = await _http.GetCheckedAsync<IReadOnlyList<BillOfLadingResponse>>($"{Base}/voyage/{voyageId}", ct);
-            return response ?? [];   
+            var response = (await _http.GetCheckedAsync<ApiResponse<IReadOnlyList<BillOfLadingResponse>>>($"{Base}/voyage/{voyageId}", ct))?.Data;
+            return response ?? [];
         }
 
         // ── Commands ─────────────────────────────────────────────────────────
@@ -36,7 +37,7 @@ namespace Marilog.Client.Services.SystemServices
         {
             var http = await _http.PostAsJsonAsync(Base, request, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            var response = await http.Content.ReadFromJsonAsync<BillOfLadingResponse>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<BillOfLadingResponse>>(ct))?.Data;
             return response!;
         }
 
@@ -44,8 +45,8 @@ namespace Marilog.Client.Services.SystemServices
         {
             var http = await _http.PutAsJsonAsync($"{Base}/{id}", request, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            var response = await http.Content.ReadFromJsonAsync<BillOfLadingResponse>(ct);
-            
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<BillOfLadingResponse>>(ct))?.Data;
+
             return response!;
         }
 
@@ -60,7 +61,7 @@ namespace Marilog.Client.Services.SystemServices
         {
             var http = await _http.PatchAsJsonAsync($"{Base}/{id}/bl-number", request, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            var response = await http.Content.ReadFromJsonAsync<BillOfLadingResponse>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<BillOfLadingResponse>>(ct))?.Data;
             return response!;
         }
 
@@ -68,7 +69,7 @@ namespace Marilog.Client.Services.SystemServices
         {
             var http = await _http.PatchAsJsonAsync($"{Base}/{id}/issuance-type", request, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            var response = await http.Content.ReadFromJsonAsync<BillOfLadingResponse>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<BillOfLadingResponse>>(ct))?.Data;
             return response!;
         }
 
@@ -76,7 +77,7 @@ namespace Marilog.Client.Services.SystemServices
         {
             var http = await _http.PatchAsJsonAsync($"{Base}/{id}/link-master-bl", request, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            var response = await http.Content.ReadFromJsonAsync<BillOfLadingResponse>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<BillOfLadingResponse>>(ct))?.Data;
             return response!;
         }
     }
