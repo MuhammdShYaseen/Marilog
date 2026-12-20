@@ -78,7 +78,7 @@
         }
 
         [HttpPost("batch")]
-        public async Task<ActionResult<IReadOnlyList<CompanyResponse>>> CreateRange(
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<CompanyResponse>>>> CreateRange(
         [FromBody] IEnumerable<CreateCompanyRequest> requests,
         CancellationToken ct)
         {
@@ -94,7 +94,7 @@
             );
 
             var result = await _service.CreateRangeAsync(commands, ct);
-            return Ok(result);
+            return Ok(ApiResponse<IReadOnlyList<CompanyResponse>>.Ok(result));
         }
 
         [HttpPut("{id:int}")]
@@ -120,7 +120,7 @@
         public async Task<IActionResult> GetOwnCompanyName(CancellationToken ct)
         {
             var result = await _service.GetOwnCompanyNameAsync(ct);
-            return result is null ? NoContent() : Ok(result);
+            return result is null ? NoContent() : Ok(ApiResponse<OwnCompanyNameResponse>.Ok(result));
         }
 
         [HttpPatch("{id:int}/activate")]

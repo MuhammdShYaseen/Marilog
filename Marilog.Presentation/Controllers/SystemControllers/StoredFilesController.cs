@@ -178,7 +178,7 @@ namespace Marilog.Presentation.Controllers.SystemControllers
             });
 
             var results = await _service.UploadAsync(requests, ct);
-            return Ok(results);
+            return Ok(ApiResponse<IReadOnlyList<StoredFileResponse>>.Ok(results));
         }
 
         [Authorize]

@@ -63,7 +63,7 @@ namespace Marilog.Client.Services.SystemServices
             var http = await _http.PostAsJsonAsync($"{Base}/batch", commands, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
 
-            var response = await http.Content.ReadFromJsonAsync<IReadOnlyList<CompanyResponse>>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<IReadOnlyList<CompanyResponse>>>(ct))?.Data;
             return response ?? [];
         }
 
@@ -87,7 +87,7 @@ namespace Marilog.Client.Services.SystemServices
 
             return http.StatusCode == HttpStatusCode.NoContent
                 ? null
-                : await http.Content.ReadFromJsonAsync<OwnCompanyNameResponse>(ct);
+                : (await http.Content.ReadFromJsonAsync<ApiResponse<OwnCompanyNameResponse>>(ct))?.Data;
         }
 
         public async Task ActivateAsync(int id, CancellationToken ct = default)

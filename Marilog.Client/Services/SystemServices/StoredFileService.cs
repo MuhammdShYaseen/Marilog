@@ -110,8 +110,8 @@ namespace Marilog.Client.Services.SystemServices
             var httpResponse = await _http.PostAsync(Base, content, ct);
             await httpResponse.EnsureSuccessWithMessageAsync(ct);
 
-            var result = await httpResponse.Content
-                .ReadFromJsonAsync<IReadOnlyList<StoredFileResponse>>(cancellationToken: ct);
+            var result = (await httpResponse.Content
+                    .ReadFromJsonAsync<ApiResponse<IReadOnlyList<StoredFileResponse>>>(cancellationToken: ct))?.Data;
 
             return result ?? throw new InvalidOperationException("Upload failed.");
         }

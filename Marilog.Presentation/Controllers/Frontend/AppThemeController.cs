@@ -59,7 +59,7 @@ namespace Marilog.Presentation.Controllers.Frontend
         public async Task<IActionResult> CreateRange([FromBody] List<CreateAppThemeRequest> requests, CancellationToken ct)
         {
             var result = await _service.CreateRangeAsync(requests, ct);
-            return Ok(result);
+            return Ok(ApiResponse<IReadOnlyList<AppThemeResponse>>.Ok(result));
         }
 
         [HttpPut("{id:int}")]

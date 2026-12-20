@@ -1,8 +1,7 @@
-﻿using Marilog.Contracts.DTOs.LogDTOs;
+﻿using Marilog.Contracts.Common;
+using Marilog.Contracts.DTOs.LogDTOs;
 using Marilog.Contracts.Interfaces.LogService;
 using System.Globalization;
-using System.Net.Http.Json;
-using System.Web;
 
 namespace Marilog.Client.Services.Logging
 {
@@ -16,20 +15,20 @@ namespace Marilog.Client.Services.Logging
         public async Task<LogReadResult> QueryAsync(LogQuery query, CancellationToken ct = default)
         {
             var url = BuildQueryString(query);
-            var result = await _http.GetCheckedAsync<LogReadResult>(url, ct);
+            var result = (await _http.GetCheckedAsync<ApiResponse<LogReadResult>>(url, ct))?.Data;
             return result ?? new LogReadResult([], 0, query.Page, query.PageSize, new(0, 0, 0, 0));
         }
 
         public async Task<IReadOnlyList<string>> GetAvailableFilesAsync(CancellationToken ct = default)
         {
-            var result = await _http.GetCheckedAsync<IReadOnlyList<string>>($"{Base}/files", ct);
+            var result = (await _http.GetCheckedAsync<ApiResponse<IReadOnlyList<string>>>($"{Base}/files", ct))?.Data;
             return result ?? [];
         }
 
         public async Task<LogStats?> GetStatsAsync(string? fileName = null, CancellationToken ct = default)
         {
             var url = fileName is null ? $"{Base}/stats" : $"{Base}/stats?fileName={Uri.EscapeDataString(fileName)}";
-            return await _http.GetCheckedAsync<LogStats>(url, ct);
+            return (await _http.GetCheckedAsync<ApiResponse<LogStats>>(url, ct))?.Data;
         }
 
 
@@ -43,7 +42,7 @@ namespace Marilog.Client.Services.Logging
         {
             var http = await _http.DeleteAsync($"{Base}/files", ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            return await http.Content.ReadFromJsonAsync<int>(ct);
+            return (await http.Content.ReadFromJsonAsync<ApiResponse<int>>(ct))?.Data ?? 0;
         }
 
         // ── Private ───────────────────────────────────────────────────────────────

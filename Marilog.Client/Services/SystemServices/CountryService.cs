@@ -61,7 +61,7 @@ namespace Marilog.Client.Services.SystemServices
         {
             var http = await _http.PostAsJsonAsync($"{Base}/batch", commands, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
-            var response = await http.Content.ReadFromJsonAsync<IReadOnlyList<CountryResponse>>(ct);
+            var response = (await http.Content.ReadFromJsonAsync<ApiResponse<IReadOnlyList<CountryResponse>>>(ct))?.Data;
             return response ?? [];
         }
 

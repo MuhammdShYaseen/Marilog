@@ -65,7 +65,7 @@ namespace Marilog.Presentation.Controllers.SystemControllers
         // API/Controllers/CountriesController.cs
 
         [HttpPost("batch")]
-        public async Task<ActionResult<IReadOnlyList<CountryResponse>>> CreateRange(
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<CountryResponse>>>> CreateRange(
             [FromBody] IEnumerable<CreateCountryRequest> requests,
             CancellationToken ct)
         {
@@ -76,7 +76,7 @@ namespace Marilog.Presentation.Controllers.SystemControllers
             });
 
             var result = await _service.CreateRangeAsync(commands, ct);
-            return Ok(result);
+            return Ok(ApiResponse<IReadOnlyList<CountryResponse>>.Ok(result));
         }
 
         [HttpPut("{id:int}")]
