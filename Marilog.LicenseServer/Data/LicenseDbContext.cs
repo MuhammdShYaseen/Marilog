@@ -23,6 +23,9 @@ namespace Marilog.LicenseServer.Data
                 e.Property(x => x.CompanyKeyHash).HasMaxLength(64);
                 e.HasIndex(x => x.CompanyKeyHash).IsUnique();
                 e.Property(x => x.LastSeenVersion).HasMaxLength(50);
+                e.Property(x => x.HostName).HasMaxLength(100);
+                e.HasIndex(x => x.HostName).IsUnique();
+                e.Property(x => x.LocalIp).HasMaxLength(15);
                 e.HasMany(x => x.Ships).WithOne(x => x.Company)
                     .HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
             });

@@ -1,7 +1,9 @@
 ﻿using Marilog.Kernel.Licensing;
 using Marilog.Kernel.Rules;
 using Marilog.LicenseServer.Data;
+using Marilog.LicenseServer.Services.Https;
 using Microsoft.EntityFrameworkCore;
+using System.Text;
 
 namespace Marilog.LicenseServer.Services
 {
@@ -12,7 +14,8 @@ namespace Marilog.LicenseServer.Services
     }
 
     /// <summary>What Marilog (office) calls. Every call except activation carries the company key.</summary>
-    public sealed class ClientApiService(IDbContextFactory<LicenseDbContext> dbFactory, LicenseSigner signer)
+    public sealed class ClientApiService(IDbContextFactory<LicenseDbContext> dbFactory, LicenseSigner signer,
+    CloudflareDns dns, HttpsSettings https)
     {
         private const string Actor = "office";
 
@@ -107,6 +110,59 @@ namespace Marilog.LicenseServer.Services
             return new LicenseResponse(signer.Sign(company.ToShipLicense(imo, vesselName, ownerName, shipKey, now)));
         }
 
+
+        /// <summary>
+        /// Marilog Server, every few hours: its HTTPS name points at the address it sends, and the certificate
+        /// comes back once CertificateJob has it (minutes after the first call; renewed 30 days before expiry).
+        /// </summary>
+        public async Task<CertificateResponse> GetCertificateAsync(string? companyKey, CertificateRequest request,
+            CancellationToken ct)
+        {
+            if (!https.IsConfigured)
+                throw new LicenseApiException(StatusCodes.Status503ServiceUnavailable, "HTTPS addresses are not available yet.");
+
+            var localIp = request.LocalIp?.Trim();
+            if (!HttpsRules.IsPrivateIPv4(localIp))
+                throw new LicenseApiException(StatusCodes.Status400BadRequest,
+                    "The server address must be an address on the office network (such as 192.168.1.10).");
+
+            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            var company = await FindCompanyAsync(db, companyKey, ct);
+            if (company.Edition != LicenseEdition.Server)
+                throw new LicenseApiException(StatusCodes.Status403Forbidden, "Only Marilog Server has an HTTPS address.");
+
+            var hostName = company.HostName ?? await NewHostNameAsync(db, company, ct);
+            if (hostName != company.HostName || localIp != company.LocalIp)
+            {
+                await dns.SetAddressAsync(hostName, localIp!, ct);   // DNS first: nothing is saved if Cloudflare refuses
+                company.SetHttpsAddress(hostName, localIp!);
+                await db.SaveChangesAsync(ct);
+            }
+
+            return new CertificateResponse(hostName, company.CertificatePem, company.CertificateKeyPem);
+        }
+
+        private static readonly HashSet<string> ReservedNames = ["www", "api", "admin", "portal", "license", "updates", "mail"];
+
+        // wka-ocean.marilog.app from the company name; the company id is added when the name is taken,
+        // reserved, or has no Latin letters.
+        private async Task<string> NewHostNameAsync(LicenseDbContext db, Company company, CancellationToken ct)
+        {
+            var label = new StringBuilder();
+            foreach (var ch in company.Name.ToLowerInvariant())
+            {
+                if (ch is >= 'a' and <= 'z' or >= '0' and <= '9') label.Append(ch);
+                else if (label.Length > 0 && label[^1] != '-') label.Append('-');
+            }
+            var name = label.ToString().Trim('-');
+            if (name.Length > 40) name = name[..40].TrimEnd('-');
+            if (name.Length == 0) name = $"c{company.Id}";
+
+            var host = $"{name}.{https.Domain}";
+            if (ReservedNames.Contains(name) || await db.Companies.AnyAsync(x => x.HostName == host && x.Id != company.Id, ct))
+                host = $"{name}-{company.Id}.{https.Domain}";
+            return host;
+        }
         private static async Task<Company> FindCompanyAsync(LicenseDbContext db, string? companyKey, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(companyKey))

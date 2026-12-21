@@ -2,6 +2,7 @@
 using Marilog.LicenseServer.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Org.BouncyCastle.Crmf;
 
 namespace Marilog.LicenseServer.Controllers
 {
@@ -36,6 +37,12 @@ namespace Marilog.LicenseServer.Controllers
             [FromHeader(Name = LicenseApi.CompanyKeyHeader)] string? companyKey, CancellationToken ct) =>
             Ok(await service.IssueShipAsync(companyKey, request, ClientIp, ct));
 
+
+
+        [HttpPost(LicenseApi.CertificateRoute)]
+        public async Task<ActionResult<Kernel.Licensing.CertificateResponse>> GetCertificate(CertificateRequest request,
+            [FromHeader(Name = LicenseApi.CompanyKeyHeader)] string? companyKey, CancellationToken ct) =>
+            Ok(await service.GetCertificateAsync(companyKey, request, ct));
         private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
     }
 }

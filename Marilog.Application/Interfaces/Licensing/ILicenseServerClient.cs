@@ -13,5 +13,6 @@ namespace Marilog.Application.Interfaces.Licensing
         Task<ActivateResponse> GetLicenseAsync(string companyKey, CancellationToken ct = default);
         Task<IReadOnlyList<ShipLicenseItem>> GetShipsAsync(string companyKey, CancellationToken ct = default);
         Task<LicenseResponse> IssueShipAsync(string companyKey, IssueShipLicenseRequest request, CancellationToken ct = default);
+        Task<CertificateResponse> GetCertificateAsync(string companyKey, CertificateRequest request, CancellationToken ct = default);
     }
 }

@@ -167,13 +167,13 @@ namespace Marilog.Presentation
                     : ctx.Request.Path.StartsWithSegments("/api/map-tiles") ? LogEventLevel.Verbose
                     : LogEventLevel.Information;
             });
-            if (app.Environment.IsDevelopment())
-            {
-                app.UseSwagger();
-                app.UseSwaggerUI();
-            }
+            // In every program (Visual Studio, Server, Personal): the API page at /swagger.
+            app.UseSwagger();
+            app.UseSwaggerUI();
 
-            app.UseHttpsRedirection();
+            // Development only: Marilog Server sends HTTP to its own HTTPS name (Marilog.Server/Program.cs).
+            if (app.Environment.IsDevelopment())
+                app.UseHttpsRedirection();
 
             frontend?.Invoke(app);
 

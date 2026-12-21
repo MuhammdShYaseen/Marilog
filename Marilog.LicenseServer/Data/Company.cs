@@ -24,6 +24,12 @@ namespace Marilog.LicenseServer.Data
         public string? LastSeenVersion { get; private set; }
         public DateTime CreatedAtUtc { get; private set; }
 
+        // Marilog Server's HTTPS address: HostName (wka-ocean.marilog.app) → LocalIp in DNS, with its certificate.
+        public string? HostName { get; private set; }
+        public string? LocalIp { get; private set; }
+        public string? CertificatePem { get; private set; }
+        public string? CertificateKeyPem { get; private set; }
+        public DateTime? CertificateExpiresAtUtc { get; private set; }
         public List<IssuedShipLicense> Ships { get; private set; } = [];
 
         private Company() { }
@@ -119,6 +125,17 @@ namespace Marilog.LicenseServer.Data
         /// LicenseRules.OfficeOfflineDays without renewal; ship licenses already issued run to their date.</summary>
         public void SetActive(bool isActive) => IsActive = isActive;
 
+        public void SetHttpsAddress(string hostName, string localIp)
+        {
+            HostName = hostName;
+            LocalIp = localIp;
+        }
+        public void SetCertificate(string certificatePem, string keyPem, DateTime expiresAtUtc)
+        {
+            CertificatePem = certificatePem;
+            CertificateKeyPem = keyPem;
+            CertificateExpiresAtUtc = expiresAtUtc;
+        }
         public LicenseState GetState(DateTime nowUtc) => LicenseRules.GetState(ExpiresAtUtc, OfficeGraceDays, nowUtc);
 
         public CompanyLicense ToLicense(DateTime nowUtc) =>

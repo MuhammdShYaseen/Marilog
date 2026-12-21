@@ -30,6 +30,11 @@ namespace Marilog.Infrastructure.Services.Licensing
             CancellationToken ct = default) =>
             SendAsync<LicenseResponse>(HttpMethod.Post, LicenseApi.ShipsRoute, companyKey, request, ct);
 
+
+        public Task<CertificateResponse> GetCertificateAsync(string companyKey, CertificateRequest request,
+            CancellationToken ct = default) =>
+            SendAsync<CertificateResponse>(HttpMethod.Post, LicenseApi.CertificateRoute, companyKey, request, ct);
+
         private async Task<T> SendAsync<T>(HttpMethod method, string route, string? companyKey, object? body,
             CancellationToken ct)
         {

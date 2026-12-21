@@ -4,6 +4,7 @@ using Marilog.LicenseServer.Controllers;
 using Marilog.LicenseServer.Data;
 using Marilog.LicenseServer.Services;
 using Marilog.LicenseServer.Services.Email;
+using Marilog.LicenseServer.Services.Https;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -46,6 +47,14 @@ builder.Services.AddScoped<EmailSender>();
 builder.Services.AddScoped<ReleaseService>();
 builder.Services.AddScoped<CustomerService>();
 
+// HTTPS addresses for Marilog Server (wka-ocean.marilog.app): DNS in Cloudflare, certificates from Let's Encrypt.
+// The Cloudflare token is a secret: User Secrets on this PC, the variable Https__CloudflareToken on the server.
+var httpsSettings = builder.Configuration.GetSection("Https").Get<HttpsSettings>() ?? new HttpsSettings();
+httpsSettings.AccountKeyFile = Path.Combine(dbFolder, "acme-account.pem");
+builder.Services.AddSingleton(httpsSettings);
+builder.Services.AddHttpClient<CloudflareDns>(client => client.BaseAddress = new Uri("https://api.cloudflare.com/client/v4/"));
+builder.Services.AddScoped<AcmeCertificates>();
+builder.Services.AddHostedService<CertificateJob>();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddMudServices();
 builder.Services.AddControllers();

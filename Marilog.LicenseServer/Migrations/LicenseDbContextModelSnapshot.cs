@@ -15,7 +15,7 @@ partial class LicenseDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215124647_AddCompanyEdition";
+    public override string LastMigrationId => "20261221092741_CompanyHttps";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -117,6 +117,15 @@ partial class LicenseDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("ActivationCodeExpiresAtUtc")
                     .HasColumnType("TEXT");
 
+                b.Property<DateTime?>("CertificateExpiresAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CertificateKeyPem")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CertificatePem")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("CompanyKeyHash")
                     .HasMaxLength(64)
                     .HasColumnType("TEXT");
@@ -130,6 +139,10 @@ partial class LicenseDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateOnly>("ExpiresOn")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("HostName")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
                 b.Property<bool>("IsActive")
                     .HasColumnType("INTEGER");
 
@@ -141,6 +154,10 @@ partial class LicenseDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("LastSeenVersion")
                     .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LocalIp")
+                    .HasMaxLength(15)
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Name")
@@ -164,6 +181,9 @@ partial class LicenseDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.HasIndex("CompanyKeyHash")
+                    .IsUnique();
+
+                b.HasIndex("HostName")
                     .IsUnique();
 
                 b.HasIndex("Name");

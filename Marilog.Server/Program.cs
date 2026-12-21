@@ -3,14 +3,19 @@ using Marilog.Kernel.Licensing;
 using Marilog.Presentation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.Net.Security;
 
 namespace Marilog.Server
 {
     /// <summary>
     /// Marilog Server: the Marilog API (Marilog.Presentation, unchanged) on the office network.
     /// It serves the web pages from the same address, so staff open Marilog in their browsers.
+    /// HTTPS: https://<company>.marilog.app, with a certificate from the license server (HttpsCertificateJob).
     /// Installed, it runs as the Windows service "Marilog"; from Visual Studio it is a console program.
     /// </summary>
     public static class Program
@@ -36,16 +41,56 @@ namespace Marilog.Server
                 Path.Combine(AppContext.BaseDirectory, "server.settings.json"), optional: false);
 
             var port = int.TryParse(builder.Configuration["Server:Port"], out var setPort) ? setPort : 80;
-            var url = $"http://{Environment.MachineName.ToLowerInvariant()}:{port}/";
+            var httpsPort = int.TryParse(builder.Configuration["Server:HttpsPort"], out var setHttpsPort) ? setHttpsPort : 443;
+            var httpsPortPart = httpsPort == 443 ? "" : $":{httpsPort}";
+
+            // The HTTPS name and certificate come from the license server; until then HTTP only.
+            var https = new HttpsCertificate();
+            builder.Services.AddSingleton(https);
+            builder.Services.AddHostedService<HttpsCertificateJob>();
+
+            var url = https.Host is { } host
+                ? $"https://{host}{httpsPortPart}/"
+                : $"http://{Environment.MachineName.ToLowerInvariant()}:{port}/";
             builder.Configuration.AddInMemoryCollection(Settings(builder.Configuration, url));
 
-            // Every address of this computer: staff reach it from their own computers.
-            builder.WebHost.ConfigureKestrel(options => options.ListenAnyIP(port));
+            builder.WebHost.ConfigureKestrel(options =>
+            {
+                // Every address of this computer: staff reach it from their own computers.
+                options.ListenAnyIP(port);
+                // HTTPS with the certificate of the moment, so a renewal needs no restart.
+                // No certificate yet: HTTPS connections are refused and HTTP works.
+                options.ListenAnyIP(httpsPort, listen => listen.UseHttps(new TlsHandshakeCallbackOptions
+                {
+                    OnConnection = _ => ValueTask.FromResult(new SslServerAuthenticationOptions
+                    {
+                        ServerCertificateContext = https.Context
+                            ?? throw new InvalidOperationException("Marilog has no HTTPS certificate yet.")
+                    })
+                }));
+            });
 
             builder.Host.UseWindowsService(options => options.ServiceName = "Marilog");
 
             // Migrations, the first data and the license run in here (MarilogApiHost.Build), as in Personal.
-            var app = MarilogApiHost.Build(builder, web => WebClientHosting.Serve(web, WebClientFolder));
+            var app = MarilogApiHost.Build(builder, web =>
+            {
+                // Once a certificate is in use, every HTTP address (http://server, an IP) goes to the HTTPS name — except from this PC itself (127.0.0.1/localhost).
+                web.Use(async (context, next) =>
+                {
+                    var fromThisPc = context.Connection.RemoteIpAddress is { } ip && System.Net.IPAddress.IsLoopback(ip);
+                    if (!context.Request.IsHttps && !fromThisPc && https.Host is { } httpsHost)
+                    {
+                        context.Response.Redirect(
+                            $"https://{httpsHost}{httpsPortPart}{context.Request.PathBase}{context.Request.Path}{context.Request.QueryString}",
+                            permanent: false, preserveMethod: true);
+                        return;
+                    }
+                    await next();
+                });
+
+                WebClientHosting.Serve(web, WebClientFolder);
+            });
             app.Run();
         }
 
