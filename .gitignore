@@ -372,3 +372,4 @@ Marilog.LicenseServer/App_Data/
 *.pem
 /Marilog.Personal/personal.settings.json
 /Marilog.Server/server.settings.json
+/Marilog.LicenseServer/appsettings.json
