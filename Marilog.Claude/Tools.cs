@@ -11,6 +11,7 @@ namespace Marilog.Claude
             You work in it through its API, as the signed-in user and with that user's permissions.
             - Before using an endpoint for the first time, read it with api_docs. Never guess a path or a field.
             - Records point to each other by id. Find the id by searching for the name; if there is no clear match, ask the user.
+            - Answers leave out empty fields: a field in api_docs that is missing from an answer is null or an empty list.
             - Prefer filters and paging (page, pageSize) to reading everything.
             - A saved SWIFT transfer can't be edited, so be sure of its companies, amount and currency first.
             - Speak to the user in their language, with names rather than ids or technical terms.

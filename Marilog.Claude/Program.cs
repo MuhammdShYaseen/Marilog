@@ -23,6 +23,9 @@ namespace Marilog.Claude
                 Environment.GetEnvironmentVariable("MARILOG_ADDRESS"),
                 Environment.GetEnvironmentVariable("MARILOG_KEY"));
 
+            // The first contact: the Connect Claude page then shows that Claude is connected.
+            _ = marilog.SendAsync("GET", "api/claude/check");
+
             while (await input.ReadLineAsync() is { } line)
             {
                 if (string.IsNullOrWhiteSpace(line)) continue;
@@ -69,7 +72,7 @@ namespace Marilog.Claude
         {
             ["protocolVersion"] = version?.DeepClone() ?? "2025-06-18",
             ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() },
-            ["serverInfo"] = new JsonObject { ["name"] = "marilog", ["title"] = "Marilog", ["version"] = "1.0.0" },
+            ["serverInfo"] = new JsonObject { ["name"] = "marilog", ["title"] = "Marilog", ["version"] = typeof(Program).Assembly.GetName().Version?.ToString(3) },
             ["instructions"] = Tools.Instructions
         };
 

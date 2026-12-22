@@ -16,9 +16,14 @@ namespace Marilog.Presentation.Claude
         private HttpContext Http => httpContextAccessor.HttpContext!;
 
         public async Task<ClaudeConnectionResponse> GetAsync(CancellationToken ct = default)
-            => new(settings.Enabled,
-                   $"{Http.Request.Scheme}://{Http.Request.Host}",
-                   await keys.GetCreatedAtAsync(await CurrentUserAsync()));
+        {
+            var user = await CurrentUserAsync();
+            return new ClaudeConnectionResponse(
+                settings.Enabled,
+                ClaudePackage.Exists ? $"{Http.Request.Scheme}://{Http.Request.Host}/api/claude/download" : null,
+                await keys.GetCreatedAtAsync(user),
+                keys.GetLastUsedAt(user));
+        }
 
         public async Task SetEnabledAsync(bool enabled, CancellationToken ct = default)
         {

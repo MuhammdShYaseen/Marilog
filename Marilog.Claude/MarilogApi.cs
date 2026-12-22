@@ -1,5 +1,7 @@
 ﻿using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Marilog.Claude
@@ -9,6 +11,8 @@ namespace Marilog.Claude
     {
         // A longer answer would fill Claude's memory: it is cut, and Claude is told to ask for less.
         private const int MaxText = 60_000;
+
+        private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
         private readonly string _address;
         private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(5) };
@@ -56,12 +60,53 @@ namespace Marilog.Claude
                 return (true, $"File saved: {await SaveAsync(response)}");
 
             var text = await response.Content.ReadAsStringAsync();
+            if (type.Contains("json"))
+                text = Shorten(text);
             if (text.Length > MaxText)
                 text = text[..MaxText] + "\n\n[Cut: the answer is too long. Ask for less with filters or paging.]";
 
             return response.IsSuccessStatusCode
                 ? (true, text == "" ? "Done." : text)
                 : (false, $"{(int)response.StatusCode} {response.ReasonPhrase}\n{text}");
+        }
+
+        // Empty fields say nothing and use up Claude's limit: they are left out (Tools.Instructions tells Claude so).
+        // Of a successful { success, data, message } only the data is kept.
+        private static string Shorten(string text)
+        {
+            JsonNode? answer;
+            try
+            {
+                answer = JsonNode.Parse(text);
+            }
+            catch (JsonException)
+            {
+                return text;
+            }
+
+            if (answer is JsonObject o && o["success"] is JsonValue s && s.TryGetValue<bool>(out var ok) && ok
+                && o.ContainsKey("data") && o["message"] is null)
+                answer = o["data"];
+
+            RemoveEmpty(answer);
+            return answer?.ToJsonString(Json) ?? "null";
+        }
+
+        private static void RemoveEmpty(JsonNode? node)
+        {
+            if (node is JsonArray array)
+            {
+                foreach (var item in array) RemoveEmpty(item);
+            }
+            else if (node is JsonObject fields)
+            {
+                foreach (var (name, value) in fields.ToList())
+                {
+                    RemoveEmpty(value);
+                    if (value is null or JsonArray { Count: 0 } or JsonObject { Count: 0 })
+                        fields.Remove(name);
+                }
+            }
         }
 
         private static StringContent? JsonBody(JsonNode? body)

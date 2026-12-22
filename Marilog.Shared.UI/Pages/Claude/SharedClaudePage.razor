@@ -1,9 +1,9 @@
-﻿@using Marilog.Contracts.DTOs.ClaudeDTOs
+@using Marilog.Contracts.DTOs.ClaudeDTOs
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.Claude
 
 <MudText Typo="Typo.h5" Class="mb-1">Connect Claude</MudText>
-<MudText Typo="Typo.body2" Class="mb-4">Let Claude work in Marilog with your account and your permissions.</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Ask Claude in your own words, and it works in Marilog with your account and your permissions.</MudText>
 
 @if (Connection is null)
 {
@@ -11,81 +11,91 @@
 }
 else
 {
-    <MudGrid>
-        @* ── Switch (super admin) ─────────────────────────────────────────── *@
-        <MudItem xs="12" md="6">
-            <MudPaper Outlined="true" Class="pa-4">
-                <MudText Typo="Typo.subtitle1" Class="mb-2">Access</MudText>
+    @if (IsSuperAdmin)
+    {
+        <MudPaper Outlined="true" Class="pa-4 mb-4">
+            <MudSwitch T="bool" Value="Connection.Enabled" ValueChanged="OnEnabledChanged"
+                       Color="Color.Primary" Disabled="Busy"
+                       Label="@(Connection.Enabled ? "Claude is on for all users" : "Claude is off")" />
+            <MudText Typo="Typo.body2">
+                When it is on, each user can connect Claude. What Claude reads in Marilog to answer is sent to Anthropic, the company behind Claude.
+            </MudText>
+        </MudPaper>
+    }
 
-                @if (IsSuperAdmin)
-                {
-                    <MudSwitch T="bool" Value="Connection.Enabled" ValueChanged="OnEnabledChanged"
-                               Color="Color.Primary" Disabled="Busy"
-                               Label="@(Connection.Enabled ? "Claude is on" : "Claude is off")" />
-                    <MudText Typo="Typo.body2" Class="mt-2">
-                        When it is off, no key works. Turning it on lets each user create a key of their own.
-                    </MudText>
-                }
-                else
-                {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0"
-                             Color="@(Connection.Enabled ? Color.Success : Color.Default)">
-                        @(Connection.Enabled ? "Claude is on" : "Claude is off")
-                    </MudChip>
-                    @if (!Connection.Enabled)
-                    {
-                        <MudText Typo="Typo.body2" Class="mt-2">Ask your administrator to turn it on.</MudText>
-                    }
-                }
-            </MudPaper>
-        </MudItem>
+    @if (!Connection.Enabled)
+    {
+        <MudAlert Severity="Severity.Info">
+            @(IsSuperAdmin ? "Turn Claude on to see the steps." : "Claude is turned off in Marilog. Ask your administrator to turn it on.")
+        </MudAlert>
+    }
+    else
+    {
+        <MudPaper Outlined="true" Class="pa-4 mb-4">
+            <MudText Typo="Typo.subtitle1" Class="mb-1">1. Create your key</MudText>
+            <MudText Typo="Typo.body2">
+                The key is personal: whoever has it works in Marilog as you. It stops working when your password is reset.
+            </MudText>
 
-        @* ── The user's own key ───────────────────────────────────────────── *@
-        <MudItem xs="12" md="6">
-            <MudPaper Outlined="true" Class="pa-4">
-                <MudText Typo="Typo.subtitle1" Class="mb-2">Your key</MudText>
+            @if (NewKey is not null)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3 mb-3">Copy the key now. It is shown only once.</MudAlert>
+                <MudTextField T="string" Value="NewKey" Label="Key" ReadOnly="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.ContentCopy"
+                              OnAdornmentClick="@(() => OnCopyClicked.InvokeAsync(NewKey))" />
+            }
+            else if (Connection.KeyCreatedAtUtc is { } created)
+            {
+                <MudText Typo="Typo.body2" Class="mt-2">You have a key, created @Local(created).</MudText>
+            }
 
-                @if (NewKey is not null)
-                {
-                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
-                        Copy the key now. It is shown only once.
-                    </MudAlert>
-                    <MudTextField T="string" Value="Connection.Address" Label="Marilog address" ReadOnly="true"
-                                  Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2"
-                                  Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.ContentCopy"
-                                  OnAdornmentClick="@(() => OnCopyClicked.InvokeAsync(Connection.Address))" />
-                    <MudTextField T="string" Value="NewKey" Label="Key" ReadOnly="true"
-                                  Variant="Variant.Outlined" Margin="Margin.Dense"
-                                  Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.ContentCopy"
-                                  OnAdornmentClick="@(() => OnCopyClicked.InvokeAsync(NewKey))" />
-                }
-                else if (Connection.KeyCreatedAtUtc is { } created)
-                {
-                    <MudText Typo="Typo.body2">You have a key, created @(created.ToLocalTime().ToString("yyyy-MM-dd HH:mm")).</MudText>
-                }
-                else
-                {
-                    <MudText Typo="Typo.body2">You have no key yet.</MudText>
-                }
+            <MudButton Variant="@(Connection.KeyCreatedAtUtc is null ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
+                       Class="mt-3 mr-2" StartIcon="@Icons.Material.Filled.Key" Disabled="Busy"
+                       OnClick="@(() => OnCreateClicked.InvokeAsync())">
+                @(Connection.KeyCreatedAtUtc is null ? "Create key" : "Create a new key")
+            </MudButton>
 
-                <MudText Typo="Typo.body2" Class="mt-2">
-                    The key is personal: whoever has it works in Marilog as you. It stops working when your password is reset.
-                </MudText>
+            @if (Connection.KeyCreatedAtUtc is not null)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" Class="mt-3" Disabled="Busy"
+                           OnClick="@(() => OnRevokeClicked.InvokeAsync())">Remove key</MudButton>
+            }
+        </MudPaper>
 
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3 mr-2"
-                           StartIcon="@Icons.Material.Filled.Key" Disabled="@(Busy || !Connection.Enabled)"
-                           OnClick="@(() => OnCreateClicked.InvokeAsync())">
-                    @(Connection.KeyCreatedAtUtc is null ? "Create key" : "Create a new key")
-                </MudButton>
+        <MudPaper Outlined="true" Class="pa-4 mb-4">
+            <MudText Typo="Typo.subtitle1" Class="mb-1">2. Install Marilog in Claude</MudText>
+            @if (Connection.DownloadUrl is null)
+            {
+                <MudText Typo="Typo.body2">The installation file is not part of this Marilog build.</MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2">You need the Claude program for Windows on this computer.</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3 mb-3"
+                           StartIcon="@Icons.Material.Filled.Download"
+                           OnClick="@(() => OnDownloadClicked.InvokeAsync(Connection.DownloadUrl))">Download</MudButton>
+                <MudText Typo="Typo.body2">• Open the downloaded file. Claude opens and shows Marilog.</MudText>
+                <MudText Typo="Typo.body2">• Press Install.</MudText>
+                <MudText Typo="Typo.body2">• Paste your key, save, and turn Marilog on.</MudText>
+            }
+        </MudPaper>
 
-                @if (Connection.KeyCreatedAtUtc is not null)
-                {
-                    <MudButton Variant="Variant.Outlined" Color="Color.Error" Class="mt-3" Disabled="Busy"
-                               OnClick="@(() => OnRevokeClicked.InvokeAsync())">Remove key</MudButton>
-                }
-            </MudPaper>
-        </MudItem>
-    </MudGrid>
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.subtitle1" Class="mb-2">3. Check the connection</MudText>
+            @if (Connection.LastUsedAtUtc is { } used)
+            {
+                <MudAlert Severity="Severity.Success" Dense="true">Claude is connected. Last contact: @Local(used).</MudAlert>
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">Claude has not contacted Marilog with your key since Marilog last started.</MudAlert>
+            }
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mt-3" Disabled="Busy"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="@(() => OnCheckClicked.InvokeAsync())">Check again</MudButton>
+        </MudPaper>
+    }
 }
 
 @code {
@@ -100,4 +110,8 @@ else
     [Parameter] public EventCallback OnCreateClicked { get; set; }
     [Parameter] public EventCallback OnRevokeClicked { get; set; }
     [Parameter] public EventCallback<string> OnCopyClicked { get; set; }
+    [Parameter] public EventCallback<string> OnDownloadClicked { get; set; }
+    [Parameter] public EventCallback OnCheckClicked { get; set; }
+
+    private static string Local(DateTime utc) => utc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
 }

@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.Concurrent;
+using System.Globalization;
 using System.Security.Cryptography;
 using Marilog.Infrastructure.Models.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -19,6 +20,9 @@ namespace Marilog.Presentation.Claude
         private const int IdBytes = 16;
         private const int SecretBytes = 32;
 
+        // Shown on the Connect Claude page only, so it is kept in memory and starts empty with Marilog.
+        private static readonly ConcurrentDictionary<Guid, DateTime> LastUsed = new();
+
         public async Task<string> CreateAsync(User user)
         {
             var bytes = new byte[IdBytes + SecretBytes];
@@ -30,11 +34,17 @@ namespace Marilog.Presentation.Claude
 
             Check(await userManager.SetAuthenticationTokenAsync(
                 user, Provider, TokenName, $"{Hash(bytes)}|{created}|{user.SecurityStamp}"));
+            LastUsed.TryRemove(user.Id, out _);
             return key;
         }
 
         public async Task RevokeAsync(User user)
-            => Check(await userManager.RemoveAuthenticationTokenAsync(user, Provider, TokenName));
+        {
+            Check(await userManager.RemoveAuthenticationTokenAsync(user, Provider, TokenName));
+            LastUsed.TryRemove(user.Id, out _);
+        }
+
+        public DateTime? GetLastUsedAt(User user) => LastUsed.TryGetValue(user.Id, out var at) ? at : null;
 
         /// <summary>When the user's working key was made; null when there is none.</summary>
         public async Task<DateTime?> GetCreatedAtAsync(User user)
@@ -51,8 +61,11 @@ namespace Marilog.Presentation.Claude
             var stored = await ReadAsync(user);
             if (stored is null) return null;
 
-            return CryptographicOperations.FixedTimeEquals(
-                Convert.FromHexString(stored.Value.Hash), SHA256.HashData(bytes)) ? user : null;
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(stored.Value.Hash), SHA256.HashData(bytes)))
+                return null;
+
+            LastUsed[user.Id] = DateTime.UtcNow;
+            return user;
         }
 
         private async Task<(string Hash, DateTime CreatedAt)?> ReadAsync(User user)

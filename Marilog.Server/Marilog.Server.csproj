@@ -57,4 +57,7 @@
     <Delete Files="$(PublishDir)appsettings.json;$(PublishDir)appsettings.Development.json" />
   </Target>
 
+  <!-- "Marilog for Claude", offered on the Connect Claude page. -->
+  <Import Project="..\Marilog.Claude\Marilog.Claude.targets" />
+
 </Project>

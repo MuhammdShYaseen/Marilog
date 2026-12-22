@@ -44,4 +44,7 @@
     <Folder Include="Controllers\OnlineCurrencyRate\" />
   </ItemGroup>
 
+  <!-- "Marilog for Claude", offered on the Connect Claude page. -->
+  <Import Project="..\Marilog.Claude\Marilog.Claude.targets" />
+
 </Project>

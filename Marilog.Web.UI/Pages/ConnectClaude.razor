@@ -10,6 +10,7 @@
 @inject IDialogService Dialogs
 @inject IJSRuntime JS
 @inject ISnackbar Snackbar
+@inject NavigationManager Nav
 
 <PageTitle>Connect Claude</PageTitle>
 
@@ -20,7 +21,9 @@
                   OnEnabledChanged="SetEnabledAsync"
                   OnCreateClicked="CreateKeyAsync"
                   OnRevokeClicked="RevokeKeyAsync"
-                  OnCopyClicked="CopyAsync" />
+                  OnCopyClicked="CopyAsync"
+                  OnDownloadClicked="Download"
+                  OnCheckClicked="LoadAsync" />
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
@@ -35,8 +38,13 @@
         if (AuthStateTask is not null)
             _isSuperAdmin = (await AuthStateTask).User.IsInRole(CookieAuthStateProvider.SuperAdminRole);
 
-        await RunAsync(() => Task.CompletedTask);
+        await LoadAsync();
     }
+
+    private Task LoadAsync() => RunAsync(() => Task.CompletedTask);
+
+    // The browser downloads the file itself; the page stays open.
+    private void Download(string url) => Nav.NavigateTo(url, forceLoad: true);
 
     private Task SetEnabledAsync(bool enabled) => RunAsync(() => Claude.SetEnabledAsync(enabled));
 

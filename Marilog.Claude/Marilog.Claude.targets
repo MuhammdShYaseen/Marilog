@@ -1,0 +1,33 @@
+<Project>
+
+  <!-- Imported by the programs that offer the download: Marilog.Presentation (Visual Studio), Server and Personal.
+       Puts Marilog.Claude.exe and its icon in <output>\claude; the API makes the .mcpb file from them (ClaudePackage.cs). -->
+  <PropertyGroup>
+    <ClaudeProjectDir>$(MSBuildThisFileDirectory)</ClaudeProjectDir>
+    <ClaudePackageDir>$(ClaudeProjectDir)bin\mcpb\</ClaudePackageDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ClaudeSource Include="$(ClaudeProjectDir)*.cs;$(ClaudeProjectDir)Marilog.Claude.csproj;$(ClaudeProjectDir)icon.png" />
+  </ItemGroup>
+
+  <!-- Runs only when the program changed. Its own configuration (Package), so it never meets
+       the Debug or Release build of the same project that Visual Studio may be running. -->
+  <Target Name="PublishClaude" AfterTargets="Build" Inputs="@(ClaudeSource)" Outputs="$(ClaudePackageDir)Marilog.Claude.exe">
+    <Exec Command="dotnet publish &quot;$(ClaudeProjectDir)Marilog.Claude.csproj&quot; -c Package --no-restore -p:Optimize=true -p:DebugType=none -o &quot;$(ClaudePackageDir.TrimEnd('\'))&quot;" />
+    <Copy SourceFiles="$(ClaudeProjectDir)icon.png" DestinationFolder="$(ClaudePackageDir)" />
+    <Touch Files="$(ClaudePackageDir)Marilog.Claude.exe" />
+  </Target>
+
+  <Target Name="CopyClaude" AfterTargets="PublishClaude">
+    <Copy SourceFiles="$(ClaudePackageDir)Marilog.Claude.exe;$(ClaudePackageDir)icon.png"
+          DestinationFolder="$(TargetDir)claude" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- dotnet publish (the installers). -->
+  <Target Name="CopyClaudeToPublishDir" AfterTargets="Publish">
+    <Copy SourceFiles="$(ClaudePackageDir)Marilog.Claude.exe;$(ClaudePackageDir)icon.png"
+          DestinationFolder="$(PublishDir)claude" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>
