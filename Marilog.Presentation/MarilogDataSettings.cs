@@ -19,6 +19,7 @@ namespace Marilog.Presentation
                 ["LogFiles:Directory"] = MarilogPaths.Logs,
                 ["DataProtection:KeysPath"] = MarilogPaths.Keys,
                 ["AuditSettings:FilePath"] = Path.Combine(MarilogPaths.Config, "audit-settings.json"),
+                ["Claude:SettingsFilePath"] = Path.Combine(MarilogPaths.Config, "claude-settings.json"),
                 ["DailyNotification:EmailSettingsFilePath"] = Path.Combine(MarilogPaths.Config, "notification-email-settings.json"),
                 ["DailyNotification:ScheduleFilePath"] = Path.Combine(MarilogPaths.Config, "notification-schedule.json"),
                 ["MapTiles:StoragePath"] = MarilogPaths.MapTiles,

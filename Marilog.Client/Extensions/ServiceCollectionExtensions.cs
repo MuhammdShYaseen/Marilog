@@ -1,5 +1,6 @@
 ﻿using Marilog.Client.Interfaces;
 using Marilog.Client.Services.Audit;
+using Marilog.Client.Services.Claude;
 using Marilog.Client.Services.DataManagment;
 using Marilog.Client.Services.EmailNotification;
 using Marilog.Client.Services.FunctionaltyServices;
@@ -17,6 +18,7 @@ using Marilog.Contracts.Interfaces.LogService;
 using Marilog.Contracts.Interfaces.NotifiServices;
 using Marilog.Contracts.Interfaces.Services.AuditLog;
 using Marilog.Contracts.Interfaces.Services.CharterLaytimeServices;
+using Marilog.Contracts.Interfaces.Services.Claude;
 using Marilog.Contracts.Interfaces.Services.EmailNotificationConfig;
 using Marilog.Contracts.Interfaces.Services.FunctionaltyServices;
 using Marilog.Contracts.Interfaces.Services.SystemServices;
@@ -111,6 +113,7 @@ namespace Marilog.Client.Extensions
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IUserManagementService, UserManagementService>();
             services.AddScoped<IRoleManagementService, RoleManagementService>();
+            services.AddScoped<IClaudeConnectionService, ClaudeConnectionService>();
 
             //---Inbox Entry----------------------------------
             services.AddScoped<IInboxService, InboxService>();

@@ -52,6 +52,7 @@
                      TransformOrigin="Origin.TopRight">
                 <MudText Typo="Typo.body2" Class="px-4 py-2">@UserDisplayName</MudText>
                 <MudDivider />
+                @UserMenuItems
                 <MudMenuItem Icon="@Icons.Material.Filled.Logout"
                              OnClick="@(() => OnLogout.InvokeAsync())">
                     Logout
@@ -133,6 +134,10 @@
     [Parameter]
     public RenderFragment? AppBarActions { get; set; }
     
+    // Extra items in the user menu, above Logout
+    [Parameter]
+    public RenderFragment? UserMenuItems { get; set; }
+
     // At the very end of the app bar (e.g. the window buttons of Marilog Personal)
     [Parameter]
     public RenderFragment? AppBarEnd { get; set; }

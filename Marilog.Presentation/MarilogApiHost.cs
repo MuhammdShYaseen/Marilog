@@ -7,6 +7,7 @@ using Marilog.Infrastructure.DataAccess.ContextDb;
 using Marilog.Infrastructure.Helpers.Seeding;
 using Marilog.Infrastructure.Helpers.UserIdentity;
 using Marilog.Infrastructure.Models.Identity;
+using Marilog.Presentation.Claude;
 using Marilog.Presentation.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
@@ -39,6 +40,8 @@ namespace Marilog.Presentation
             builder.Services
                 .AddAuthentication(IdentityConstants.ApplicationScheme)
                 .AddIdentityCookies();
+            // The personal keys of "Marilog for Claude" (off until a super admin turns it on).
+            builder.Services.AddClaude();
 
             builder.Services
                 .AddIdentityCore<User>(options =>
@@ -61,7 +64,11 @@ namespace Marilog.Presentation
                 options.Cookie.SameSite = SameSiteMode.Strict;
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
                 options.SlidingExpiration = true;
-
+                // A request with a Claude key signs in with the key; every other request with the cookie.
+                options.ForwardDefaultSelector = ctx =>
+                    ctx.Request.Headers.Authorization.ToString().StartsWith("Bearer mlg_")
+                        ? ClaudeKeyHandler.SchemeName
+                        : null;
                 // Marilog Personal: the sign-in survives closing the program (a persistent cookie, same
                 // 8-hour sliding life). The server keeps a browser-session cookie.
                 if (builder.Configuration["Auth:StaySignedIn"] == "true")

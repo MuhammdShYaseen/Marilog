@@ -1,0 +1,99 @@
+﻿@page "/connect-claude"
+@using Marilog.Contracts.DTOs.ClaudeDTOs
+@using Marilog.Contracts.Interfaces.Services.Claude
+@using Marilog.Shared.UI.Pages.Claude
+@using Marilog.Web.UI.Auth
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
+@using MudBlazor
+@inject IClaudeConnectionService Claude
+@inject IDialogService Dialogs
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+<PageTitle>Connect Claude</PageTitle>
+
+<SharedClaudePage Connection="@_connection"
+                  IsSuperAdmin="@_isSuperAdmin"
+                  Busy="@_busy"
+                  NewKey="@_newKey"
+                  OnEnabledChanged="SetEnabledAsync"
+                  OnCreateClicked="CreateKeyAsync"
+                  OnRevokeClicked="RevokeKeyAsync"
+                  OnCopyClicked="CopyAsync" />
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    private ClaudeConnectionResponse? _connection;
+    private string? _newKey;
+    private bool _isSuperAdmin;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthStateTask is not null)
+            _isSuperAdmin = (await AuthStateTask).User.IsInRole(CookieAuthStateProvider.SuperAdminRole);
+
+        await RunAsync(() => Task.CompletedTask);
+    }
+
+    private Task SetEnabledAsync(bool enabled) => RunAsync(() => Claude.SetEnabledAsync(enabled));
+
+    private async Task CreateKeyAsync()
+    {
+        if (_connection?.KeyCreatedAtUtc is not null
+            && !await ConfirmAsync("Create a new key", "Your current key will stop working.", "Create"))
+            return;
+
+        await RunAsync(async () => _newKey = (await Claude.CreateKeyAsync()).Key);
+    }
+
+    private async Task RevokeKeyAsync()
+    {
+        if (!await ConfirmAsync("Remove key", "Claude will no longer be able to work in Marilog as you.", "Remove"))
+            return;
+
+        await RunAsync(async () =>
+        {
+            await Claude.RevokeKeyAsync();
+            _newKey = null;
+        });
+    }
+
+    private async Task CopyAsync(string text)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+            Snackbar.Add("Copied.", Severity.Info);
+        }
+        catch (JSException)
+        {
+            // Browsers allow the clipboard only over HTTPS or localhost.
+            Snackbar.Add("The browser blocked the clipboard. Select the text and copy it.", Severity.Warning);
+        }
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, string yesText)
+        => await Dialogs.ShowMessageBoxAsync(title, message, yesText: yesText, cancelText: "Cancel") == true;
+
+    // Runs the action, then reads the connection again.
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        try
+        {
+            await action();
+            _connection = await Claude.GetAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

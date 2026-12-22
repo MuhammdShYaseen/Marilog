@@ -1,0 +1,103 @@
+﻿@using Marilog.Contracts.DTOs.ClaudeDTOs
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Claude
+
+<MudText Typo="Typo.h5" Class="mb-1">Connect Claude</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Let Claude work in Marilog with your account and your permissions.</MudText>
+
+@if (Connection is null)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else
+{
+    <MudGrid>
+        @* ── Switch (super admin) ─────────────────────────────────────────── *@
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Access</MudText>
+
+                @if (IsSuperAdmin)
+                {
+                    <MudSwitch T="bool" Value="Connection.Enabled" ValueChanged="OnEnabledChanged"
+                               Color="Color.Primary" Disabled="Busy"
+                               Label="@(Connection.Enabled ? "Claude is on" : "Claude is off")" />
+                    <MudText Typo="Typo.body2" Class="mt-2">
+                        When it is off, no key works. Turning it on lets each user create a key of their own.
+                    </MudText>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0"
+                             Color="@(Connection.Enabled ? Color.Success : Color.Default)">
+                        @(Connection.Enabled ? "Claude is on" : "Claude is off")
+                    </MudChip>
+                    @if (!Connection.Enabled)
+                    {
+                        <MudText Typo="Typo.body2" Class="mt-2">Ask your administrator to turn it on.</MudText>
+                    }
+                }
+            </MudPaper>
+        </MudItem>
+
+        @* ── The user's own key ───────────────────────────────────────────── *@
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Your key</MudText>
+
+                @if (NewKey is not null)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+                        Copy the key now. It is shown only once.
+                    </MudAlert>
+                    <MudTextField T="string" Value="Connection.Address" Label="Marilog address" ReadOnly="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2"
+                                  Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.ContentCopy"
+                                  OnAdornmentClick="@(() => OnCopyClicked.InvokeAsync(Connection.Address))" />
+                    <MudTextField T="string" Value="NewKey" Label="Key" ReadOnly="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense"
+                                  Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.ContentCopy"
+                                  OnAdornmentClick="@(() => OnCopyClicked.InvokeAsync(NewKey))" />
+                }
+                else if (Connection.KeyCreatedAtUtc is { } created)
+                {
+                    <MudText Typo="Typo.body2">You have a key, created @(created.ToLocalTime().ToString("yyyy-MM-dd HH:mm")).</MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2">You have no key yet.</MudText>
+                }
+
+                <MudText Typo="Typo.body2" Class="mt-2">
+                    The key is personal: whoever has it works in Marilog as you. It stops working when your password is reset.
+                </MudText>
+
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3 mr-2"
+                           StartIcon="@Icons.Material.Filled.Key" Disabled="@(Busy || !Connection.Enabled)"
+                           OnClick="@(() => OnCreateClicked.InvokeAsync())">
+                    @(Connection.KeyCreatedAtUtc is null ? "Create key" : "Create a new key")
+                </MudButton>
+
+                @if (Connection.KeyCreatedAtUtc is not null)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Error" Class="mt-3" Disabled="Busy"
+                               OnClick="@(() => OnRevokeClicked.InvokeAsync())">Remove key</MudButton>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter] public ClaudeConnectionResponse? Connection { get; set; }
+    [Parameter] public bool IsSuperAdmin { get; set; }
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The key just created; null otherwise.</summary>
+    [Parameter] public string? NewKey { get; set; }
+
+    [Parameter] public EventCallback<bool> OnEnabledChanged { get; set; }
+    [Parameter] public EventCallback OnCreateClicked { get; set; }
+    [Parameter] public EventCallback OnRevokeClicked { get; set; }
+    [Parameter] public EventCallback<string> OnCopyClicked { get; set; }
+}
