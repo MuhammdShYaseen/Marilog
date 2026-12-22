@@ -1,4 +1,5 @@
-﻿<MudDialog>
+﻿@inject Marilog.LicenseServer.Services.Https.HttpsSettings Https
+<MudDialog>
     <DialogContent>
         <MudTextField @bind-Value="Form.Name" Label="Company name" Required="true" MaxLength="200"
                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
@@ -8,6 +9,11 @@
             <MudSelectItem Value="LicenseEdition.Personal">Personal</MudSelectItem>
             <MudSelectItem Value="LicenseEdition.Academic">Academic (free, not for commercial use)</MudSelectItem>
         </MudSelect>
+        @if (Form.Edition == LicenseEdition.Server)
+        {
+            <MudTextField @bind-Value="Form.ShortName" Label="Short name (address)" MaxLength="30" Immediate="true"
+                          HelperText="@Address" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
+        }
         <MudDatePicker @bind-Date="Form.ExpiresOn" Label="Valid until (last day)" DateFormat="yyyy-MM-dd"
                        Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
         <MudGrid Spacing="2">
@@ -42,6 +48,12 @@
 
     /// <summary>Saves the form. The dialog stays open with the message if it throws.</summary>
     [Parameter] public Func<CompanyForm, Task> Save { get; set; } = default!;
+
+    
+    // What the address will be, under the short name field.
+    private string Address => string.IsNullOrWhiteSpace(Form.ShortName)
+        ? $"Empty: the first word of the company name, .{Https.Domain}"
+        : $"https://{Form.ShortName.Trim().ToLowerInvariant()}.{Https.Domain}";
 
     private bool _busy;
     private string? _error;

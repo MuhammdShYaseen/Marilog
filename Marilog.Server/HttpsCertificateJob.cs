@@ -12,7 +12,7 @@ namespace Marilog.Server
 {
     /// <summary>
     /// Sends this server's office-network address to the license server and takes back its HTTPS name
-    /// and certificate. Every 10 minutes until the first certificate arrives, then every 6 hours.
+    /// and certificate. Every 10 minutes until the first certificate arrives, then every hour.
     /// </summary>
     public sealed class HttpsCertificateJob(HttpsCertificate certificate, IServiceScopeFactory scopes,
         IConfiguration config, ILogger<HttpsCertificateJob> logger) : BackgroundService
@@ -34,7 +34,7 @@ namespace Marilog.Server
                     logger.LogWarning(ex, "HTTPS certificate check failed; trying again later.");
                 }
 
-                await Task.Delay(certificate.Context is null ? TimeSpan.FromMinutes(10) : TimeSpan.FromHours(6), stoppingToken);
+                await Task.Delay(certificate.Context is null ? TimeSpan.FromMinutes(10) : TimeSpan.FromHours(1), stoppingToken);
             }
         }
 
@@ -53,7 +53,12 @@ namespace Marilog.Server
 
             var answer = await scope.ServiceProvider.GetRequiredService<ILicenseServerClient>()
                 .GetCertificateAsync(companyKey, new CertificateRequest(localIp), ct);
-
+            // The admin gave this company another short name: the certificate in use is for the old name.
+            if (certificate.Host is not null && certificate.Host != answer.Host)
+            {
+                certificate.Forget();
+                logger.LogInformation("HTTPS name changed to {Host}; HTTP only until its certificate comes.", answer.Host);
+            }
             if (answer.CertificatePem is null || answer.PrivateKeyPem is null)
             {
                 logger.LogInformation("HTTPS address {Host} → {Ip}; the certificate is on its way.", answer.Host, localIp);

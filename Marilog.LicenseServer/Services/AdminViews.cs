@@ -9,7 +9,7 @@ namespace Marilog.LicenseServer.Services
     public sealed record CompanyView(int Id, string Name, DateOnly ExpiresOn, int OfficeGraceDays, int ShipGraceDays,
         LicenseState State, bool IsActive, string? Notes, string? ActivationCode, DateTime? ActivationCodeExpiresAtUtc,
                bool IsActivated, DateTime? ActivatedAtUtc, DateTime? LastSeenAtUtc, string? LastSeenVersion, DateTime CreatedAtUtc,
-               bool IsTrial, LicenseEdition Edition);
+               bool IsTrial, LicenseEdition Edition, string? HostName);
 
     public sealed record CustomerRow(int Id, string Email, string ContactName, string CompanyName, int? CompanyId,
         bool IsVerified, DateTime CreatedAtUtc, DateTime? LastLoginAtUtc);
@@ -32,5 +32,6 @@ namespace Marilog.LicenseServer.Services
         public int OfficeGraceDays { get; set; } = LicenseRules.DefaultOfficeGraceDays;
         public int ShipGraceDays { get; set; } = LicenseRules.DefaultShipGraceDays;
         public string? Notes { get; set; }
+        public string? ShortName { get; set; }   // Server: wka in wka.marilog.app; empty = the first word of the name
     }
 }

@@ -136,6 +136,17 @@ namespace Marilog.LicenseServer.Data
             CertificateKeyPem = keyPem;
             CertificateExpiresAtUtc = expiresAtUtc;
         }
+
+
+        /// <summary>The admin changed the short name: the address and the certificate start again for the new name.</summary>
+        public void ChangeHostName(string hostName)
+        {
+            HostName = hostName;
+            LocalIp = null;
+            CertificatePem = null;
+            CertificateKeyPem = null;
+            CertificateExpiresAtUtc = null;
+        }
         public LicenseState GetState(DateTime nowUtc) => LicenseRules.GetState(ExpiresAtUtc, OfficeGraceDays, nowUtc);
 
         public CompanyLicense ToLicense(DateTime nowUtc) =>

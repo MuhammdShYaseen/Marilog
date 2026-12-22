@@ -34,6 +34,13 @@ namespace Marilog.Server
         public string? Host => _current?.Host;
         public SslStreamCertificateContext? Context => _current?.Context;
 
+        /// <summary>The license server gave this server another name: HTTP only until its certificate comes.</summary>
+        public void Forget()
+        {
+            _current = null;
+            foreach (var file in new[] { CertificateFile, KeyFile, HostFile })
+                if (File.Exists(file)) File.Delete(file);
+        }
         /// <summary>Uses and saves a certificate from the license server. False when it is the one already in use.</summary>
         public bool Save(string host, string certificatePem, string keyPem)
         {

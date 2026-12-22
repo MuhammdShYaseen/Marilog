@@ -125,7 +125,8 @@ else
             OfficeGraceDays = _company.OfficeGraceDays,
             ShipGraceDays = _company.ShipGraceDays,
             Edition = _company.Edition,
-            Notes = _company.Notes
+            Notes = _company.Notes,
+            ShortName = _company.HostName?.Split('.')[0]
         };
         var parameters = new DialogParameters
         {

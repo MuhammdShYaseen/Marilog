@@ -1,12 +1,14 @@
 ﻿using Marilog.Kernel.Licensing;
 using Marilog.LicenseServer.Data;
+using Marilog.LicenseServer.Services.Https;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marilog.LicenseServer.Services
 {
     /// <summary>Everything the control panel reads and changes. Each change is written to the activity log.</summary>
-    public sealed class AdminService(IDbContextFactory<LicenseDbContext> dbFactory, AuthenticationStateProvider auth)
+    public sealed class AdminService(IDbContextFactory<LicenseDbContext> dbFactory, AuthenticationStateProvider auth,
+     CloudflareDns dns, HttpsSettings https)
     {
         // ── Reads ────────────────────────────────────────────────────────────────
 
@@ -59,7 +61,7 @@ namespace Marilog.LicenseServer.Services
 
             return new CompanyView(c.Id, c.Name, c.ExpiresOn, c.OfficeGraceDays, c.ShipGraceDays,
                 c.GetState(DateTime.UtcNow), c.IsActive, c.Notes, c.ActivationCode, c.ActivationCodeExpiresAtUtc,
-                   c.IsActivated, c.ActivatedAtUtc, c.LastSeenAtUtc, c.LastSeenVersion, c.CreatedAtUtc, c.IsTrial, c.Edition);
+                   c.IsActivated, c.ActivatedAtUtc, c.LastSeenAtUtc, c.LastSeenVersion, c.CreatedAtUtc, c.IsTrial, c.Edition, c.HostName);
         }
 
         public async Task<List<ShipRow>> GetShipsAsync(int? companyId)
@@ -111,13 +113,19 @@ namespace Marilog.LicenseServer.Services
         {
             var now = DateTime.UtcNow;
             await using var db = await dbFactory.CreateDbContextAsync();
+            var host = form.Edition == LicenseEdition.Server ? await CheckedHostAsync(db, form.ShortName, null) : null;
 
             var company = Company.Create(form.Name, form.Edition, ToDate(form.ExpiresOn), form.OfficeGraceDays,
                 form.ShipGraceDays, form.Notes, now);
             db.Companies.Add(company);
             await db.SaveChangesAsync();
 
-            await LogAsync(db, company.Id, ActivityAction.CompanyCreated, $"Expires {company.ExpiresOn:yyyy-MM-dd}");
+            // Server: its HTTPS name from the start (the typed short name, else the first word of the company name).
+            if (form.Edition == LicenseEdition.Server && https.Domain != "")
+                company.ChangeHostName(host ?? await HostNames.NewAsync(db, company, https.Domain));
+
+            await LogAsync(db, company.Id, ActivityAction.CompanyCreated,
+                $"Expires {company.ExpiresOn:yyyy-MM-dd}{(company.HostName is null ? "" : $", {company.HostName}")}");
             return company.Id;
         }
 
@@ -125,11 +133,37 @@ namespace Marilog.LicenseServer.Services
         {
             await using var db = await dbFactory.CreateDbContextAsync();
             var company = await FindAsync(db, id);
+            var newHost = form.Edition == LicenseEdition.Server ? await CheckedHostAsync(db, form.ShortName, id) : null;
 
             var before = $"{company.Name}, {company.Edition}, expires {company.ExpiresOn:yyyy-MM-dd}, grace {company.OfficeGraceDays}/{company.ShipGraceDays}";
             company.Update(form.Name, form.Edition, ToDate(form.ExpiresOn), form.OfficeGraceDays, form.ShipGraceDays, form.Notes);
             var after = $"{company.Name}, {company.Edition}, expires {company.ExpiresOn:yyyy-MM-dd}, grace {company.OfficeGraceDays}/{company.ShipGraceDays}";
+
+            if (newHost is not null && newHost != company.HostName)
+            {
+                // The old name stops now; Marilog Server gets the new one and its certificate within about 20 minutes.
+                if (company.HostName is not null && https.IsConfigured)
+                    await dns.DeleteAddressAsync(company.HostName, CancellationToken.None);
+                before += $", {company.HostName ?? "no address"}";
+                after += $", {newHost}";
+                company.ChangeHostName(newHost);
+            }
+
             await LogAsync(db, id, ActivityAction.CompanyUpdated, $"{before} → {after}");
+        }
+
+        // The short name typed in the company dialog, checked; null when left empty.
+        private async Task<string?> CheckedHostAsync(LicenseDbContext db, string? shortName, int? companyId)
+        {
+            var label = shortName?.Trim().ToLowerInvariant();
+            if (string.IsNullOrEmpty(label)) return null;
+            if (https.Domain == "") throw new InvalidOperationException("Set Https:Domain in appsettings.json first.");
+            if (HostNames.Problem(label) is { } problem) throw new ArgumentException(problem);
+
+            var host = $"{label}.{https.Domain}";
+            if (await db.Companies.AnyAsync(x => x.HostName == host && x.Id != companyId))
+                throw new InvalidOperationException($"{host} is already used by another company.");
+            return host;
         }
 
         public async Task<DateOnly> RenewAsync(int id)

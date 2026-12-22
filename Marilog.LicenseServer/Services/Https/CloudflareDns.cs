@@ -26,6 +26,14 @@ namespace Marilog.LicenseServer.Services.Https
         public Task DeleteAsync(string recordId, CancellationToken ct) =>
             SendAsync<DnsRecord>(HttpMethod.Delete, $"{Records}/{recordId}", null, ct);
 
+        /// <summary>Removes the A record of host, if there is one (a company's old HTTPS name).</summary>
+        public async Task DeleteAddressAsync(string host, CancellationToken ct)
+        {
+            var found = await SendAsync<List<DnsRecord>>(HttpMethod.Get,
+                $"{Records}?type=A&name={Uri.EscapeDataString(host)}", null, ct);
+            foreach (var record in found)
+                await DeleteAsync(record.Id, ct);
+        }
         private string Records => $"zones/{settings.CloudflareZoneId}/dns_records";
 
         private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)

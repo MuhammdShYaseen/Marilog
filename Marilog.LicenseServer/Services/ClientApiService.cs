@@ -131,7 +131,7 @@ namespace Marilog.LicenseServer.Services
             if (company.Edition != LicenseEdition.Server)
                 throw new LicenseApiException(StatusCodes.Status403Forbidden, "Only Marilog Server has an HTTPS address.");
 
-            var hostName = company.HostName ?? await NewHostNameAsync(db, company, ct);
+            var hostName = company.HostName ?? await HostNames.NewAsync(db, company, https.Domain, ct);
             if (hostName != company.HostName || localIp != company.LocalIp)
             {
                 await dns.SetAddressAsync(hostName, localIp!, ct);   // DNS first: nothing is saved if Cloudflare refuses
@@ -142,27 +142,7 @@ namespace Marilog.LicenseServer.Services
             return new CertificateResponse(hostName, company.CertificatePem, company.CertificateKeyPem);
         }
 
-        private static readonly HashSet<string> ReservedNames = ["www", "api", "admin", "portal", "license", "updates", "mail"];
-
-        // wka-ocean.marilog.app from the company name; the company id is added when the name is taken,
-        // reserved, or has no Latin letters.
-        private async Task<string> NewHostNameAsync(LicenseDbContext db, Company company, CancellationToken ct)
-        {
-            var label = new StringBuilder();
-            foreach (var ch in company.Name.ToLowerInvariant())
-            {
-                if (ch is >= 'a' and <= 'z' or >= '0' and <= '9') label.Append(ch);
-                else if (label.Length > 0 && label[^1] != '-') label.Append('-');
-            }
-            var name = label.ToString().Trim('-');
-            if (name.Length > 40) name = name[..40].TrimEnd('-');
-            if (name.Length == 0) name = $"c{company.Id}";
-
-            var host = $"{name}.{https.Domain}";
-            if (ReservedNames.Contains(name) || await db.Companies.AnyAsync(x => x.HostName == host && x.Id != company.Id, ct))
-                host = $"{name}-{company.Id}.{https.Domain}";
-            return host;
-        }
+       
         private static async Task<Company> FindCompanyAsync(LicenseDbContext db, string? companyKey, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(companyKey))
