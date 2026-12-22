@@ -1,28 +1,31 @@
-﻿using Marilog.Kernel.Licensing;
-using Marilog.LicenseServer.Data;
-using Marilog.LicenseServer.Services.Email;
+﻿using Marilog.LicenseServer.Data;
+using Marilog.LicenseServer.DTOs;
+using Marilog.LicenseServer.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marilog.LicenseServer.Services
 {
-    public sealed record PortalDownload(ReleaseProduct Product, string Title, string? Version, string? Notes,
-        DateTime? PublishedAtUtc);
-
-    public sealed record PortalView(string Email, string ContactName, string CompanyName, bool IsTrial,
-        DateOnly ExpiresOn, LicenseState State, bool IsActive, bool IsActivated, string? ActivationCode,
-        DateTime? ActivationCodeExpiresAtUtc, IReadOnlyList<PortalDownload> Downloads);
-
     /// <summary>
     /// The public portal: register → verify the email → trial company with its activation code → downloads.
     /// Every refusal is an InvalidOperationException whose message is shown on the page.
     /// </summary>
-    public sealed class CustomerService(
-        IDbContextFactory<LicenseDbContext> dbFactory,
-        EmailSender email,
-        ReleaseService releases,
-        ILogger<CustomerService> logger)
+    public class CustomerService : ICustomerService
     {
+        private readonly IDbContextFactory<LicenseDbContext> _dbFactory;
+        private readonly IEmailSender _email;
+        private readonly IReleaseService _releases;
+        private readonly ILogger<CustomerService> _logger;
+
+        public CustomerService(IDbContextFactory<LicenseDbContext> dbFactory, IEmailSender email,
+            IReleaseService releases, ILogger<CustomerService> logger)
+        {
+            _dbFactory = dbFactory;
+            _email = email;
+            _releases = releases;
+            _logger = logger;
+        }
+
         public const int TrialDays = 90;
         public const int MinPasswordLength = 8;
         private const string Actor = "portal";
@@ -36,7 +39,7 @@ namespace Marilog.LicenseServer.Services
             var now = DateTime.UtcNow;
             var normalized = Customer.NormalizeEmail(emailAddress);
 
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var customer = await db.Customers.FirstOrDefaultAsync(x => x.Email == normalized, ct);
 
             if (customer is { IsVerified: true })
@@ -71,7 +74,7 @@ namespace Marilog.LicenseServer.Services
 
         public async Task ResendCodeAsync(string? emailAddress, CancellationToken ct)
         {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var normalized = Customer.NormalizeEmail(emailAddress);
             var customer = await db.Customers.FirstOrDefaultAsync(x => x.Email == normalized, ct);
             if (customer is null || customer.IsVerified) return;   // says nothing about which emails exist
@@ -86,7 +89,7 @@ namespace Marilog.LicenseServer.Services
             CancellationToken ct)
         {
             var now = DateTime.UtcNow;
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var normalized = Customer.NormalizeEmail(emailAddress);
             var customer = await db.Customers.FirstOrDefaultAsync(x => x.Email == normalized, ct)
                 ?? throw new InvalidOperationException("The code is not correct or has expired. Ask for a new code.");
@@ -110,7 +113,7 @@ namespace Marilog.LicenseServer.Services
 
             try
             {
-                await email.SendAsync(customer.Email, "Your Marilog trial is ready",
+                await _email.SendAsync(customer.Email, "Your Marilog trial is ready",
                     $"Hello {customer.ContactName},\n\n" +
                     $"Your {TrialDays / 30}-month Marilog trial for {company.Name} is ready.\n\n" +
                     $"Activation code: {company.ActivationCode}\n" +
@@ -122,7 +125,7 @@ namespace Marilog.LicenseServer.Services
             catch (Exception ex)
             {
                 // The portal shows the same code, so the customer is not stuck.
-                logger.LogWarning(ex, "Welcome email to {Email} could not be sent.", customer.Email);
+                _logger.LogWarning(ex, "Welcome email to {Email} could not be sent.", customer.Email);
             }
 
             return customer.Id;
@@ -135,7 +138,7 @@ namespace Marilog.LicenseServer.Services
         public async Task<(int? CustomerId, bool NeedsVerification)> SignInAsync(string? emailAddress, string? password,
             CancellationToken ct)
         {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var normalized = Customer.NormalizeEmail(emailAddress);
             var customer = await db.Customers.FirstOrDefaultAsync(x => x.Email == normalized, ct);
             if (customer is null) return (null, false);
@@ -152,12 +155,12 @@ namespace Marilog.LicenseServer.Services
 
         public async Task<PortalView?> GetPortalAsync(int customerId, CancellationToken ct = default)
         {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var customer = await db.Customers.AsNoTracking().Include(x => x.Company)
                 .FirstOrDefaultAsync(x => x.Id == customerId, ct);
             if (customer?.Company is not { } c) return null;
 
-            var latest = await releases.GetLatestAsync(ct);
+            var latest = await _releases.GetLatestAsync(ct);
             var downloads = Enum.GetValues<ReleaseProduct>()
                 .Select(p =>
                 {
@@ -171,21 +174,26 @@ namespace Marilog.LicenseServer.Services
                 downloads);
         }
 
-        /// <summary>Only before Marilog is activated: a new code would otherwise stop the running office.</summary>
-        public async Task NewActivationCodeAsync(int customerId, CancellationToken ct)
+        /// <summary>
+        /// A new activation code, also when Marilog is already activated (new PC, reinstall): the installation
+        /// in use now is refused at its next contact with this server and turns read only.
+        /// </summary>
+        public async Task NewActivationCodeAsync(int customerId, string? ip, CancellationToken ct)
         {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var customer = await db.Customers.Include(x => x.Company).FirstOrDefaultAsync(x => x.Id == customerId, ct);
             var company = customer?.Company ?? throw new InvalidOperationException("No company found for this account.");
 
-            if (company.IsActivated)
-                throw new InvalidOperationException("Marilog is already activated. Contact us if you need to activate it again.");
             if (!company.IsActive)
                 throw new InvalidOperationException("This subscription is not active. Contact us.");
 
-            company.NewActivationCode(DateTime.UtcNow);
-            db.ActivityLogs.Add(ActivityLog.Create(company.Id, ActivityAction.ActivationCodeIssued, "From the portal",
-                customer!.Email, null, DateTime.UtcNow));
+            var now = DateTime.UtcNow;
+            var wasActivated = company.IsActivated;
+            company.NewActivationCode(now);
+
+            db.ActivityLogs.Add(ActivityLog.Create(company.Id, ActivityAction.ActivationCodeIssued,
+                wasActivated ? "From the portal. The previous office key was revoked." : "From the portal",
+                customer!.Email, ip, now));
             await db.SaveChangesAsync(ct);
         }
 
@@ -193,7 +201,7 @@ namespace Marilog.LicenseServer.Services
         {
             try
             {
-                await email.SendAsync(customer.Email, "Your Marilog verification code",
+                await _email.SendAsync(customer.Email, "Your Marilog verification code",
                     $"Hello {customer.ContactName},\n\n" +
                     $"Your verification code is: {code}\n" +
                     $"It is valid for {Customer.CodeMinutes} minutes.\n\n" +
@@ -201,7 +209,7 @@ namespace Marilog.LicenseServer.Services
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Verification email to {Email} could not be sent.", customer.Email);
+                _logger.LogError(ex, "Verification email to {Email} could not be sent.", customer.Email);
                 throw new InvalidOperationException("The verification email could not be sent. Try again in a few minutes.");
             }
         }

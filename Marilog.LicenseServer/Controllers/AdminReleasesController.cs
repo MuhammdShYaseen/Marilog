@@ -1,4 +1,5 @@
 ﻿using Marilog.LicenseServer.Data;
+using Marilog.LicenseServer.Interfaces;
 using Marilog.LicenseServer.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
@@ -12,26 +13,29 @@ namespace Marilog.LicenseServer.Controllers
     /// </summary>
     [Route("admin/releases")]
     [Authorize]
-    public class AdminReleasesController(ReleaseService releases, IAntiforgery antiforgery) : ControllerBase
+    public class AdminReleasesController : ControllerBase
     {
+        private readonly IReleaseService _releases;
+        private readonly IAntiforgery _antiforgery;
+
+        public AdminReleasesController(IReleaseService releases, IAntiforgery antiforgery)
+        {
+            _releases = releases;
+            _antiforgery = antiforgery;
+        }
+
         [HttpPost]
+        [BackOnError("/releases")]
         [RequestSizeLimit(ReleaseService.MaxUploadBytes)]
         [RequestFormLimits(MultipartBodyLengthLimit = ReleaseService.MaxUploadBytes)]
         public async Task<IActionResult> Publish(
             [FromForm] ReleaseProduct product, [FromForm] string? version, [FromForm] string? notes,
             [FromForm] List<IFormFile> files, CancellationToken ct)
         {
-            if (!await antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
+            if (!await _antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
 
-            try
-            {
-                var release = await releases.PublishAsync(product, version, notes, files, User.Identity?.Name ?? "?", ct);
-                return LocalRedirect($"/releases?published={Uri.EscapeDataString($"{ReleaseService.Title(product)} {release.Version}")}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return LocalRedirect($"/releases?error={Uri.EscapeDataString(ex.Message)}");
-            }
+            var release = await _releases.PublishAsync(product, version, notes, files, User.Identity?.Name ?? "?", ct);
+            return LocalRedirect($"/releases?published={Uri.EscapeDataString($"{ReleaseService.Title(product)} {release.Version}")}");
         }
     }
 }

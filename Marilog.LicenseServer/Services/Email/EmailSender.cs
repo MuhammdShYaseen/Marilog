@@ -1,16 +1,21 @@
-﻿using MailKit;
+﻿using Marilog.LicenseServer.Interfaces;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
+using MailKit;
 
 
 namespace Marilog.LicenseServer.Services.Email
 {
     /// <summary>Plain-text emails through the account in EmailSettingsStore (same SMTP rules as Marilog).</summary>
-    public sealed class EmailSender(EmailSettingsStore store)
+    public class EmailSender : IEmailSender
     {
+        private readonly EmailSettingsStore _store;
+
+        public EmailSender(EmailSettingsStore store) => _store = store;
+
         public async Task SendAsync(string to, string subject, string body, CancellationToken ct = default) =>
-            await SendAsync(await store.GetAsync(ct), to, subject, body, ct);
+            await SendAsync(await _store.GetAsync(ct), to, subject, body, ct);
 
         /// <summary>With the given settings — used by "Send test email" before saving.</summary>
         public async Task SendAsync(EmailSettings settings, string to, string subject, string body, CancellationToken ct = default)

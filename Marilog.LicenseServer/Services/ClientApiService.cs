@@ -1,6 +1,7 @@
 ﻿using Marilog.Kernel.Licensing;
 using Marilog.Kernel.Rules;
 using Marilog.LicenseServer.Data;
+using Marilog.LicenseServer.Interfaces;
 using Marilog.LicenseServer.Services.Https;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
@@ -14,9 +15,22 @@ namespace Marilog.LicenseServer.Services
     }
 
     /// <summary>What Marilog (office) calls. Every call except activation carries the company key.</summary>
-    public sealed class ClientApiService(IDbContextFactory<LicenseDbContext> dbFactory, LicenseSigner signer,
-    CloudflareDns dns, HttpsSettings https)
+    public class ClientApiService : IClientApiService
     {
+        private readonly IDbContextFactory<LicenseDbContext> _dbFactory;
+        private readonly LicenseSigner _signer;
+        private readonly CloudflareDns _dns;
+        private readonly HttpsSettings _https;
+
+        public ClientApiService(IDbContextFactory<LicenseDbContext> dbFactory, LicenseSigner signer,
+            CloudflareDns dns, HttpsSettings https)
+        {
+            _dbFactory = dbFactory;
+            _signer = signer;
+            _dns = dns;
+            _https = https;
+        }
+
         private const string Actor = "office";
 
         public async Task<ActivateResponse> ActivateAsync(ActivateRequest request, string? appVersion, string? ip,
@@ -25,11 +39,11 @@ namespace Marilog.LicenseServer.Services
             var now = DateTime.UtcNow;
             var code = Secrets.FormatActivationCode(request.ActivationCode);
 
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var company = code is null ? null : await db.Companies.FirstOrDefaultAsync(x => x.ActivationCode == code, ct);
             if (company is null || !company.CanActivate(now))
                 throw new LicenseApiException(StatusCodes.Status400BadRequest,
-                    "The activation code is not valid or has expired. Ask your provider for a new one.");
+                    "The activation code is not valid or has expired. Get a new one from the customer portal or your provider.");
 
             var companyKey = Secrets.NewCompanyKey();
             company.Activate(Secrets.Hash(companyKey), appVersion, now);
@@ -37,7 +51,7 @@ namespace Marilog.LicenseServer.Services
                 $"Version {appVersion ?? "?"}", Actor, ip, now));
             await db.SaveChangesAsync(ct);
 
-            return new ActivateResponse(companyKey, signer.Sign(company.ToLicense(now)));
+            return new ActivateResponse(companyKey, _signer.Sign(company.ToLicense(now)));
         }
 
         /// <summary>
@@ -47,19 +61,19 @@ namespace Marilog.LicenseServer.Services
         public async Task<ActivateResponse> GetLicenseAsync(string? companyKey, string? appVersion, CancellationToken ct)
         {
             var now = DateTime.UtcNow;
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var company = await FindCompanyAsync(db, companyKey, ct);
 
             var newKey = Secrets.NewCompanyKey();
             company.ReplaceKey(Secrets.Hash(newKey), appVersion, now);
             await db.SaveChangesAsync(ct);
 
-            return new ActivateResponse(newKey, signer.Sign(company.ToLicense(now)));
+            return new ActivateResponse(newKey, _signer.Sign(company.ToLicense(now)));
         }
 
         public async Task<IReadOnlyList<ShipLicenseItem>> GetShipsAsync(string? companyKey, CancellationToken ct)
         {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var company = await FindCompanyAsync(db, companyKey, ct);
 
             return await db.ShipLicenses.AsNoTracking()
@@ -88,7 +102,7 @@ namespace Marilog.LicenseServer.Services
                 throw new LicenseApiException(StatusCodes.Status400BadRequest, "The owner company is required (200 characters at most).");
 
             var now = DateTime.UtcNow;
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
             var company = await FindCompanyAsync(db, companyKey, ct);
             if (company.GetState(now) == LicenseState.Expired)
@@ -107,7 +121,7 @@ namespace Marilog.LicenseServer.Services
             await db.SaveChangesAsync(ct);
 
             var shipKey = request.ShipKey.Trim().ToUpperInvariant();
-            return new LicenseResponse(signer.Sign(company.ToShipLicense(imo, vesselName, ownerName, shipKey, now)));
+            return new LicenseResponse(_signer.Sign(company.ToShipLicense(imo, vesselName, ownerName, shipKey, now)));
         }
 
 
@@ -118,7 +132,7 @@ namespace Marilog.LicenseServer.Services
         public async Task<CertificateResponse> GetCertificateAsync(string? companyKey, CertificateRequest request,
             CancellationToken ct)
         {
-            if (!https.IsConfigured)
+            if (!_https.IsConfigured)
                 throw new LicenseApiException(StatusCodes.Status503ServiceUnavailable, "HTTPS addresses are not available yet.");
 
             var localIp = request.LocalIp?.Trim();
@@ -126,15 +140,15 @@ namespace Marilog.LicenseServer.Services
                 throw new LicenseApiException(StatusCodes.Status400BadRequest,
                     "The server address must be an address on the office network (such as 192.168.1.10).");
 
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var company = await FindCompanyAsync(db, companyKey, ct);
             if (company.Edition != LicenseEdition.Server)
                 throw new LicenseApiException(StatusCodes.Status403Forbidden, "Only Marilog Server has an HTTPS address.");
 
-            var hostName = company.HostName ?? await HostNames.NewAsync(db, company, https.Domain, ct);
+            var hostName = company.HostName ?? await HostNames.NewAsync(db, company, _https.Domain, ct);
             if (hostName != company.HostName || localIp != company.LocalIp)
             {
-                await dns.SetAddressAsync(hostName, localIp!, ct);   // DNS first: nothing is saved if Cloudflare refuses
+                await _dns.SetAddressAsync(hostName, localIp!, ct);   // DNS first: nothing is saved if Cloudflare refuses
                 company.SetHttpsAddress(hostName, localIp!);
                 await db.SaveChangesAsync(ct);
             }

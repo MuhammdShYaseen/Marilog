@@ -2,6 +2,7 @@ using Marilog.LicenseServer.Cli;
 using Marilog.LicenseServer.Components;
 using Marilog.LicenseServer.Controllers;
 using Marilog.LicenseServer.Data;
+using Marilog.LicenseServer.Interfaces;
 using Marilog.LicenseServer.Services;
 using Marilog.LicenseServer.Services.Email;
 using Marilog.LicenseServer.Services.Https;
@@ -40,12 +41,12 @@ builder.Services.AddDataProtection()
 
 // ── Services ─────────────────────────────────────────────────────────────────
 builder.Services.AddSingleton<LicenseSigner>();
-builder.Services.AddScoped<ClientApiService>();
-builder.Services.AddScoped<AdminService>();
+builder.Services.AddScoped<IClientApiService, ClientApiService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddSingleton<EmailSettingsStore>();
-builder.Services.AddScoped<EmailSender>();
-builder.Services.AddScoped<ReleaseService>();
-builder.Services.AddScoped<CustomerService>();
+builder.Services.AddScoped<IEmailSender, EmailSender>();
+builder.Services.AddScoped<IReleaseService, ReleaseService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
 
 // HTTPS addresses for Marilog Server (wka-ocean.marilog.app): DNS in Cloudflare, certificates from Let's Encrypt.
 // The Cloudflare token is a secret: User Secrets on this PC, the variable Https__CloudflareToken on the server.

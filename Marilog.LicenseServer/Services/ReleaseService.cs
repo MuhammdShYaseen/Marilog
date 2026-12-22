@@ -1,4 +1,5 @@
 ﻿using Marilog.LicenseServer.Data;
+using Marilog.LicenseServer.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marilog.LicenseServer.Services
@@ -8,12 +9,23 @@ namespace Marilog.LicenseServer.Services
     /// the portal downloads the installer from there, and the same folder is the public Velopack
     /// update feed at /updates/{Product}/ (releases.win.json + .nupkg files).
     /// </summary>
-    public sealed class ReleaseService(IDbContextFactory<LicenseDbContext> dbFactory, IConfiguration configuration,
-        IHostEnvironment environment)
+    public class ReleaseService : IReleaseService
     {
+        private readonly IDbContextFactory<LicenseDbContext> _dbFactory;
+        private readonly IConfiguration _configuration;
+        private readonly IHostEnvironment _environment;
+
+        public ReleaseService(IDbContextFactory<LicenseDbContext> dbFactory, IConfiguration configuration,
+            IHostEnvironment environment)
+        {
+            _dbFactory = dbFactory;
+            _configuration = configuration;
+            _environment = environment;
+        }
+
         public const long MaxUploadBytes = 2L * 1024 * 1024 * 1024;
 
-        public string Root => RootFolder(configuration, environment);
+        public string Root => RootFolder(_configuration, _environment);
 
         public static string RootFolder(IConfiguration configuration, IHostEnvironment environment)
         {
@@ -71,7 +83,7 @@ namespace Marilog.LicenseServer.Services
                 throw new InvalidOperationException(ex.Message.Split(" (Parameter", 2)[0]);
             }
 
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             db.Releases.Add(release);
             db.ActivityLogs.Add(ActivityLog.Create(null, ActivityAction.ReleasePublished,
                 $"{Title(product)} {release.Version} — {files.Count} file(s)", publishedBy, null, now));
@@ -82,7 +94,7 @@ namespace Marilog.LicenseServer.Services
         /// <summary>The newest release of each program.</summary>
         public async Task<List<Release>> GetLatestAsync(CancellationToken ct = default)
         {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var all = await db.Releases.AsNoTracking().ToListAsync(ct);
             return all.GroupBy(x => x.Product)
                       .Select(g => g.OrderByDescending(x => x.PublishedAtUtc).First())
@@ -91,7 +103,7 @@ namespace Marilog.LicenseServer.Services
 
         public async Task<List<Release>> GetAllAsync(CancellationToken ct = default)
         {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var all = await db.Releases.AsNoTracking().ToListAsync(ct);
             return all.OrderByDescending(x => x.PublishedAtUtc).ToList();
         }

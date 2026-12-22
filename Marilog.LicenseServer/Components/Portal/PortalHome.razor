@@ -1,6 +1,6 @@
 ﻿@page "/portal"
 @using Microsoft.AspNetCore.Authentication
-@inject CustomerService Customers
+@inject ICustomerService Customers
 @inject NavigationManager Nav
 
 <PageTitle>Marilog</PageTitle>
@@ -33,6 +33,15 @@
             @if (_view.IsActivated)
             {
                 <p>Marilog is activated with this subscription.</p>
+                <form method="post" action="customer/new-code">
+                    <AntiforgeryToken />
+                    <p class="plain-note">
+                        Moving to another PC or installing again? Get a new activation code.
+                        The Marilog in use now becomes read only until it is activated with the new code.
+                    </p>
+                    <p><label><input type="checkbox" required /> I understand</label></p>
+                    <button type="submit" class="link-button">Get a new activation code</button>
+                </form>
             }
             else
             {

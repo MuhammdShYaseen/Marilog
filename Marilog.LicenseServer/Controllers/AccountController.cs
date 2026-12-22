@@ -13,9 +13,17 @@ namespace Marilog.LicenseServer.Controllers
 {
     /// <summary>Sign-in (password + authenticator code) and sign-out for the control panel.</summary>
     [Route("account")]
-    public class AccountController(IDbContextFactory<LicenseDbContext> dbFactory, IAntiforgery antiforgery)
-        : ControllerBase
+    public class AccountController : ControllerBase
     {
+        private readonly IDbContextFactory<LicenseDbContext> _dbFactory;
+        private readonly IAntiforgery _antiforgery;
+
+        public AccountController(IDbContextFactory<LicenseDbContext> dbFactory, IAntiforgery antiforgery)
+        {
+            _dbFactory = dbFactory;
+            _antiforgery = antiforgery;
+        }
+
         [HttpPost("login")]
         [EnableRateLimiting(RateLimits.SignIn)]
         public async Task<IActionResult> Login(
@@ -23,13 +31,13 @@ namespace Marilog.LicenseServer.Controllers
             CancellationToken ct)
         {
             // The form on the sign-in page carries an antiforgery token; a post from another site does not.
-            if (!await antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
+            if (!await _antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
 
             var now = DateTime.UtcNow;
             var back = IsLocal(returnUrl) ? returnUrl! : "/";
             var name = (userName ?? string.Empty).Trim();
 
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var user = await db.AdminUsers.FirstOrDefaultAsync(x => x.UserName == name, ct);
 
             if (user is null)

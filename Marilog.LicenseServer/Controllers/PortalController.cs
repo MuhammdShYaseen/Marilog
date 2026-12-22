@@ -1,6 +1,6 @@
 ﻿using System.Security.Claims;
 using Marilog.LicenseServer.Data;
-using Marilog.LicenseServer.Services;
+using Marilog.LicenseServer.Interfaces;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -11,93 +11,77 @@ namespace Marilog.LicenseServer.Controllers
 {
     /// <summary>
     /// The forms of the public portal pages (Components/Portal). Each action answers with a redirect:
-    /// to the next page, or back with ?error=... shown on the page.
+    /// to the next page, or back with ?error=... shown on the page (BackOnErrorAttribute).
     /// Under /customer, not /portal: a page and a form post on the same address would clash.
     /// </summary>
     [Route("customer")]
-    public class PortalController(CustomerService customers, ReleaseService releases, IAntiforgery antiforgery)
-        : ControllerBase
+    public class PortalController : ControllerBase
     {
+        private readonly ICustomerService _customers;
+        private readonly IReleaseService _releases;
+        private readonly IAntiforgery _antiforgery;
+
+        public PortalController(ICustomerService customers, IReleaseService releases, IAntiforgery antiforgery)
+        {
+            _customers = customers;
+            _releases = releases;
+            _antiforgery = antiforgery;
+        }
+
         [HttpPost("register")]
+        [BackOnError("/portal/register")]
         [EnableRateLimiting(RateLimits.Activate)]
         public async Task<IActionResult> Register(
             [FromForm] string? companyName, [FromForm] string? contactName, [FromForm] string? email,
             [FromForm] string? password, [FromForm] string? confirmPassword, CancellationToken ct)
         {
-            if (!await antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
+            if (!await _antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
 
             if (password != confirmPassword)
                 return Back("/portal/register", "The passwords are not the same.");
 
-            try
-            {
-                await customers.RegisterAsync(companyName, contactName, email, password, ClientIp, ct);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Back("/portal/register", ex.Message);
-            }
+            await _customers.RegisterAsync(companyName, contactName, email, password, ClientIp, ct);
 
             return LocalRedirect($"/portal/verify?email={Uri.EscapeDataString(email ?? string.Empty)}");
         }
 
         [HttpPost("verify")]
+        [BackOnError("/portal/verify", KeepEmail = true)]
         [EnableRateLimiting(RateLimits.SignIn)]
         public async Task<IActionResult> Verify([FromForm] string? email, [FromForm] string? code, CancellationToken ct)
         {
-            if (!await antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
+            if (!await _antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
 
-            int customerId;
-            try
-            {
-                customerId = await customers.VerifyAsync(email, code, PortalUrl, ClientIp, ct);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Back($"/portal/verify?email={Uri.EscapeDataString(email ?? string.Empty)}", ex.Message);
-            }
+            var customerId = await _customers.VerifyAsync(email, code, PortalUrl, ClientIp, ct);
 
             await SignInAsync(customerId);
             return LocalRedirect("/portal");
         }
 
         [HttpPost("resend")]
+        [BackOnError("/portal/verify", KeepEmail = true)]
         [EnableRateLimiting(RateLimits.Activate)]
         public async Task<IActionResult> Resend([FromForm] string? email, CancellationToken ct)
         {
-            if (!await antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
+            if (!await _antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
 
-            var page = $"/portal/verify?email={Uri.EscapeDataString(email ?? string.Empty)}";
-            try
-            {
-                await customers.ResendCodeAsync(email, ct);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Back(page, ex.Message);
-            }
+            await _customers.ResendCodeAsync(email, ct);
 
-            return LocalRedirect(page + "&sent=1");
+            return LocalRedirect($"/portal/verify?email={Uri.EscapeDataString(email ?? string.Empty)}&sent=1");
         }
 
         [HttpPost("login")]
+        [BackOnError("/portal/login")]
         [EnableRateLimiting(RateLimits.SignIn)]
         public async Task<IActionResult> Login([FromForm] string? email, [FromForm] string? password, CancellationToken ct)
         {
-            if (!await antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
+            if (!await _antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
 
-            var (customerId, needsVerification) = await customers.SignInAsync(email, password, ct);
+            var (customerId, needsVerification) = await _customers.SignInAsync(email, password, ct);
 
             if (needsVerification)
             {
-                try
-                {
-                    await customers.ResendCodeAsync(email, ct);
-                }
-                catch (InvalidOperationException ex)
-                {
-                    return Back("/portal/login", ex.Message);
-                }
+                await _customers.ResendCodeAsync(email, ct);
                 return LocalRedirect($"/portal/verify?email={Uri.EscapeDataString(email ?? string.Empty)}&sent=1");
             }
 
@@ -116,19 +100,13 @@ namespace Marilog.LicenseServer.Controllers
         }
 
         [HttpPost("new-code")]
+        [BackOnError("/portal")]
         [Authorize(AuthenticationSchemes = CustomerAuth.Scheme)]
         public async Task<IActionResult> NewActivationCode(CancellationToken ct)
         {
-            if (!await antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
+            if (!await _antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
 
-            try
-            {
-                await customers.NewActivationCodeAsync(CustomerAuth.CustomerId(User)!.Value, ct);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Back("/portal", ex.Message);
-            }
+            await _customers.NewActivationCodeAsync(CustomerAuth.CustomerId(User)!.Value, ClientIp, ct);
 
             return LocalRedirect("/portal");
         }
@@ -137,7 +115,7 @@ namespace Marilog.LicenseServer.Controllers
         [Authorize(AuthenticationSchemes = CustomerAuth.Scheme)]
         public async Task<IActionResult> Download(ReleaseProduct product, CancellationToken ct)
         {
-            var setup = await releases.GetLatestSetupAsync(product, ct);
+            var setup = await _releases.GetLatestSetupAsync(product, ct);
             if (setup is null) return Back("/portal", "This program is not available for download yet.");
 
             return PhysicalFile(setup.Value.Path, "application/octet-stream", setup.Value.FileName);
@@ -151,7 +129,7 @@ namespace Marilog.LicenseServer.Controllers
         }
 
         private IActionResult Back(string page, string error) =>
-            LocalRedirect($"{page}{(page.Contains('?') ? '&' : '?')}error={Uri.EscapeDataString(error)}");
+            LocalRedirect($"{page}?error={Uri.EscapeDataString(error)}");
 
         private string PortalUrl => $"{Request.Scheme}://{Request.Host}/portal";
 

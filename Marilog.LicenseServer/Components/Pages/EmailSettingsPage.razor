@@ -1,8 +1,8 @@
 ﻿@page "/email-settings"
 @using Marilog.LicenseServer.Services.Email
 @inject EmailSettingsStore Store
-@inject EmailSender Sender
-@inject AdminService Admin
+@inject IEmailSender Sender
+@inject IAdminService Admin
 @inject ISnackbar Snackbar
 
 <PageTitle>Email settings · Marilog License Server</PageTitle>
