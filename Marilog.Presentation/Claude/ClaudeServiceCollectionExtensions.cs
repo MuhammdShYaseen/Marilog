@@ -10,6 +10,7 @@ namespace Marilog.Presentation.Claude
         {
             services.AddSingleton<ClaudeSettingsStore>();
             services.AddScoped<ClaudeKeys>();
+            services.AddSingleton<ApiDocs>();
             services.AddScoped<IClaudeConnectionService, ClaudeConnectionService>();
 
             // An extra scheme next to the sign-in cookie, which stays the default.

@@ -8,8 +8,7 @@ namespace Marilog.Presentation.Claude
 {
     /// <summary>
     /// Signs a request in with the user's personal key ("Authorization: Bearer mlg_...").
-    /// It is not the default scheme: a key opens only the endpoints marked with
-    /// [Authorize(AuthenticationSchemes = ClaudeKeyHandler.SchemeName)], never the rest of the API.
+    /// Such a request uses the whole API like the user's own browser (ForwardDefaultSelector in MarilogApiHost).
     /// The permissions are the user's own, read from the database on every request (PermissionHandler).
     /// </summary>
     public sealed class ClaudeKeyHandler(

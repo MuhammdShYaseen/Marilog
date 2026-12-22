@@ -15,6 +15,7 @@
   </Folder>
   <Folder Name="/Frontend/" />
   <Folder Name="/Frontend/Platforms/">
+    <Project Path="Marilog.Claude/Marilog.Claude.csproj" />
     <Project Path="Marilog.Personal/Marilog.Personal.csproj" Id="e4b0d8eb-fbc0-46ac-850e-a7bcd1dda5b5" />
     <Project Path="Marilog.Server/Marilog.Server.csproj" Id="27b66ca9-fc4e-4b6b-900d-132d8140d989" />
     <Project Path="Marilog.Ship/Marilog.Ship.csproj" Id="e19965c5-a313-4a59-8dab-122c3c95d094" />

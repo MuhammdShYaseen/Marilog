@@ -11,7 +11,7 @@ namespace Marilog.Presentation.Controllers.Claude
     // Each user manages only their own key. The switch is super admin only.
     [ApiController]
     [Route("api/claude")]
-    public sealed class ClaudeController(IClaudeConnectionService service) : ControllerBase
+    public sealed class ClaudeController(IClaudeConnectionService service, ApiDocs docs) : ControllerBase
     {
         [Authorize]
         [HttpGet]
@@ -44,5 +44,10 @@ namespace Marilog.Presentation.Controllers.Claude
         [HttpGet("check")]
         public ActionResult<ApiResponse<string>> Check()
             => Ok(ApiResponse<string>.Ok(data: User.Identity!.Name!));
+
+        // The API in short text, for Claude (its tool api_docs).
+        [Authorize]
+        [HttpGet("docs")]
+        public ContentResult Docs([FromQuery] string? search) => Content(docs.Describe(search), "text/plain");
     }
 }
