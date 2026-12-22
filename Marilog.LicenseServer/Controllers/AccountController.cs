@@ -34,7 +34,7 @@ namespace Marilog.LicenseServer.Controllers
             if (!await _antiforgery.IsRequestValidAsync(HttpContext)) return BadRequest();
 
             var now = DateTime.UtcNow;
-            var back = IsLocal(returnUrl) ? returnUrl! : "/";
+            var back = IsLocal(returnUrl) ? returnUrl! : "/admin";
             var name = (userName ?? string.Empty).Trim();
 
             await using var db = await _dbFactory.CreateDbContextAsync(ct);

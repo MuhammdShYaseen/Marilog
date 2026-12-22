@@ -6,8 +6,10 @@ using Marilog.LicenseServer.Interfaces;
 using Marilog.LicenseServer.Services;
 using Marilog.LicenseServer.Services.Email;
 using Marilog.LicenseServer.Services.Https;
+using Marilog.LicenseServer.Services.Site;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +46,7 @@ builder.Services.AddSingleton<LicenseSigner>();
 builder.Services.AddScoped<IClientApiService, ClientApiService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddSingleton<EmailSettingsStore>();
+builder.Services.AddSingleton<SiteSettingsStore>();
 builder.Services.AddScoped<IEmailSender, EmailSender>();
 builder.Services.AddScoped<IReleaseService, ReleaseService>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();
@@ -115,6 +118,18 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseHttpsRedirection();
 
+// A wrong address shows the "Page not found" page.
+app.UseStatusCodePagesWithReExecute("/not-found");
+app.Use((context, next) =>
+{
+    // Pages opened in a browser only: the programs (/api, /updates) and the forms keep the plain status code.
+    if (!HttpMethods.IsGet(context.Request.Method)
+        || context.Request.Path.StartsWithSegments("/api")
+        || context.Request.Path.StartsWithSegments("/updates"))
+        context.Features.Get<IStatusCodePagesFeature>()!.Enabled = false;
+    return next(context);
+});
+
 // Public update feed for the Velopack programs: /updates/{Product}/releases.win.json + .nupkg files.
 var releasesRoot = ReleaseService.RootFolder(app.Configuration, app.Environment);
 Directory.CreateDirectory(releasesRoot);
@@ -125,6 +140,8 @@ app.UseStaticFiles(new StaticFileOptions
     ServeUnknownFileTypes = true   // .nupkg has no registered content type
 });
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseRateLimiter();
 app.UseAntiforgery();
 

@@ -16,7 +16,8 @@
         CustomerVerified = 12,
         ReleasePublished = 13,
         EmailSettingsChanged = 14,
-        CertificateIssued = 15
+        CertificateIssued = 15,
+        SiteSettingsChanged = 16
     }
 
     /// <summary>Everything that changes a subscription, plus sign-ins to this panel.</summary>

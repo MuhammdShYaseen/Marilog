@@ -1,0 +1,73 @@
+﻿@page "/site-settings"
+@using Marilog.LicenseServer.Services.Site
+@inject SiteSettingsStore Store
+@inject IAdminService Admin
+@inject ISnackbar Snackbar
+
+<PageTitle>Site settings · Marilog License Server</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-1">Site settings</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    The texts of the public site that can change. An empty field is not shown. A change shows at once.
+</MudText>
+
+@if (_settings is null)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else
+{
+    <MudPaper Outlined="true" Class="pa-4" Style="max-width:640px">
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_settings.ContactEmail" Label="Contact email" InputType="InputType.Email"
+                              Placeholder="info@marilog.app" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_settings.Phone" Label="Phone" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_settings.LegalName" Label="Company name in the footer" Placeholder="Marilog"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_settings.Address" Label="Address" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_settings.ServerPrice" Label="Price of Server" Placeholder="Yearly subscription"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_settings.PersonalPrice" Label="Price of Personal" Placeholder="Yearly subscription"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
+
+        <div class="d-flex gap-2 mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="SaveAsync">Save</MudButton>
+            <MudButton Variant="Variant.Outlined" Href="/" Target="_blank">Open the site</MudButton>
+        </div>
+    </MudPaper>
+}
+
+@code {
+    private SiteSettings? _settings;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync() => _settings = await Store.GetAsync();
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        try
+        {
+            await Store.SaveAsync(_settings!);
+            await Admin.RecordAsync(ActivityAction.SiteSettingsChanged, $"contact {_settings!.ContactEmail ?? "-"}");
+            Snackbar.Add("Saved.", Severity.Success);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

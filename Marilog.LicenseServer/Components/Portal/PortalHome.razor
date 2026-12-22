@@ -1,6 +1,8 @@
 ﻿@page "/portal"
 @using Microsoft.AspNetCore.Authentication
+@using Marilog.LicenseServer.Services.Site
 @inject ICustomerService Customers
+@inject SiteSettingsStore Site
 @inject NavigationManager Nav
 
 <PageTitle>Marilog</PageTitle>
@@ -28,6 +30,10 @@
                 <tr><td>Valid until</td><td>@_view.ExpiresOn.ToString("yyyy-MM-dd")</td></tr>
                 <tr><td>Status</td><td>@StateText</td></tr>
             </table>
+            @if (!string.IsNullOrWhiteSpace(_contactEmail))
+            {
+                <p class="plain-note">To subscribe or renew, write to <a href="mailto:@_contactEmail">@_contactEmail</a></p>
+            }
 
             <h2>Activation</h2>
             @if (_view.IsActivated)
@@ -97,6 +103,7 @@
     [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
 
     private PortalView? _view;
+    private string? _contactEmail;
 
     protected override async Task OnInitializedAsync()
     {
@@ -107,6 +114,8 @@
 
         if (_view is null)
             Nav.NavigateTo("/portal/login");
+        else
+            _contactEmail = (await Site.GetAsync()).ContactEmail;
     }
 
     private string StateText => !_view!.IsActive ? "Not active — contact us" : _view.State switch

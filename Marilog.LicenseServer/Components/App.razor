@@ -5,17 +5,28 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    <ResourcePreloader />
-    <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="favicon.ico" />
+    @if (IsInteractive)
+    {
+        <ResourcePreloader />
+        <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
+    }
     <link rel="stylesheet" href="@Assets["app.css"]" />
-    <ImportMap />
+    @if (IsInteractive)
+    {
+        <ImportMap />
+    }
     <HeadOutlet @rendermode="PageRenderMode" />
 </head>
 
 <body>
     <Routes @rendermode="PageRenderMode" />
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
-    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    @if (IsInteractive)
+    {
+        <script src="@Assets["_framework/blazor.web.js"]"></script>
+        <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    }
 </body>
 
 </html>
@@ -24,7 +35,9 @@
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
-    // The sign-in and error pages are plain HTML (no live connection); everything else is interactive.
-    private IComponentRenderMode? PageRenderMode =>
-        HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;
+    // The public pages (site, portal, sign-in, errors) are plain HTML: no scripts and no live connection.
+    // Only the control panel is interactive.
+    private bool IsInteractive => HttpContext.AcceptsInteractiveRouting();
+
+    private IComponentRenderMode? PageRenderMode => IsInteractive ? InteractiveServer : null;
 }

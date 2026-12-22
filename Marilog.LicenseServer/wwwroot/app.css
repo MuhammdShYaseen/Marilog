@@ -1,132 +1,170 @@
-﻿/* Sign-in and error pages: plain HTML, no MudBlazor components. */
+﻿/* Pages without MudBlazor: sign-in, errors and the customer portal. */
+@font-face {
+    font-family: "Hanken Grotesk";
+    src: url("site/hanken-grotesk.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+.plain-bar {
+    background: #092c4d;
+    padding: 16px 24px;
+}
+
+    .plain-bar img {
+        display: block;
+    }
+
 .plain-page {
+    box-sizing: border-box;
     min-height: 100vh;
+    padding: 32px 16px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f3f4f6;
-    font-family: Roboto, "Segoe UI", Arial, sans-serif;
+    background: #eef4f5;
+    color: #16283a;
+    font-family: "Hanken Grotesk", "Segoe UI", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
 }
 
+.plain-bar + .plain-page {
+    min-height: calc(100vh - 71px);
+}
+
+    .plain-page a {
+        color: #0a7373;
+    }
+
 .plain-box {
-    width: 340px;
-    padding: 28px;
+    box-sizing: border-box;
+    width: 420px;
+    max-width: 100%;
+    padding: 32px;
     background: #fff;
-    border: 1px solid #d0d4da;
+    border: 1px solid #d5dfe6;
+    border-radius: 8px;
     display: flex;
     flex-direction: column;
 }
 
     .plain-box h1 {
-        font-size: 1.2rem;
-        font-weight: 500;
-        margin: 0 0 18px;
+        font-size: 1.6rem;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -.01em;
+        margin: 0 0 12px;
+    }
+
+    .plain-box p {
+        margin: 0 0 12px;
     }
 
     .plain-box label {
-        font-size: .8rem;
-        color: #555;
-        margin: 10px 0 4px;
-    }
-
-    .plain-box input {
-        padding: 8px 10px;
-        border: 1px solid #c4c8ce;
         font-size: .95rem;
+        font-weight: 600;
+        margin: 12px 0 4px;
     }
 
-        .plain-box input:focus {
-            outline: 2px solid #0e9999;
-            border-color: #0e9999;
-        }
+    .plain-box input:not([type=checkbox]) {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 1px solid #8a9caa;
+        border-radius: 6px;
+        font: inherit;
+    }
+
+    .plain-box input:focus-visible, .plain-page a:focus-visible, .plain-box button:focus-visible {
+        outline: 3px solid #19c2be;
+        outline-offset: 2px;
+    }
 
     .plain-box button {
-        margin-top: 20px;
-        padding: 10px;
+        margin-top: 22px;
+        min-height: 48px;
+        padding: 10px 20px;
         border: 0;
+        border-radius: 6px;
         background: #092c4d;
         color: #fff;
-        font-size: .95rem;
+        font: inherit;
+        font-weight: 700;
         cursor: pointer;
     }
 
         .plain-box button:hover {
-            background: #0e9999;
+            background: #0a7373;
         }
 
+.plain-box .plain-error, .plain-box .plain-info {
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: .95rem;
+}
+
 .plain-error {
-    color: #b3261e;
+    color: #9c1c15;
     background: #fdecea;
-    padding: 8px 10px;
-    margin: 0 0 6px;
-    font-size: .85rem;
-}
-
-
-
-/* Portal pages */
-.plain-wide {
-    width: 640px;
-}
-
-.plain-box h2 {
-    font-size: 1rem;
-    font-weight: 500;
-    margin: 22px 0 8px;
-    padding-top: 14px;
-    border-top: 1px solid #e3e6ea;
-}
-
-.plain-note {
-    color: #555;
-    font-size: .85rem;
-    margin: 4px 0;
 }
 
 .plain-info {
     color: #0b5e3b;
     background: #e6f4ea;
-    padding: 8px 10px;
-    margin: 0 0 6px;
-    font-size: .85rem;
 }
 
-.plain-code {
+/* Portal pages */
+.plain-wide {
+    width: 720px;
+}
+
+.plain-box h2 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin: 28px 0 10px;
+    padding-top: 22px;
+    border-top: 1px solid #d5dfe6;
+}
+
+.plain-box .plain-note, .plain-note {
+    color: #42566a;
+    font-size: .95rem;
+    margin: 4px 0;
+}
+
+.plain-box .plain-code {
+    align-self: flex-start;
     font-family: Consolas, monospace;
-    font-size: 1.4rem;
+    font-size: 1.5rem;
     letter-spacing: 1px;
     margin: 6px 0;
+    padding: 10px 16px;
+    background: #e3f3f2;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
 }
 
-.plain-links {
-    margin-top: 16px;
-    font-size: .85rem;
+.plain-box .plain-links {
+    margin: 18px 0 0;
+    font-size: .95rem;
 }
-
-    .plain-links a, .link-button {
-        color: #0e9999;
-    }
 
 .plain-form {
     display: flex;
     flex-direction: column;
 }
 
-.link-button {
-    background: none;
-    border: 0;
-    padding: 0;
-    margin: 0;
-    font-size: inherit;
-    cursor: pointer;
-    text-decoration: underline;
-}
-
 .plain-box .link-button {
-    margin-top: 0;
+    min-height: 0;
+    margin: 0;
     padding: 0;
+    border-radius: 0;
     background: none;
-    color: #0e9999;
+    color: #0a7373;
+    font-weight: inherit;
+    text-decoration: underline;
 }
 
     .plain-box .link-button:hover {
@@ -136,43 +174,48 @@
 
 .plain-table {
     border-collapse: collapse;
-    font-size: .9rem;
 }
 
     .plain-table td {
-        padding: 4px 16px 4px 0;
+        padding: 4px 20px 4px 0;
     }
 
         .plain-table td:first-child {
-            color: #555;
+            color: #42566a;
         }
 
 .portal-head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    gap: 16px;
 }
 
 .download-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid #eef0f2;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid #d5dfe6;
 }
 
-.plain-button {
-    padding: 8px 14px;
+    .download-row:last-child {
+        border-bottom: 0;
+    }
+
+.plain-page .plain-button {
+    padding: 10px 18px;
+    border-radius: 6px;
     background: #092c4d;
     color: #fff;
+    font-weight: 700;
     text-decoration: none;
-    font-size: .9rem;
     white-space: nowrap;
 }
 
-    .plain-button:hover {
-        background: #0e9999;
+    .plain-page .plain-button:hover {
+        background: #0a7373;
     }
 
 /* Release upload form (control panel) */
