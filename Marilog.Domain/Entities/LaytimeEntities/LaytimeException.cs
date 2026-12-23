@@ -24,6 +24,9 @@ namespace Marilog.Domain.Entities.LaytimeEntities
         /// </summary>
         public decimal Factor { get; private set; }
 
+        /// <summary>The contract excludes this time "even on demurrage": it still applies after laytime expires.</summary>
+        public bool AppliesOnDemurrage { get; private set; }
+
         public string? Notes { get; private set; }
 
         /// <summary>ربط اختياري بحدث SOF مصدر هذا الاستثناء</summary>
@@ -41,7 +44,8 @@ namespace Marilog.Domain.Entities.LaytimeEntities
             LaytimeExceptionType type,
             decimal factor,
             string? notes = null,
-            int? linkedSofEventId = null)
+            int? linkedSofEventId = null,
+            bool appliesOnDemurrage = false)
         {
             if (to <= from)
                 throw new ArgumentException(
@@ -51,6 +55,8 @@ namespace Marilog.Domain.Entities.LaytimeEntities
                 throw new ArgumentException(
                     "Factor must be between 0 and 1.", nameof(factor));
 
+            EnsureDemurrageAllowed(type, appliesOnDemurrage);
+
             return new LaytimeException
             {
                 LaytimeCalculationId = calculationId,
@@ -59,8 +65,18 @@ namespace Marilog.Domain.Entities.LaytimeEntities
                 ExceptionType = type,
                 Factor = factor,
                 Notes = notes?.Trim(),
-                LinkedSofEventId = linkedSofEventId
+                LinkedSofEventId = linkedSofEventId,
+                AppliesOnDemurrage = appliesOnDemurrage
             };
+        }
+
+        // Holiday and UnlessUsed belong to the calendar, which stops at expiry
+        private static void EnsureDemurrageAllowed(LaytimeExceptionType type, bool appliesOnDemurrage)
+        {
+            if (appliesOnDemurrage && type is LaytimeExceptionType.Holiday or LaytimeExceptionType.UnlessUsed)
+                throw new ArgumentException(
+                    $"{type} can't apply on demurrage. Use another exception type for time excluded even on demurrage.",
+                    nameof(appliesOnDemurrage));
         }
 
         /// <summary>هل يتداخل هذا الاستثناء مع فترة زمنية معينة؟</summary>
@@ -79,6 +95,12 @@ namespace Marilog.Domain.Entities.LaytimeEntities
                     "Factor must be between 0 and 1.", nameof(factor));
 
             Factor = factor;
+        }
+
+        internal void UpdateAppliesOnDemurrage(bool appliesOnDemurrage)
+        {
+            EnsureDemurrageAllowed(ExceptionType, appliesOnDemurrage);
+            AppliesOnDemurrage = appliesOnDemurrage;
         }
     }
 }

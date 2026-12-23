@@ -20,7 +20,7 @@ namespace Marilog.Domain.ValueObjects.Laytime
         /// <summary>اليوم الأول لعطلة نهاية الأسبوع (مثال: Friday). null = لا يوجد عطلة أسبوعية محددة.</summary>
         public DayOfWeek? WeekendDay1 { get; private set; }
 
-        /// <summary>اليوم الثاني لعطلة نهاية الأسبوع (اختياري — مثال: Saturday عندما تكون العطلة يومين).</summary>
+        /// <summary>آخر يوم في عطلة نهاية الأسبوع (اختياري — مثال: Friday + Saturday يومان، Thursday + Saturday ثلاثة أيام).</summary>
         public DayOfWeek? WeekendDay2 { get; private set; }
 
 
@@ -68,9 +68,11 @@ namespace Marilog.Domain.ValueObjects.Laytime
             if (weekendEndTime is { } end && (end < TimeSpan.Zero || end >= TimeSpan.FromDays(1)))
                 throw new ArgumentException("Weekend end time must be a time of day.", nameof(weekendEndTime));
 
-            if (weekendDay1 is { } d1 && weekendDay2 is { } d2 && ((int)d1 - (int)d2 + 7) % 7 is not (1 or 6))
+            // Day 1 to day 2 is a range: up to 4 days, or 2 consecutive days entered in reverse order
+            if (weekendDay1 is { } d1 && weekendDay2 is { } d2 && ((int)d2 - (int)d1 + 7) % 7 is 4 or 5)
                 throw new ArgumentException(
-                    "Weekend days must be consecutive (e.g. Friday and Saturday).", nameof(weekendDay2));
+                    "The weekend runs from day 1 to day 2 and can't be longer than 4 days (e.g. Thursday to Saturday).",
+                    nameof(weekendDay2));
 
             return new LaytimeRuleOptions
             {
@@ -86,21 +88,21 @@ namespace Marilog.Domain.ValueObjects.Laytime
             };
         }
 
-        /// <summary>Default: SHEX and weather working days exclude the weekend. SHINC and SSHINC count it whatever is set here.</summary>
+        /// <summary>
+        /// Default: SHEX and weather working days exclude the weekend. SHINC and SSHINC count it whatever is set here.
+        /// Draft surveys and shifting count until the contract says otherwise: no clause, no deduction.
+        /// </summary>
         public static LaytimeRuleOptions CreateDefault() =>
             new()
             {
-                DraftSurveyCounts = false,
+                DraftSurveyCounts = true,
                 HolidaysIncluded = false,
                 WeekendIncluded = false,
                 WeekendDay1 = DayOfWeek.Friday,
                 WeekendDay2 = null,
                 TimeReversible = false,
-                AllowShiftingTime = false
+                AllowShiftingTime = true
             };
 
-        /// <summary>هل هذا اليوم يقع ضمن عطلة نهاية الأسبوع المُعرَّفة بهذا العقد؟</summary>
-        public bool IsWeekendDay(DayOfWeek day) =>
-            day == WeekendDay1 || day == WeekendDay2;
     }
 }

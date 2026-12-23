@@ -33,14 +33,15 @@ namespace Marilog.Shared.UI.Pages.Laytime
 
     public sealed class LaytimeRuleOptionsFormValues
     {
-        public bool DraftSurveyCounts { get; set; }
+        // Same defaults as LaytimeRuleOptions.CreateDefault: no clause, no deduction
+        public bool DraftSurveyCounts { get; set; } = true;
         public bool HolidaysIncluded { get; set; }
         public bool WeekendIncluded { get; set; }
         public DayOfWeek WeekendDay1 { get; set; } = DayOfWeek.Friday;
         public DayOfWeek? WeekendDay2 { get; set; }
         public bool SundaysIncluded { get; set; } = true;
         public bool TimeReversible { get; set; }
-        public bool AllowShiftingTime { get; set; }
+        public bool AllowShiftingTime { get; set; } = true;
 
         public TimeSpan? WeekendEndTime { get; set; }
         public TimeSpan? WeekendStartTime{ get; set; }

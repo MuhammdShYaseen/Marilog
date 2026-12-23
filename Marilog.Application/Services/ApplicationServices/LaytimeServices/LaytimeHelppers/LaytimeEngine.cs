@@ -237,10 +237,7 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             if (noticeHours <= 0)
                 return segments;
 
-            // LT-15: the valid NOR is the first one tendered with no rejection at or after it
-            var norTendered = events.FirstOrDefault(e =>
-                e.EventType == SofEventType.NorTendered &&
-                !events.Any(r => r.EventType == SofEventType.NorRejected && r.EventTime >= e.EventTime));
+            var norTendered = FindValidNor(events);
             if (norTendered is null)
                 return segments;
 
@@ -291,6 +288,12 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             return result;
         }
 
+        /// <summary>LT-15: the valid NOR is the first one tendered with no rejection at or after it</summary>
+        private static SofEvent? FindValidNor(List<SofEvent> events) =>
+            events.FirstOrDefault(e =>
+                e.EventType == SofEventType.NorTendered &&
+                !events.Any(r => r.EventType == SofEventType.NorRejected && r.EventTime >= e.EventTime));
+
         // ─────────────────────────────────────────────────────────────────
         // استبعاد الأحد / العطل (SHEX و PWWD)
         // ─────────────────────────────────────────────────────────────────
@@ -313,7 +316,7 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
         /// SHINC / SSHINC → لا استبعاد. SHEX / WeatherWorkingDay → الـ weekend مستبعد
         /// ما لم يكن WeekendIncluded = true.
         /// LT-11: الـ weekend نافذة زمنية — تبدأ يوم WeekendDay1 الساعة WeekendStartTime
-        /// وتنتهي في اليوم التالي لآخر يوم عطلة الساعة WeekendEndTime
+        /// وتنتهي في اليوم التالي لآخر يوم عطلة (WeekendDay2) الساعة WeekendEndTime
         /// (القيمة الافتراضية 00:00 = أيام كاملة كما في السابق).
         /// العطل الرسمية تُدخَل كـ Holiday exceptions (انظر GetHolidayPeriods).
         /// </summary>
@@ -532,6 +535,12 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
                 // Laytime runs out inside (or at the end of) this segment
                 var remaining = allowedTicks - accumulated;
                 var expiry = segment.From.AddTicks((long)Math.Ceiling(remaining / EffectiveFactor(segment)));
+
+                // 0.666667 stands for 2/3 and lands milliseconds off; without this 10:30 would show as 10:29
+                var wholeSecond = new DateTime((expiry.Ticks + TimeSpan.TicksPerSecond / 2) / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond, expiry.Kind);
+                if ((expiry - wholeSecond).Duration() < TimeSpan.FromMilliseconds(100))
+                    expiry = wholeSecond;
+
                 if (expiry > segment.To)
                     expiry = segment.To;
 
@@ -559,8 +568,8 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
         }
 
         /// <summary>
-        /// Demurrage rate for a piece after expiry: full time, except vessel-side
-        /// stoppages, which keep their entered factor.
+        /// Demurrage rate for a piece after expiry: full time, except vessel-side stoppages and
+        /// exceptions marked "applies on demurrage", which keep their entered factor.
         /// </summary>
         private static LaytimeSegment ToDemurrage(
             int calculationId,
@@ -580,7 +589,8 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             }
 
             var ownerException = exceptions
-                .Where(e => OwnerFaultExceptions.Contains(e.ExceptionType) && e.Overlaps(segment.From, segment.To))
+                .Where(e => (OwnerFaultExceptions.Contains(e.ExceptionType) || e.AppliesOnDemurrage)
+                            && e.Overlaps(segment.From, segment.To))
                 .MinBy(e => e.Factor);
 
             if (ownerException is not null && ownerException.Factor < factor)
@@ -615,10 +625,10 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             LaytimeRuleOptions ruleOptions,
             IReadOnlyList<(DateTime From, DateTime To, string Reason)> holidayPeriods)
         {
-            // Weekends add at most 2 days per week; holidays add their own length.
-            // This horizon always covers the remaining laytime.
+            // A weekend leaves at least 2 working days a week, so 4 times the remaining laytime
+            // plus two weeks always covers it; holidays add their own length.
             var holidayTicks = holidayPeriods.Sum(h => (h.To - h.From).Ticks);
-            var horizon = start.AddTicks(remainingTicks * 2 + holidayTicks).AddDays(14);
+            var horizon = start.AddTicks(remainingTicks * 4 + holidayTicks).AddDays(14);
 
             var excluded = GetExcludedPeriods(start, horizon, calendarType, ruleOptions)
                 .Concat(holidayPeriods)
@@ -678,6 +688,69 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             return days > 0
                 ? $"{days}d {hours:D2}h {minutes:D2}m"
                 : $"{hours:D2}h {minutes:D2}m";
+        }
+
+        // ─────────────────────────────────────────────────────────────────
+        // LT-18: Warnings
+        // ─────────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Entries that change the amount without causing an error. The user is told; nothing is blocked,
+        /// because the contract may really say so.
+        /// </summary>
+        public static List<string> FindWarnings(LaytimeCalculation calculation)
+        {
+            const string format = "yyyy-MM-dd HH:mm";
+            var warnings = new List<string>();
+
+            var events = calculation.SofEvents.OrderBy(e => e.EventTime).ThenBy(e => e.Id).ToList();
+            var counted = calculation.Segments.Where(s => s.CountedDuration > TimeSpan.Zero).OrderBy(s => s.From).ToList();
+            if (events.Count == 0 || counted.Count == 0)
+                return warnings;
+
+            var countedFrom = counted[0].From;
+            var countedTo = counted[^1].To;
+
+            // The start: an explicit LaytimeCommenced settles it
+            if (!events.Any(e => e.EventType == SofEventType.LaytimeCommenced))
+            {
+                var nor = FindValidNor(events);
+
+                if (nor is null)
+                    warnings.Add((events.Any(e => e.EventType == SofEventType.NorTendered)
+                            ? "The NOR was rejected and no new NOR was tendered after it"
+                            : "There is no NOR Tendered event")
+                        + $", so time is counted from {countedFrom.ToString(format)} without notice time. "
+                        + "Add a Laytime Commenced event at the agreed start.");
+                else if (countedFrom < nor.EventTime)
+                    warnings.Add($"Time is counted from {countedFrom.ToString(format)}, before the NOR was tendered at "
+                        + $"{nor.EventTime.ToString(format)}. Add a Laytime Commenced event at the agreed start.");
+            }
+
+            // The end
+            var completedAt = FindCompletion(events, calculation.OperationType);
+            if (countedTo > completedAt)
+                warnings.Add($"Time is counted until {countedTo.ToString(format)}, after the cargo work was completed at "
+                    + $"{completedAt.ToString(format)}. Add a Laytime Completed event at the agreed end.");
+
+            // A stoppage with no end is applied only until the next event
+            foreach (var start in events)
+            {
+                var (name, endType) = start.EventType switch
+                {
+                    SofEventType.RainStart => ("Rain", SofEventType.RainEnd),
+                    SofEventType.CraneBreakdownStart => ("Crane breakdown", SofEventType.CraneBreakdownEnd),
+                    SofEventType.DraftSurveyStart => ("Draft survey", SofEventType.DraftSurveyEnd),
+                    SofEventType.ShiftingStart => ("Shifting", SofEventType.ShiftingEnd),
+                    _ => (null, default)
+                };
+
+                if (name is not null && !events.Any(e => e.EventType == endType && e.EventTime > start.EventTime))
+                    warnings.Add($"{name} started at {start.EventTime.ToString(format)} has no end event, so its impact "
+                        + "lasts only until the next event. Add its end event.");
+            }
+
+            return warnings;
         }
 
         // ─────────────────────────────────────────────────────────────────

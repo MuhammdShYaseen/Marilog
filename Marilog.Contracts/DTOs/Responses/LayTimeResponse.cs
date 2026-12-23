@@ -83,7 +83,8 @@ namespace Marilog.Contracts.DTOs.Responses
         decimal DemurrageAmount,
         decimal DespatchAmount,
         bool IsDemurrage,
-        DateTime? LaytimeExpiredAt = null);
+        DateTime? LaytimeExpiredAt = null,
+        IReadOnlyList<string>? Warnings = null);
 
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -124,5 +125,6 @@ namespace Marilog.Contracts.DTOs.Responses
         decimal Factor,
         string DurationDisplay,
         string? Notes,
-        int? LinkedSofEventId);
+        int? LinkedSofEventId,
+        bool AppliesOnDemurrage = false);
 }

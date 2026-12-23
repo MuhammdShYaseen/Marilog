@@ -37,7 +37,8 @@
 
             @if (_impactType == LaytimeImpactType.ProRata)
             {
-                <MudSlider T="decimal" @bind-Value="_factor" Min="0" Max="1" Step="0.05m">Factor: @_factor.ToString("P0")</MudSlider>
+                <MudNumericField T="decimal" @bind-Value="_countedPercent" Label="Counted (%)" Min="0" Max="100" Step="5" Format="0.####"
+                                 HelperText="2 cranes of 3 = 66.6667" />
             }
 
             <MudTextField T="string" @bind-Value="_description" Label="Description (optional)" Lines="2" />
@@ -59,7 +60,7 @@
     private TimeSpan? _eventTimeOfDay = DateTime.Now.TimeOfDay;
     private SofEventType? _eventType; // LT-13: no silent default; user must pick
     private LaytimeImpactType _impactType = LaytimeImpactType.FullCount; // LT-13
-    private decimal _factor = 1.0m;
+    private decimal _countedPercent = 100m;
     private string? _description;
 
     private bool IsValid =>
@@ -78,7 +79,7 @@
         var t = _eventTimeOfDay!.Value;
         var eventTime = _eventDate!.Value.Date + new TimeSpan(t.Hours, t.Minutes, 0);
 
-        var factor = _impactType == LaytimeImpactType.ProRata ? _factor : 1.0m;
+        var factor = _impactType == LaytimeImpactType.ProRata ? Math.Round(_countedPercent / 100, 6) : 1.0m;
 
         var request = new AddSofEventRequest(eventTime, _eventType!.Value, _impactType, factor, _description);
         MudDialog.Close(DialogResult.Ok(request));

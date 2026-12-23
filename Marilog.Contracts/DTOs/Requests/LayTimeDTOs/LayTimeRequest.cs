@@ -96,9 +96,11 @@ namespace Marilog.Contracts.DTOs.Requests.LayTimeDTOs
         LaytimeExceptionType ExceptionType,
         decimal Factor,
         string? Notes = null,
-        int? LinkedSofEventId = null);
+        int? LinkedSofEventId = null,
+        bool AppliesOnDemurrage = false);
 
     public record UpdateLaytimeExceptionRequest(
         decimal Factor,
-        string? Notes);
+        string? Notes,
+        bool? AppliesOnDemurrage = null);
 }

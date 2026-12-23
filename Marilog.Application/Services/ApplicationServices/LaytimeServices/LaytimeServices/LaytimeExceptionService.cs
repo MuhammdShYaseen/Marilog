@@ -33,7 +33,8 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
                 request.ExceptionType,
                 request.Factor,
                 request.Notes,
-                request.LinkedSofEventId);
+                request.LinkedSofEventId,
+                request.AppliesOnDemurrage);
 
             var result = calculation.AddException(exception);
             if (result.IsFailure)
@@ -49,7 +50,7 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             var calculation = await _helpper.GetCalculationOrThrowAsync(
                 calculationId, withIncludes: true, cancellationToken);
 
-            var result = calculation.UpdateException(exceptionId, request.Factor, request.Notes);
+            var result = calculation.UpdateException(exceptionId, request.Factor, request.Notes, request.AppliesOnDemurrage);
             if (result.IsFailure)
                 throw new KeyNotFoundException(result.Error);
 

@@ -141,7 +141,13 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
                 c.Status,
                 c.LaytimeCommencedAt,
                 c.LaytimeCompletedAt,
-                c.Result is not null ? MapResultResponse(c.Result) with { LaytimeExpiredAt = c.LaytimeExpiredAt } : null);
+                c.Result is not null
+                    ? MapResultResponse(c.Result) with
+                    {
+                        LaytimeExpiredAt = c.LaytimeExpiredAt,
+                        Warnings = LaytimeEngine.FindWarnings(c)
+                    }
+                    : null);
 
         public LaytimeCalculationSummaryResponse MapCalculationSummaryResponse(
             LaytimeCalculation c) =>
@@ -184,6 +190,7 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
                 e.Factor,
                 LaytimeEngine.FormatDuration(e.Duration),
                 e.Notes,
-                e.LinkedSofEventId);
+                e.LinkedSofEventId,
+                e.AppliesOnDemurrage);
     }
 }

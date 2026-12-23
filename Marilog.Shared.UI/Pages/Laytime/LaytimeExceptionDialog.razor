@@ -28,9 +28,16 @@
                 }
             </MudSelect>
 
-            <MudSlider T="decimal" @bind-Value="_factor" Min="0" Max="1" Step="0.05m">
-                Counted Factor: @_factor.ToString("P0")
-            </MudSlider>
+            <MudNumericField T="decimal" @bind-Value="_countedPercent" Label="Counted (%)" Min="0" Max="100" Step="5" Format="0.####"
+                             HelperText="0 = not counted, 100 = counted in full. 2 cranes of 3 = 66.6667" />
+
+            <MudCheckBox T="bool" Value="@(AlwaysOnDemurrage || _appliesOnDemurrage)" ValueChanged="@(v => _appliesOnDemurrage = v)"
+                         Disabled="@(AlwaysOnDemurrage || IsCalendarType)" Label="Applies on demurrage too" Color="Color.Primary" />
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                @(AlwaysOnDemurrage ? "Crane breakdown and mechanical failure always apply on demurrage"
+                  : IsCalendarType ? "Holidays and time worked in them stop at laytime expiry"
+                  : "Tick only if the contract excludes this time \"even on demurrage\"")
+            </MudText>
 
             <MudTextField T="string" @bind-Value="_notes" Label="Notes (optional)" Lines="2" />
         </MudStack>
@@ -52,13 +59,17 @@
     private DateTime? _toDate = DateTime.Today;
     private TimeSpan? _toTime = DateTime.Now.TimeOfDay;
     private LaytimeExceptionType _exceptionType;
-    private decimal _factor = 0m;
+    private decimal _countedPercent = 0m;
+    private bool _appliesOnDemurrage;
     private string? _notes;
 
     private bool IsValid =>
         _fromDate is not null && _fromTime is not null &&
         _toDate is not null && _toTime is not null &&
         (_fromDate.Value.Date + _fromTime.Value) < (_toDate.Value.Date + _toTime.Value);
+
+    private bool AlwaysOnDemurrage => _exceptionType is LaytimeExceptionType.CraneBreakdown or LaytimeExceptionType.MechanicalFailure;
+    private bool IsCalendarType => _exceptionType is LaytimeExceptionType.Holiday or LaytimeExceptionType.UnlessUsed;
 
     private void Cancel() => MudDialog.Cancel();
 
@@ -69,7 +80,8 @@
         var from = _fromDate!.Value.Date + _fromTime!.Value;
         var to = _toDate!.Value.Date + _toTime!.Value;
 
-        var request = new AddLaytimeExceptionRequest(from, to, _exceptionType, _factor, _notes);
+        var request = new AddLaytimeExceptionRequest(from, to, _exceptionType, Math.Round(_countedPercent / 100, 6), _notes,
+            AppliesOnDemurrage: AlwaysOnDemurrage || (_appliesOnDemurrage && !IsCalendarType));
         MudDialog.Close(DialogResult.Ok(request));
     }
 }

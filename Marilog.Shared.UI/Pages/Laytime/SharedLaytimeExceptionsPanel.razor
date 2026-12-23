@@ -24,7 +24,8 @@
             <MudTh>To</MudTh>
             <MudTh>Type</MudTh>
             <MudTh>Duration</MudTh>
-            <MudTh>Factor</MudTh>
+            <MudTh>Counted</MudTh>
+            <MudTh>On demurrage</MudTh>
             <MudTh>Notes</MudTh>
             @if (!IsReadOnly)
             {
@@ -37,7 +38,8 @@
             <MudTd DataLabel="To">@ex.To.ToString("yyyy-MM-dd HH:mm")</MudTd>
             <MudTd DataLabel="Type">@LaytimeEnumLabels.Label(ex.ExceptionType)</MudTd>
             <MudTd DataLabel="Duration">@ex.DurationDisplay</MudTd>
-            <MudTd DataLabel="Factor">@ex.Factor.ToString("P0")</MudTd>
+            <MudTd DataLabel="Counted">@ex.Factor.ToString("0.##%")</MudTd>
+            <MudTd DataLabel="On demurrage">@(AppliesOnDemurrage(ex) ? "Yes" : "No")</MudTd>
             <MudTd DataLabel="Notes">@ex.Notes</MudTd>
             @if (!IsReadOnly)
             {
@@ -68,4 +70,9 @@
 
     [Parameter, EditorRequired]
     public EventCallback<LaytimeExceptionResponse> OnDelete { get; set; }
+
+    // The engine keeps these two types on demurrage whatever the flag says
+    private static bool AppliesOnDemurrage(LaytimeExceptionResponse ex) =>
+        ex.AppliesOnDemurrage || ex.ExceptionType is Marilog.Kernel.Enums.LaytimeExceptionType.CraneBreakdown
+                                                  or Marilog.Kernel.Enums.LaytimeExceptionType.MechanicalFailure;
 }

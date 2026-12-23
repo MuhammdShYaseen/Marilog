@@ -33,7 +33,7 @@ namespace Marilog.Infrastructure.DataAccess.Configurations
                    .IsRequired();
 
             builder.Property(x => x.Factor)
-                   .HasPrecision(5, 2)
+                   .HasPrecision(9, 6) // 2 cranes of 3 = 0.666667
                    .IsRequired();
 
             builder.Property(x => x.Description)

@@ -869,7 +869,7 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             {
                 LaytimeImpactType.FullCount => "IN ACC",
                 LaytimeImpactType.NoCount => "NOT ACC",
-                LaytimeImpactType.ProRata => $"PRO RATA {seg.Factor:P0}",
+                LaytimeImpactType.ProRata => $"PRO RATA {seg.Factor:0.##%}",
                 _ => string.Empty
             };
             return string.IsNullOrEmpty(seg.Reason)

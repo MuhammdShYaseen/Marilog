@@ -35,7 +35,7 @@
             <MudTd DataLabel="Event">@LaytimeEnumLabels.Label(ev.EventType)</MudTd>
             <MudTd DataLabel="Impact">
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Text">
-                    @LaytimeEnumLabels.Label(ev.ImpactType)@(ev.Factor < 1 ? $" ({ev.Factor:P0})" : "")
+                    @LaytimeEnumLabels.Label(ev.ImpactType)@(ev.Factor < 1 ? $" ({ev.Factor:0.##%})" : "")
                 </MudChip>
             </MudTd>
             <MudTd DataLabel="Description">@ev.Description</MudTd>

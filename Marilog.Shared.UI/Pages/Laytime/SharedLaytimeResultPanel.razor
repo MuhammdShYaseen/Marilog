@@ -46,6 +46,17 @@ else
         </MudItem>
     </MudGrid>
 
+    @if (Result.Warnings is { Count: > 0 } warnings)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mt-4" Dense="true">
+            <b>Check before you use this result:</b>
+            @foreach (var warning in warnings)
+            {
+                <div>@warning</div>
+            }
+        </MudAlert>
+    }
+
     <MudAlert Severity="@(Result.IsDemurrage ? Severity.Error : Severity.Success)" Class="mt-4" Dense="true">
         @if (Result.IsDemurrage)
         {
@@ -55,6 +66,10 @@ else
                 <br />
                 <span>Laytime expired on <b>@expiredAt.ToString("yyyy-MM-dd HH:mm")</b> — time after this is counted as demurrage.</span>
             }
+        }
+        else
+        {
+            <span>Laytime was not exceeded — despatch @Result.DespatchAmount.ToString("N2") USD.</span>
         }
     </MudAlert>
 }

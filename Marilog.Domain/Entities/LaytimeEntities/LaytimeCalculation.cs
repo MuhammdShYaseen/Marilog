@@ -163,7 +163,7 @@ namespace Marilog.Domain.Entities.LaytimeEntities
         }
 
         // LT-03: exception changes go through the aggregate
-        public Result UpdateException(int exceptionId, decimal factor, string? notes)
+        public Result UpdateException(int exceptionId, decimal factor, string? notes, bool? appliesOnDemurrage = null)
         {
             EnsureNotFinalized();
 
@@ -171,13 +171,16 @@ namespace Marilog.Domain.Entities.LaytimeEntities
             if (exception is null)
                 return Kernel.Primitives.Result.Fail("Exception not found.");
 
-            var factorChanged = exception.Factor != factor;
+            // null = leave it as it is
+            var onDemurrage = appliesOnDemurrage ?? exception.AppliesOnDemurrage;
+            var resultChanged = exception.Factor != factor || exception.AppliesOnDemurrage != onDemurrage;
 
             exception.UpdateFactor(factor);
+            exception.UpdateAppliesOnDemurrage(onDemurrage);
             exception.UpdateNotes(notes);
 
-            // Notes are cosmetic; only a factor change makes the result stale
-            if (factorChanged)
+            // Notes are cosmetic; they don't make the result stale
+            if (resultChanged)
                 Invalidate();
 
             return Kernel.Primitives.Result.Ok();

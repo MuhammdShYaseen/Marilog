@@ -1,4 +1,5 @@
 ﻿using Marilog.Application.Interfaces.Services.Laytime;
+using Marilog.Application.Services.ApplicationServices.LaytimeServices.LaytimeHelppers;
 using Marilog.Contracts.DTOs.Requests.LayTimeDTOs;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.CharterLaytimeServices;
@@ -147,7 +148,11 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
 
             await _calculationRepo.SaveChangesAsync(cancellationToken);
 
-            return _laytimeHelpper.MapResultResponse(result) with { LaytimeExpiredAt = build.LaytimeExpiredAt };
+            return _laytimeHelpper.MapResultResponse(result) with
+            {
+                LaytimeExpiredAt = build.LaytimeExpiredAt,
+                Warnings = LaytimeEngine.FindWarnings(calculation)
+            };
         }
 
         public async Task<LaytimeResultResponse> RecomputeAsync(

@@ -16,7 +16,7 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213092921_AddReminders";
+    public override string LastMigrationId => "20261223093642_LaytimeOnDemurrage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -502,6 +502,9 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<bool>("AppliesOnDemurrage")
+                    .HasColumnType("bit");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
 
@@ -511,8 +514,8 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(30)");
 
                 b.Property<decimal>("Factor")
-                    .HasPrecision(5, 2)
-                    .HasColumnType("decimal(5,2)");
+                    .HasPrecision(9, 6)
+                    .HasColumnType("decimal(9,6)");
 
                 b.Property<DateTime>("From")
                     .HasColumnType("datetime2");
@@ -565,8 +568,8 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2");
 
                 b.Property<decimal>("Factor")
-                    .HasPrecision(5, 2)
-                    .HasColumnType("decimal(5,2)");
+                    .HasPrecision(9, 6)
+                    .HasColumnType("decimal(9,6)");
 
                 b.Property<DateTime>("From")
                     .HasColumnType("datetime2");
@@ -633,8 +636,8 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(40)");
 
                 b.Property<decimal>("Factor")
-                    .HasPrecision(5, 2)
-                    .HasColumnType("decimal(5,2)");
+                    .HasPrecision(9, 6)
+                    .HasColumnType("decimal(9,6)");
 
                 b.Property<Guid>("Guid")
                     .HasColumnType("uniqueidentifier");

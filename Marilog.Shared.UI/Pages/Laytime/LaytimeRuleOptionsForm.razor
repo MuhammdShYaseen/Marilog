@@ -12,7 +12,7 @@
     </MudItem>
     <MudItem xs="6">
         <MudCheckBox T="bool" Value="Values.DraftSurveyCounts" ValueChanged="@(v => Update(x => x.DraftSurveyCounts = v))" Label="Draft Survey Counts" Color="Color.Primary" />
-        <MudText Typo="Typo.caption" Color="Color.Secondary">Off: time between Draft Survey Start and End is not counted</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">Untick only if the contract excludes it: time between Draft Survey Start and End is then not counted</MudText>
     </MudItem>
     <MudItem xs="6">
         <MudCheckBox T="bool" Value="Values.TimeReversible" ValueChanged="@(v => Update(x => x.TimeReversible = v))" Label="Time Reversible" Color="Color.Primary" Disabled="false" />
@@ -20,13 +20,13 @@
     </MudItem>
     <MudItem xs="6">
         <MudCheckBox T="bool" Value="Values.AllowShiftingTime" ValueChanged="@(v => Update(x => x.AllowShiftingTime = v))" Label="Shifting Time Counts" Color="Color.Primary" />
-        <MudText Typo="Typo.caption" Color="Color.Secondary">Off: time between Shifting Start and End is not counted</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">Untick only if the contract excludes it: time between Shifting Start and End is then not counted</MudText>
     </MudItem>
 
     @if (!Values.WeekendIncluded)
     {
         <MudItem xs="6">
-            <MudSelect T="DayOfWeek" Value="Values.WeekendDay1" ValueChanged="@(v => Update(x => x.WeekendDay1 = v))" Label="Weekend Day 1">
+            <MudSelect T="DayOfWeek" Value="Values.WeekendDay1" ValueChanged="@(v => Update(x => x.WeekendDay1 = v))" Label="Weekend First Day">
                 @foreach (var day in Enum.GetValues<DayOfWeek>())
                 {
                     <MudSelectItem Value="day">@day</MudSelectItem>
@@ -35,8 +35,8 @@
         </MudItem>
         <MudItem xs="6">
             <MudSelect T="DayOfWeek?" Value="Values.WeekendDay2" ValueChanged="@(v => Update(x => x.WeekendDay2 = v))"
-                       Label="Weekend Day 2" Clearable="true"
-                       HelperText="Leave empty for a window like Fri 12:00 → Sat 08:00 — the end time falls on the day after the last weekend day">
+                       Label="Weekend Last Day" Clearable="true"
+                       HelperText="Up to 4 days, e.g. Thursday to Saturday. Empty = one day">
                 @foreach (var day in Enum.GetValues<DayOfWeek>())
                 {
                     <MudSelectItem T="DayOfWeek?" Value="@((DayOfWeek?)day)">@day</MudSelectItem>
@@ -46,11 +46,11 @@
 
         <MudItem xs="6">
             <MudTimePicker Time="Values.WeekendStartTime" TimeChanged="@(v => Update(x => x.WeekendStartTime = v))"
-                           Label="Weekend Starts At" HelperText="On Weekend Day 1 — empty = 00:00" />
+                           Label="Weekend Starts At" HelperText="On the first weekend day — empty = 00:00" />
         </MudItem>
         <MudItem xs="6">
             <MudTimePicker Time="Values.WeekendEndTime" TimeChanged="@(v => Update(x => x.WeekendEndTime = v))"
-                           Label="Weekend Ends At" HelperText="On the day after the last weekend day — empty = 00:00" />
+                           Label="Weekend Ends At" HelperText="On the day AFTER the last weekend day: for Thu 12:00 → Sun 08:00 choose Thursday, Saturday, 12:00, 08:00" />
         </MudItem>
     }
 </MudGrid>
