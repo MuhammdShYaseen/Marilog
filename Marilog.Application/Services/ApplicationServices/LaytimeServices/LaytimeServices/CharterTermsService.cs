@@ -49,6 +49,16 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             return _laytimeHelpper.MapCharterTermsResponse(charterTerms);
         }
 
+        public async Task UpdateCargoQuantityAsync(
+            int contractId,
+            UpdateCharterCargoQuantityRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var charterTerms = await _laytimeHelpper.GetCharterTermsOrThrowAsync(contractId, cancellationToken);
+            charterTerms.UpdateCargoQuantity(request.CargoQuantityMt);
+            await _charterTermsRepo.SaveChangesAsync(cancellationToken);
+        }
+
         public async Task UpdateLoadingTermsAsync(
             int contractId,
             CargoOperationTermsRequest request,

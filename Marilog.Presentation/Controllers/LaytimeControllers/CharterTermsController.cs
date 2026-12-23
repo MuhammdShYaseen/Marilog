@@ -32,6 +32,13 @@ namespace Marilog.Presentation.Controllers.LaytimeControllers
             return Ok(ApiResponse<CharterTermsResponse>.Ok(result));
         }
 
+        [HttpPut("{contractId:int}/cargo-quantity")]
+        public async Task<IActionResult> UpdateCargoQuantity(int contractId, [FromBody] UpdateCharterCargoQuantityRequest request, CancellationToken cancellationToken)
+        {
+            await _service.UpdateCargoQuantityAsync(contractId, request, cancellationToken);
+            return NoContent();
+        }
+
         [HttpPut("{contractId:int}/loading")]
         public async Task<IActionResult> UpdateLoading(int contractId,
             [FromBody] CargoOperationTermsRequest request,

@@ -68,7 +68,9 @@ namespace Marilog.Domain.Entities.LaytimeEntities
                 throw new ArgumentException(
                     "Cargo quantity must be greater than zero.", nameof(quantity));
 
+            // Reversible laytime is calculated from this quantity, so older results must be computed again
             CargoQuantityMt = quantity;
+            TermsVersion++;
             Touch();
         }
 

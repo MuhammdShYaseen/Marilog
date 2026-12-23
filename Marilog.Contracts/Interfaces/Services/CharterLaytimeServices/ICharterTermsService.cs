@@ -11,6 +11,9 @@ namespace Marilog.Contracts.Interfaces.Services.CharterLaytimeServices
         /// <summary>تهيئة Charter Terms لعقد جديد</summary>
         Task<CharterTermsResponse> InitializeCharterTermsAsync(InitializeCharterTermsRequest request, CancellationToken cancellationToken = default);
 
+        /// <summary>تعديل كمية العقد (تُحسب منها مدة الـ reversible laytime)</summary>
+        Task UpdateCargoQuantityAsync(int contractId, UpdateCharterCargoQuantityRequest request, CancellationToken cancellationToken = default);
+
         /// <summary>تحديث شروط عملية التحميل</summary>
         Task UpdateLoadingTermsAsync(int contractId, CargoOperationTermsRequest request, CancellationToken cancellationToken = default);
 

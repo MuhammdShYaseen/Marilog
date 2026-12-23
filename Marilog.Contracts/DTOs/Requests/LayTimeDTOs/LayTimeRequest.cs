@@ -14,6 +14,9 @@ namespace Marilog.Contracts.DTOs.Requests.LayTimeDTOs
     // Charter Terms — Requests
     // ═══════════════════════════════════════════════════════════════════════
 
+    public record UpdateCharterCargoQuantityRequest(
+        decimal CargoQuantityMt);
+
     public record InitializeCharterTermsRequest(
         int ContractId,
         decimal CargoQuantityMt,

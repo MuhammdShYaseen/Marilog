@@ -29,6 +29,12 @@ namespace Marilog.Client.Services.LaytimeServices
             return result?.Data;
         }
 
+        public async Task UpdateCargoQuantityAsync(int contractId, UpdateCharterCargoQuantityRequest request, CancellationToken ct = default)
+        {
+            var response = await _http.PutAsJsonAsync($"{Base}/{contractId}/cargo-quantity", request, ct);
+            await response.EnsureSuccessWithMessageAsync(ct);
+        }
+
         public async Task UpdateLoadingTermsAsync(int contractId, CargoOperationTermsRequest request, CancellationToken ct = default)
         {
             var response = await _http.PutAsJsonAsync($"{Base}/{contractId}/loading", request, ct);

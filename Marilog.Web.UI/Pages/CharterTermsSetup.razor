@@ -30,11 +30,13 @@
     else
     {
         <SharedCharterTermsEditPage Terms="_terms"
+                                     IsSavingCargoQuantity="_isSaving"
                                      IsSavingLoading="_isSaving"
                                      IsSavingDischarging="_isSaving"
                                      IsSavingDemurrage="_isSaving"
                                      IsSavingDespatch="_isSaving"
                                      IsSavingRuleOptions="_isSaving"
+                                     OnSaveCargoQuantity="SaveCargoQuantityAsync"
                                      OnSaveLoading="SaveLoadingAsync"
                                      OnSaveDischarging="SaveDischargingAsync"
                                      OnSaveDemurrage="SaveDemurrageAsync"
@@ -97,6 +99,19 @@
             _isSaving = false;
             StateHasChanged();
         }
+    }
+
+    private async Task SaveCargoQuantityAsync(UpdateCharterCargoQuantityRequest request)
+    {
+        _isSaving = true; StateHasChanged();
+        try
+        {
+            await CharterTermsService.UpdateCargoQuantityAsync(ContractId, request);
+            Snackbar.Add("Cargo quantity saved.", Severity.Success);
+            await ReloadAsync();
+        }
+        catch (Exception ex) { Snackbar.Add($"Failed: {ex.Message}", Severity.Error); }
+        finally { _isSaving = false; StateHasChanged(); }
     }
 
     private async Task SaveLoadingAsync(CargoOperationFormValues values)
