@@ -154,7 +154,7 @@ namespace Marilog.Presentation.Claude
                 var fields = info.Properties.Select(p =>
                 {
                     var optional = !p.PropertyType.IsValueType && (p.IsGetNullable || p.IsSetNullable);
-                    return $"{p.Name}: {Write(p.PropertyType, depth + 1)}{(optional ? "?" : "")}";
+                    return $"{p.Name}: {Write(p.PropertyType, depth + 1)}{(optional ? "?" : "")}{(p.IsRequired ? " (required)" : "")}";
                 });
                 return $"{Name(type)} {{ {string.Join(", ", fields)} }}";
             }

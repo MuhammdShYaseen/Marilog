@@ -51,6 +51,10 @@ namespace Marilog.Domain.Entities.LaytimeEntities
                 throw new ArgumentException(
                     "Exception end must be after start.", nameof(to));
 
+            if (!Enum.IsDefined(type))
+                throw new ArgumentException(
+                    $"Undefined exception type: {(int)type}.", nameof(type));
+
             if (factor < 0m || factor > 1m)
                 throw new ArgumentException(
                     "Factor must be between 0 and 1.", nameof(factor));

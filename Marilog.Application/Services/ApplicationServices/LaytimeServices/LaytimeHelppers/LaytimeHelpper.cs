@@ -66,6 +66,15 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
                 $"No {operationType} terms configured in CharterTerms.");
         }
 
+        /// <summary>
+        /// SOF times are the port's own local time. A time sent with an offset (+04:00) has already been moved
+        /// to the server's time zone when it gets here, so it is refused instead of being saved wrong.
+        /// </summary>
+        public static DateTime PortTime(DateTime value) =>
+            value.Kind == DateTimeKind.Local
+                ? throw new ArgumentException("Send the port's local time without a time zone, e.g. 2026-07-09T20:00:00.")
+                : DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+
         // ═══════════════════════════════════════════════════════════════════
         //  — Domain → Request Mappers
         // ═══════════════════════════════════════════════════════════════════

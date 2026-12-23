@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace Marilog.Contracts.DTOs.Requests.LayTimeDTOs
 {
@@ -12,6 +13,7 @@ namespace Marilog.Contracts.DTOs.Requests.LayTimeDTOs
     }
     // ═══════════════════════════════════════════════════════════════════════
     // Charter Terms — Requests
+    // JsonRequired: leaving out a field that changes the amount is refused, never read as "no"
     // ═══════════════════════════════════════════════════════════════════════
 
     public record UpdateCharterCargoQuantityRequest(
@@ -27,31 +29,30 @@ namespace Marilog.Contracts.DTOs.Requests.LayTimeDTOs
         LaytimeRuleOptionsRequest RuleOptions);
 
     public record CargoOperationTermsRequest(
-        OperationType OperationType,
-        decimal RateMtPerDay,
-        LaytimeCalendarType CalendarType,
-        int NoticeHours,
+        [property: JsonRequired] OperationType OperationType,
+        [property: JsonRequired] decimal RateMtPerDay,
+        [property: JsonRequired] LaytimeCalendarType CalendarType,
+        [property: JsonRequired] int NoticeHours,
         bool IsReversible = false,
         bool UnlessSoonerCommenced = false,
         decimal? FixedLaytimeHours = null);
 
     public record DemurrageTermsRequest(
-        decimal RateUsdPerDay,
-        bool OnceOnDemurrageAlwaysOnDemurrage = false);
+        [property: JsonRequired] decimal RateUsdPerDay,
+        [property: JsonRequired] bool OnceOnDemurrageAlwaysOnDemurrage);
 
     public record DespatchTermsRequest(
-        decimal RateUsdPerDay,
-        DespatchBasis Basis);
+        [property: JsonRequired] decimal RateUsdPerDay,
+        [property: JsonRequired] DespatchBasis Basis);
 
     public record LaytimeRuleOptionsRequest(
-        bool DraftSurveyCounts,
-        bool HolidaysIncluded,
-        bool WeekendIncluded,
-        DayOfWeek WeekendDay1,
+        [property: JsonRequired] bool DraftSurveyCounts,
+        [property: JsonRequired] bool HolidaysIncluded,
+        [property: JsonRequired] bool WeekendIncluded,
+        [property: JsonRequired] DayOfWeek WeekendDay1,
         DayOfWeek? WeekendDay2,
-        bool SundaysIncluded,
-        bool TimeReversible,
-        bool AllowShiftingTime,
+        [property: JsonRequired] bool TimeReversible,
+        [property: JsonRequired] bool AllowShiftingTime,
         TimeSpan? WeekendStartTime = null,
         TimeSpan? WeekendEndTime = null);
 
@@ -85,8 +86,8 @@ namespace Marilog.Contracts.DTOs.Requests.LayTimeDTOs
         string? Description = null);
 
     public record UpdateSofEventImpactRequest(
-        LaytimeImpactType ImpactType,
-        decimal Factor);
+        [property: JsonRequired] LaytimeImpactType ImpactType,
+        [property: JsonRequired] decimal Factor);
 
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -94,16 +95,16 @@ namespace Marilog.Contracts.DTOs.Requests.LayTimeDTOs
     // ═══════════════════════════════════════════════════════════════════════
 
     public record AddLaytimeExceptionRequest(
-        DateTime From,
-        DateTime To,
-        LaytimeExceptionType ExceptionType,
-        decimal Factor,
+        [property: JsonRequired] DateTime From,
+        [property: JsonRequired] DateTime To,
+        [property: JsonRequired] LaytimeExceptionType ExceptionType,
+        [property: JsonRequired] decimal Factor,
         string? Notes = null,
         int? LinkedSofEventId = null,
-        bool AppliesOnDemurrage = false);
+        [property: JsonRequired] bool AppliesOnDemurrage = false);
 
     public record UpdateLaytimeExceptionRequest(
-        decimal Factor,
+        [property: JsonRequired] decimal Factor,
         string? Notes,
         bool? AppliesOnDemurrage = null);
 }

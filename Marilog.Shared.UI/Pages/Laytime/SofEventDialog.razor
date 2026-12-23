@@ -77,7 +77,7 @@
 
         // SOF times are minute-precision; drop seconds/ms from the default DateTime.Now
         var t = _eventTimeOfDay!.Value;
-        var eventTime = _eventDate!.Value.Date + new TimeSpan(t.Hours, t.Minutes, 0);
+        var eventTime = DateTime.SpecifyKind(_eventDate!.Value.Date, DateTimeKind.Unspecified) + new TimeSpan(t.Hours, t.Minutes, 0);
 
         var factor = _impactType == LaytimeImpactType.ProRata ? Math.Round(_countedPercent / 100, 6) : 1.0m;
 

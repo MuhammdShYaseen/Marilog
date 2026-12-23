@@ -733,7 +733,9 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
                 warnings.Add($"Time is counted until {countedTo.ToString(format)}, after the cargo work was completed at "
                     + $"{completedAt.ToString(format)}. Add a Laytime Completed event at the agreed end.");
 
-            // A stoppage with no end is applied only until the next event
+            // Stoppages with no end, and stoppages the result counts as if they never happened
+            var stoppagesCounted = new List<string>();
+
             foreach (var start in events)
             {
                 var (name, endType) = start.EventType switch
@@ -745,12 +747,43 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
                     _ => (null, default)
                 };
 
-                if (name is not null && !events.Any(e => e.EventType == endType && e.EventTime > start.EventTime))
+                if (name is null)
+                    continue;
+
+                var end = events.FirstOrDefault(e => e.EventType == endType && e.EventTime > start.EventTime);
+                if (end is null)
                     warnings.Add($"{name} started at {start.EventTime.ToString(format)} has no end event, so its impact "
                         + "lasts only until the next event. Add its end event.");
+                else if (CountedInFull(start.EventTime, end.EventTime)
+                         && !calculation.Exceptions.Any(e => e.Overlaps(start.EventTime, end.EventTime)))
+                    stoppagesCounted.Add($"{name} {Period(start.EventTime, end.EventTime)}");
             }
 
+            if (stoppagesCounted.Count > 0)
+                warnings.Add($"Counted in full, with no deduction: {string.Join("; ", stoppagesCounted)}. "
+                    + "Right only if the contract does not exclude them.");
+
+            // Exceptions that deduct nothing: wrong dates, or after laytime expired
+            var noEffect = calculation.Exceptions
+                .Where(e => e.Factor < 1m && e.ExceptionType != LaytimeExceptionType.UnlessUsed)
+                .Where(e => !calculation.Segments.Any(s => s.From < e.To && s.To > e.From) || CountedInFull(e.From, e.To))
+                .OrderBy(e => e.From)
+                .Select(e => $"{e.ExceptionType} {Period(e.From, e.To)}")
+                .ToList();
+
+            if (noEffect.Count > 0)
+                warnings.Add($"Exceptions that deduct nothing: {string.Join("; ", noEffect)}. Check their dates. "
+                    + "After laytime expired, only an exception that applies on demurrage is deducted.");
+
             return warnings;
+
+            static string Period(DateTime from, DateTime to) => $"{from.ToString(format)} to {to.ToString(format)}";
+
+            bool CountedInFull(DateTime from, DateTime to)
+            {
+                var inside = calculation.Segments.Where(s => s.From < to && s.To > from).ToList();
+                return inside.Count > 0 && inside.All(s => EffectiveFactor(s) == 1m);
+            }
         }
 
         // ─────────────────────────────────────────────────────────────────

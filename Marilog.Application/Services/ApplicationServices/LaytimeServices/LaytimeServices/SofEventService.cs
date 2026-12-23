@@ -1,4 +1,5 @@
 ﻿using Marilog.Application.Interfaces.Services.Laytime;
+using Marilog.Application.Services.ApplicationServices.LaytimeServices.LaytimeHelppers;
 using Marilog.Contracts.DTOs.Requests.LayTimeDTOs;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.CharterLaytimeServices;
@@ -29,7 +30,7 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
 
             var sofEvent = SofEvent.Create(
                 calculationId,
-                request.EventTime,
+                LaytimeHelpper.PortTime(request.EventTime),
                 request.EventType,
                 request.ImpactType,
                 request.Factor,
@@ -58,7 +59,7 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             {
                 var sofEvent = SofEvent.Create(
                     calculationId,
-                    request.EventTime,
+                    LaytimeHelpper.PortTime(request.EventTime),
                     request.EventType,
                     request.ImpactType,
                     request.Factor,

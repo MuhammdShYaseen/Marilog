@@ -66,7 +66,11 @@
     private bool IsValid =>
         _fromDate is not null && _fromTime is not null &&
         _toDate is not null && _toTime is not null &&
-        (_fromDate.Value.Date + _fromTime.Value) < (_toDate.Value.Date + _toTime.Value);
+        PortTime(_fromDate.Value, _fromTime.Value) < PortTime(_toDate.Value, _toTime.Value);
+
+    // Minute precision, and no time zone: the port's local time must reach the server as typed
+    private static DateTime PortTime(DateTime date, TimeSpan time) =>
+        DateTime.SpecifyKind(date.Date, DateTimeKind.Unspecified) + new TimeSpan(time.Hours, time.Minutes, 0);
 
     private bool AlwaysOnDemurrage => _exceptionType is LaytimeExceptionType.CraneBreakdown or LaytimeExceptionType.MechanicalFailure;
     private bool IsCalendarType => _exceptionType is LaytimeExceptionType.Holiday or LaytimeExceptionType.UnlessUsed;
@@ -77,8 +81,8 @@
     {
         if (!IsValid) return;
 
-        var from = _fromDate!.Value.Date + _fromTime!.Value;
-        var to = _toDate!.Value.Date + _toTime!.Value;
+        var from = PortTime(_fromDate!.Value, _fromTime!.Value);
+        var to = PortTime(_toDate!.Value, _toTime!.Value);
 
         var request = new AddLaytimeExceptionRequest(from, to, _exceptionType, Math.Round(_countedPercent / 100, 6), _notes,
             AppliesOnDemurrage: AlwaysOnDemurrage || (_appliesOnDemurrage && !IsCalendarType));

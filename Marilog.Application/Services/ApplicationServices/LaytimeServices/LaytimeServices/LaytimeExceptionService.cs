@@ -1,4 +1,5 @@
 ﻿using Marilog.Application.Interfaces.Services.Laytime;
+using Marilog.Application.Services.ApplicationServices.LaytimeServices.LaytimeHelppers;
 using Marilog.Contracts.DTOs.Requests.LayTimeDTOs;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.CharterLaytimeServices;
@@ -28,8 +29,8 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
 
             var exception = LaytimeException.Create(
                 calculationId,
-                request.From,
-                request.To,
+                LaytimeHelpper.PortTime(request.From),
+                LaytimeHelpper.PortTime(request.To),
                 request.ExceptionType,
                 request.Factor,
                 request.Notes,
