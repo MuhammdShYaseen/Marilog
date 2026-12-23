@@ -49,12 +49,17 @@ namespace Marilog.Presentation.Claude
             if (found.Count == 0)
                 return $"No endpoint matches '{search}'.\n\n{Areas(api.ApiDescriptionGroups.Items.SelectMany(g => g.Items).ToList())}";
 
+            // Only laytime found: the entry rules with the area, a pointer to them with one endpoint.
+            var rules = !found.All(e => LaytimeEntryRules.AppliesTo(e.RelativePath!)) ? ""
+                : "\n\n" + (exact.Count > 0 ? LaytimeEntryRules.Pointer : LaytimeEntryRules.Text);
+
             if (found.Count > MaxDetailed)
                 return string.Join('\n', found.Select(Line))
-                       + "\n\nFor the fields, search one endpoint, e.g. \"POST api/documents\".";
+                       + "\n\nFor the fields, search one endpoint, e.g. \"POST api/documents\"."
+                       + rules;
 
             var writer = new TypeWriter(json.Value.JsonSerializerOptions);
-            return string.Join("\n\n", found.Select(e => Details(e, writer)));
+            return string.Join("\n\n", found.Select(e => Details(e, writer))) + rules;
         }
 
         // ── Text of one endpoint ──────────────────────────────────────────────────────
