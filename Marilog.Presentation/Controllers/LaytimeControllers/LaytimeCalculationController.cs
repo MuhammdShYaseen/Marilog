@@ -24,6 +24,20 @@ namespace Marilog.Presentation.Controllers.LaytimeControllers
             return ApiResponse<LaytimeCalculationResponse>.Ok(result);
         }
 
+        [HttpPut("{calculationId:int}")]
+        public async Task<IActionResult> Update(int calculationId, UpdateLaytimeCalculationRequest request, CancellationToken cancellationToken)
+        {
+            await _service.UpdateCalculationAsync(calculationId, request, cancellationToken);
+            return NoContent();
+        }
+
+        [HttpDelete("{calculationId:int}")]
+        public async Task<IActionResult> Delete(int calculationId, CancellationToken cancellationToken)
+        {
+            await _service.DeleteCalculationAsync(calculationId, cancellationToken);
+            return NoContent();
+        }
+
         [HttpGet("{calculationId:int}")]
         public async Task<ApiResponse<LaytimeCalculationResponse>> Get(
             int calculationId,

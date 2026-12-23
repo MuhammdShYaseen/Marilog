@@ -35,7 +35,7 @@ namespace Marilog.Shared.UI.Pages.Laytime
     {
         public bool DraftSurveyCounts { get; set; }
         public bool HolidaysIncluded { get; set; }
-        public bool WeekendIncluded { get; set; } = true;
+        public bool WeekendIncluded { get; set; }
         public DayOfWeek WeekendDay1 { get; set; } = DayOfWeek.Friday;
         public DayOfWeek? WeekendDay2 { get; set; }
         public bool SundaysIncluded { get; set; } = true;

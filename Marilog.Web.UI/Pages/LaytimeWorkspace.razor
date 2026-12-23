@@ -1,7 +1,9 @@
 @page "/operations/laytime/calculation/{CalculationId:int}"
+@using Marilog.Contracts.DTOs.Reports.Contract
 @using Marilog.Contracts.DTOs.Requests.LayTimeDTOs
 @using Marilog.Contracts.DTOs.Responses
 @using Marilog.Contracts.Interfaces.Services.CharterLaytimeServices
+@using Marilog.Contracts.Interfaces.Services.SystemServices
 @using Marilog.Kernel.Enums
 @using Marilog.Shared.UI.Components.Laytime
 @using Marilog.Web.UI.Auth
@@ -14,6 +16,10 @@
 @inject ILaytimeExceptionService ExceptionService
 @inject ILaytimeQueryService QueryService
 @inject ILaytimeReportService ReportService
+@inject ICharterTermsService CharterTermsService
+@inject IContractService ContractService
+@inject IPortService PortService
+@inject NavigationManager Nav
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject IJSRuntime JsRuntime
@@ -37,6 +43,8 @@ else
                                  IsBusy="_isBusy"
                                  OnCompute="ComputeAsync"
                                  OnFinalize="FinalizeAsync"
+                                 OnEdit="OpenEditDialogAsync"
+                                 OnDelete="DeleteAsync"
                                  OnAddSofEvent="OpenAddSofEventAsync"
                                  OnDeleteSofEvent="DeleteSofEventAsync"
                                  OnAddException="OpenAddExceptionAsync"
@@ -142,6 +150,71 @@ else
         {
             _isBusy = false;
             StateHasChanged();
+        }
+    }
+
+    private async Task OpenEditDialogAsync()
+    {
+        try
+        {
+            var ports = await PortService.GetActiveAsync();
+            var contract = await ContractService.GetByIdAsync(_calculation!.ContractId);
+
+            var parameters = new DialogParameters<LaytimeCalculationCreateDialog>
+            {
+                { x => x.VoyageId, _calculation.VoyageId },
+                { x => x.Existing, _calculation },
+                { x => x.ExistingContract, contract is null ? null : new ContractSummary { Id = contract.Id, ContractNumber = contract.ContractNumber, Type = contract.Type } },
+                { x => x.Search, SearchContractsAsync },
+                { x => x.Ports, ports },
+                { x => x.LoadCharterTerms, id => CharterTermsService.GetCharterTermsAsync(id) }
+            };
+            var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+            var dialog = await DialogService.ShowAsync<LaytimeCalculationCreateDialog>("Edit Calculation", parameters, options);
+            var result = await dialog.Result;
+            if (result is null || result.Canceled) return;
+
+            var r = (CreateLaytimeCalculationRequest)result.Data!;
+            await CalculationService.UpdateCalculationAsync(CalculationId,
+                new UpdateLaytimeCalculationRequest(r.ContractId, r.PortId, r.OperationType, r.CargoQuantityMt));
+
+            Snackbar.Add("Calculation updated. Compute it again.", Severity.Success);
+            await ReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to update the calculation: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task<IReadOnlyList<ContractSummary>> SearchContractsAsync(string? text, CancellationToken ct)
+        => (await ContractService.GetPagedAsync(new ContractFilter
+        {
+            SearchTerm = string.IsNullOrWhiteSpace(text) ? null : text.Trim(),
+            PageSize = 20
+        }, ct)).Items;
+
+    private async Task DeleteAsync()
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Delete Calculation",
+            "Delete this calculation with its events and exceptions? This cannot be undone.",
+            yesText: "Delete",
+            cancelText: "Cancel",
+            options: new DialogOptions { CloseButton = true });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await CalculationService.DeleteCalculationAsync(CalculationId);
+            Snackbar.Add("Calculation deleted.", Severity.Success);
+            Nav.NavigateTo($"/operations/laytime/voyage/{_calculation!.VoyageId}");
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to delete the calculation: {ex.Message}", Severity.Error);
         }
     }
 

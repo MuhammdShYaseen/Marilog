@@ -255,6 +255,22 @@ namespace Marilog.Domain.Entities.LaytimeEntities
         // Updates
         // ─────────────────────────────
 
+        /// <summary>Corrects the inputs. Events and exceptions stay; the old result is cleared.</summary>
+        public void Update(int contractId, int portId, OperationType operationType, decimal cargoQuantityMt)
+        {
+            EnsureNotFinalized();
+
+            if (cargoQuantityMt <= 0)
+                throw new ArgumentException(
+                    "Cargo quantity must be greater than zero.", nameof(cargoQuantityMt));
+
+            ContractId = contractId;
+            PortId = portId;
+            OperationType = operationType;
+            CargoQuantityMt = cargoQuantityMt;
+            Invalidate();
+        }
+
         public void UpdateCargoQuantity(decimal quantity)
         {
             EnsureNotFinalized();

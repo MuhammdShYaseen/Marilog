@@ -86,13 +86,13 @@ namespace Marilog.Domain.ValueObjects.Laytime
             };
         }
 
-        /// <summary>افتراضي محايد: لا يوجد استبعاد لعطلة أسبوعية أو عطل (يطابق سلوك النظام قبل هذا التعديل)</summary>
+        /// <summary>Default: SHEX and weather working days exclude the weekend. SHINC and SSHINC count it whatever is set here.</summary>
         public static LaytimeRuleOptions CreateDefault() =>
             new()
             {
                 DraftSurveyCounts = false,
                 HolidaysIncluded = false,
-                WeekendIncluded = true,
+                WeekendIncluded = false,
                 WeekendDay1 = DayOfWeek.Friday,
                 WeekendDay2 = null,
                 TimeReversible = false,

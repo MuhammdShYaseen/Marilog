@@ -5,17 +5,26 @@
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.Laytime
 
+@* One dialog for Create and Edit (Existing). Returns CreateLaytimeCalculationRequest in both. *@
+
 <MudDialog>
 
     <TitleContent>
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
             <MudIcon Icon="@Icons.Material.Filled.Calculate" Color="Color.Primary" />
-            <MudText Typo="Typo.h6">New Laytime Calculation</MudText>
+            <MudText Typo="Typo.h6">@(Existing is null ? "New Laytime Calculation" : "Edit Laytime Calculation")</MudText>
         </MudStack>
     </TitleContent>
 
     <DialogContent>
         <MudStack Spacing="3">
+            @if (Existing is { Status: LaytimeStatus.Computed })
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">
+                    Saving clears the current result. The events and exceptions stay — compute again after saving.
+                </MudAlert>
+            }
+
             <MudAutocomplete T="ContractSummary" Value="_contract" ValueChanged="OnContractChanged"
                              Label="Contract" Required="true" SearchFunc="SearchContracts"
                              MaxItems="50" ResetValueOnEmptyText="true"
@@ -47,7 +56,7 @@
     <DialogActions>
         <MudButton OnClick="Cancel">Cancel</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!IsValid)" OnClick="Submit">
-            Create
+            @(Existing is null ? "Create" : "Save")
         </MudButton>
     </DialogActions>
 
@@ -70,11 +79,29 @@
     [Parameter]
     public Func<int, Task<CharterTermsResponse?>>? LoadCharterTerms { get; set; }
 
+    /// <summary>Null => Create. Non-null => Edit.</summary>
+    [Parameter]
+    public LaytimeCalculationResponse? Existing { get; set; }
+
+    /// <summary>The contract of <see cref="Existing"/>, shown when the dialog opens.</summary>
+    [Parameter]
+    public ContractSummary? ExistingContract { get; set; }
+
     private ContractSummary? _contract;
     private PortResponse? _port;
     private OperationType? _operationType;
     private decimal _cargoQuantityMt;
     private bool? _hasCharterTerms;
+
+    protected override void OnInitialized()
+    {
+        if (Existing is null) return;
+
+        _contract = ExistingContract;
+        _port = Ports.FirstOrDefault(p => p.Id == Existing.PortId);
+        _operationType = Existing.OperationType;
+        _cargoQuantityMt = Existing.CargoQuantityMt;
+    }
 
     private bool IsValid =>
         _contract is not null &&

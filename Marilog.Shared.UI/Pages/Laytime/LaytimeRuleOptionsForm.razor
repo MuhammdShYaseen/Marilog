@@ -4,22 +4,23 @@
 <MudGrid Spacing="2">
     <MudItem xs="6">
         <MudCheckBox T="bool" Value="Values.WeekendIncluded" ValueChanged="@(v => Update(x => x.WeekendIncluded = v))" Label="Weekend Included (counts toward Laytime)" Color="Color.Primary" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary">For SHEX and weather working days only — SHINC and SSHINC always count the weekend</MudText>
     </MudItem>
     <MudItem xs="6">
         <MudCheckBox T="bool" Value="Values.HolidaysIncluded" ValueChanged="@(v => Update(x => x.HolidaysIncluded = v))" Label="Holidays Included" Color="Color.Primary" />
         <MudText Typo="Typo.caption" Color="Color.Secondary">Add each holiday as a "Holiday" exception on the calculation</MudText>
     </MudItem>
     <MudItem xs="6">
-        <MudCheckBox T="bool" Value="Values.DraftSurveyCounts" ValueChanged="@(v => Update(x => x.DraftSurveyCounts = v))" Label="Draft Survey Counts" Color="Color.Primary" Disabled="true" />
-        <MudText Typo="Typo.caption" Color="Color.Warning">Not yet applied — set the impact on the SOF event</MudText>
+        <MudCheckBox T="bool" Value="Values.DraftSurveyCounts" ValueChanged="@(v => Update(x => x.DraftSurveyCounts = v))" Label="Draft Survey Counts" Color="Color.Primary" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary">Off: time between Draft Survey Start and End is not counted</MudText>
     </MudItem>
     <MudItem xs="6">
         <MudCheckBox T="bool" Value="Values.TimeReversible" ValueChanged="@(v => Update(x => x.TimeReversible = v))" Label="Time Reversible" Color="Color.Primary" Disabled="false" />
        
     </MudItem>
     <MudItem xs="6">
-        <MudCheckBox T="bool" Value="Values.AllowShiftingTime" ValueChanged="@(v => Update(x => x.AllowShiftingTime = v))" Label="Allow Shifting Time" Color="Color.Primary" Disabled="true" />
-        <MudText Typo="Typo.caption" Color="Color.Warning">Not yet applied — set the impact on the SOF event</MudText>
+        <MudCheckBox T="bool" Value="Values.AllowShiftingTime" ValueChanged="@(v => Update(x => x.AllowShiftingTime = v))" Label="Shifting Time Counts" Color="Color.Primary" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary">Off: time between Shifting Start and End is not counted</MudText>
     </MudItem>
 
     @if (!Values.WeekendIncluded)

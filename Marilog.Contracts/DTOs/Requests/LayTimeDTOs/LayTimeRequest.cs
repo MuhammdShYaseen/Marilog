@@ -63,6 +63,12 @@ namespace Marilog.Contracts.DTOs.Requests.LayTimeDTOs
         OperationType OperationType,
         decimal CargoQuantityMt);
 
+    public record UpdateLaytimeCalculationRequest(
+        int ContractId,
+        int PortId,
+        OperationType OperationType,
+        decimal CargoQuantityMt);
+
 
     // ═══════════════════════════════════════════════════════════════════════
     // SOF Events — Requests 

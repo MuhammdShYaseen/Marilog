@@ -188,19 +188,24 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
                 segments = excludedSegments;
             }
 
+            // LT-17: rain and crane breakdown last until their own end event, whatever else is recorded in between
+            var stoppages = StoppageWindows(calculation.Id, events);
+
             // 4) LT-04: LaytimeException records
             segments = ApplyExceptions(calculation.Id, segments, calculation.Exceptions
                         .Where(e => e.ExceptionType is not (LaytimeExceptionType.Holiday or LaytimeExceptionType.UnlessUsed))
                         .Concat(usedWindows)
+                        .Concat(stoppages)
                         .ToList());
 
             // 5) LT-05: find the expiry instant; after it, demurrage rules apply
-            var allowedTicks = (long)(allowedDays * TimeSpan.TicksPerDay);
+            // Rounded, not cut: 2 h as 2/24 day is a hair short and would show expiry one minute early
+            var allowedTicks = (long)Math.Round(allowedDays * TimeSpan.TicksPerDay);
             var completedAt = FindCompletion(events, calculation.OperationType);
 
             var (finalSegments, expiredAt) = ApplyExpiry(
                 calculation.Id, segments, allowedTicks, completedAt,
-                onceOnDemurrage, events, calculation.Exceptions);
+                onceOnDemurrage, events, [.. calculation.Exceptions, .. stoppages]);
 
             // 6) LT-07: if laytime never expired, run the clock on past completion
             //    under calendar rules to find the hypothetical expiry
@@ -701,6 +706,38 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             }
 
             return windows;
+        }
+
+        // ─────────────────────────────────────────────────────────────────
+        // LT-17: Rain and crane breakdown windows
+        // ─────────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Each start event with its first matching end event, as a transient exception carrying the impact
+        /// the user gave to the start event (full count = no effect). A start with no end is left alone:
+        /// it lasts until the next event. These are never added to the calculation.
+        /// </summary>
+        private static List<LaytimeException> StoppageWindows(int calculationId, List<SofEvent> events)
+        {
+            var result = new List<LaytimeException>();
+
+            foreach (var start in events)
+            {
+                var (endType, exceptionType) = start.EventType switch
+                {
+                    SofEventType.RainStart => (SofEventType.RainEnd, LaytimeExceptionType.Rain),
+                    SofEventType.CraneBreakdownStart => (SofEventType.CraneBreakdownEnd, LaytimeExceptionType.CraneBreakdown),
+                    _ => default
+                };
+                if (endType == default) continue;
+
+                var end = events.FirstOrDefault(e => e.EventType == endType && e.EventTime > start.EventTime);
+                if (end is not null)
+                    result.Add(LaytimeException.Create(
+                        calculationId, start.EventTime, end.EventTime, exceptionType, EventFactor(start)));
+            }
+
+            return result;
         }
 
 

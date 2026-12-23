@@ -47,6 +47,16 @@
                 </MudButton>
             }
 
+            @if (Calculation.Status != LaytimeStatus.Finalized)
+            {
+                <MudTooltip Text="Edit contract, port, operation or quantity">
+                    <MudIconButton Icon="@Icons.Material.Outlined.Edit" Disabled="@IsBusy" OnClick="@(() => OnEdit.InvokeAsync())" />
+                </MudTooltip>
+                <MudTooltip Text="Delete">
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Disabled="@IsBusy" OnClick="@(() => OnDelete.InvokeAsync())" />
+                </MudTooltip>
+            }
+
             <MudMenu Icon="@Icons.Material.Filled.Download" Color="Color.Primary" Variant="Variant.Outlined" Label="Reports">
                 <MudMenuItem OnClick="@(() => OnDownloadReport.InvokeAsync((LaytimeReportType.Summary, ReportFormat.Pdf)))">Summary (PDF)</MudMenuItem>
                 <MudMenuItem OnClick="@(() => OnDownloadReport.InvokeAsync((LaytimeReportType.Summary, ReportFormat.Excel)))">Summary (Excel)</MudMenuItem>
@@ -115,6 +125,12 @@
 
     [Parameter, EditorRequired]
     public EventCallback OnFinalize { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnDelete { get; set; }
 
     [Parameter, EditorRequired]
     public EventCallback OnAddSofEvent { get; set; }

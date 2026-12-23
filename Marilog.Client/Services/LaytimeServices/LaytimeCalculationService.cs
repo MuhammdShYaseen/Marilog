@@ -20,6 +20,18 @@ namespace Marilog.Client.Services.LaytimeServices
             return result?.Data ?? throw new InvalidOperationException("Create calculation failed.");
         }
 
+        public async Task UpdateCalculationAsync(int calculationId, UpdateLaytimeCalculationRequest request, CancellationToken ct = default)
+        {
+            var response = await _http.PutAsJsonAsync($"{Base}/{calculationId}", request, ct);
+            await response.EnsureSuccessWithMessageAsync(ct);
+        }
+
+        public async Task DeleteCalculationAsync(int calculationId, CancellationToken ct = default)
+        {
+            var response = await _http.DeleteAsync($"{Base}/{calculationId}", ct);
+            await response.EnsureSuccessWithMessageAsync(ct);
+        }
+
         public async Task<LaytimeCalculationResponse?> GetCalculationAsync(int calculationId, CancellationToken ct = default)
         {
             var response = await _http.GetAsync($"{Base}/{calculationId}", ct);

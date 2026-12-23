@@ -8,6 +8,12 @@ namespace Marilog.Contracts.Interfaces.Services.CharterLaytimeServices
         /// <summary>إنشاء Laytime Calculation جديد لرحلة في ميناء معين</summary>
         Task<LaytimeCalculationResponse> CreateCalculationAsync(CreateLaytimeCalculationRequest request, CancellationToken cancellationToken = default);
 
+        /// <summary>تعديل العقد أو الميناء أو العملية أو الكمية قبل التثبيت النهائي — النتيجة السابقة تُلغى</summary>
+        Task UpdateCalculationAsync(int calculationId, UpdateLaytimeCalculationRequest request, CancellationToken cancellationToken = default);
+
+        /// <summary>حذف Calculation مع أحداثه واستثناءاته قبل التثبيت النهائي</summary>
+        Task DeleteCalculationAsync(int calculationId, CancellationToken cancellationToken = default);
+
         /// <summary>جلب Calculation بالمعرف</summary>
         Task<LaytimeCalculationResponse?> GetCalculationAsync(int calculationId, CancellationToken cancellationToken = default);
 

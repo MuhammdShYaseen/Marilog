@@ -37,6 +37,33 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             return _laytimeHelpper.MapCalculationResponse(calculation);
         }
 
+        public async Task UpdateCalculationAsync(
+            int calculationId,
+            UpdateLaytimeCalculationRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var calculation = await _laytimeHelpper.GetCalculationOrThrowAsync(
+                calculationId, withIncludes: true, cancellationToken);
+
+            calculation.Update(request.ContractId, request.PortId, request.OperationType, request.CargoQuantityMt);
+
+            await _calculationRepo.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task DeleteCalculationAsync(
+            int calculationId,
+            CancellationToken cancellationToken = default)
+        {
+            var calculation = await _laytimeHelpper.GetCalculationOrThrowAsync(
+                calculationId, withIncludes: true, cancellationToken);
+
+            if (calculation.Status == LaytimeStatus.Finalized)
+                throw new InvalidOperationException("A finalized calculation can't be deleted.");
+
+            _calculationRepo.HardDelete(calculation);
+            await _calculationRepo.SaveChangesAsync(cancellationToken);
+        }
+
         public async Task<LaytimeCalculationResponse?> GetCalculationAsync(
             int calculationId,
             CancellationToken cancellationToken = default)
