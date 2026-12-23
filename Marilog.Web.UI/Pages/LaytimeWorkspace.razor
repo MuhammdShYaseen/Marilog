@@ -241,15 +241,27 @@ else
 
     private async Task DownloadReportAsync((LaytimeReportType ReportType, ReportFormat Format) args)
     {
-        var url = args.ReportType switch
+        try
         {
-            LaytimeReportType.Summary => ReportService.GenerateSummaryReportAsync(CalculationId, args.Format),
-            LaytimeReportType.Detailed => ReportService.GenerateDetailedReportAsync(CalculationId, args.Format),
-            LaytimeReportType.Delays => ReportService.GenerateDelayReportAsync(CalculationId, args.Format),
-            LaytimeReportType.TimeSheetExcel => ReportService.GenerateTimeSheetExcelAsync(CalculationId),
-            _ => throw new ArgumentOutOfRangeException()
-        };
+            var (name, bytes) = args.ReportType switch
+            {
+                LaytimeReportType.Summary => ("summary", await ReportService.GenerateSummaryReportAsync(CalculationId, args.Format)),
+                LaytimeReportType.Detailed => ("detailed", await ReportService.GenerateDetailedReportAsync(CalculationId, args.Format)),
+                LaytimeReportType.Delays => ("delays", await ReportService.GenerateDelayReportAsync(CalculationId, args.Format)),
+                LaytimeReportType.TimeSheetExcel => ("timesheet", await ReportService.GenerateTimeSheetExcelAsync(CalculationId)),
+                _ => throw new ArgumentOutOfRangeException()
+            };
 
-        await JsRuntime.InvokeVoidAsync("open", url, "_blank");
+            var (extension, contentType) = args.Format == ReportFormat.Pdf
+                ? ("pdf", "application/pdf")
+                : ("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+            await JsRuntime.InvokeVoidAsync("marilogDownload.downloadBytes",
+                $"laytime-{name}-{CalculationId}.{extension}", contentType, Convert.ToBase64String(bytes));
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to download the report: {ex.Message}", Severity.Error);
+        }
     }
 }

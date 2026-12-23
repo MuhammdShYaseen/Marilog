@@ -10,6 +10,12 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
 {
     public class LaytimeReportCreator : ILaytimeReportCreator
     {
+        private readonly ILaytimePdfCreator _pdf;
+
+        public LaytimeReportCreator(ILaytimePdfCreator pdf)
+        {
+            _pdf = pdf;
+        }
        
         // ═══════════════════════════════════════════════════════════════════
         // Time Sheet Excel
@@ -18,12 +24,13 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
         public Task<byte[]> GenerateTimeSheetExcelAsync(
             LaytimeCalculation calculation,
             CharterTerms charterTerms,
+            LaytimeReportHeader header,
             CancellationToken cancellationToken = default)
         {
             using var workbook = new XLWorkbook();
             var sheet = workbook.Worksheets.Add("TIME SHEET");
 
-            BuildTimeSheet(sheet, calculation, charterTerms);
+            BuildTimeSheet(sheet, calculation, charterTerms, header);
 
             return Task.FromResult(ToBytes(workbook));
         }
@@ -35,16 +42,17 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
         public Task<byte[]> GenerateSummaryReportAsync(
             LaytimeCalculation calculation,
             CharterTerms charterTerms,
+            LaytimeReportHeader header,
             ReportFormat format,
             CancellationToken cancellationToken = default)
         {
             if (format == ReportFormat.Pdf)
-                return Task.FromResult(GenerateSummaryPdf(calculation, charterTerms));
+                return Task.FromResult(_pdf.GenerateLaytimeSummaryPdf(calculation, charterTerms, header));
 
             using var workbook = new XLWorkbook();
             var sheet = workbook.Worksheets.Add("Summary");
 
-            BuildSummarySheet(sheet, calculation, charterTerms);
+            BuildSummarySheet(sheet, calculation, charterTerms, header);
 
             return Task.FromResult(ToBytes(workbook));
         }
@@ -56,18 +64,19 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
         public Task<byte[]> GenerateDetailedReportAsync(
             LaytimeCalculation calculation,
             CharterTerms charterTerms,
+            LaytimeReportHeader header,
             ReportFormat format,
             CancellationToken cancellationToken = default)
         {
             if (format == ReportFormat.Pdf)
-                return Task.FromResult(GenerateDetailedPdf(calculation, charterTerms));
+                return Task.FromResult(_pdf.GenerateLaytimeDetailedPdf(calculation, charterTerms, header));
 
             using var workbook = new XLWorkbook();
 
-            BuildTimeSheet(workbook.Worksheets.Add("TIME SHEET"), calculation, charterTerms);
+            BuildTimeSheet(workbook.Worksheets.Add("TIME SHEET"), calculation, charterTerms, header);
             BuildSofEventsSheet(workbook.Worksheets.Add("SOF Events"), calculation);
             BuildExceptionsSheet(workbook.Worksheets.Add("Exceptions"), calculation);
-            BuildSummarySheet(workbook.Worksheets.Add("Summary"), calculation, charterTerms);
+            BuildSummarySheet(workbook.Worksheets.Add("Summary"), calculation, charterTerms, header);
 
             return Task.FromResult(ToBytes(workbook));
         }
@@ -79,11 +88,12 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
         public Task<byte[]> GenerateDelayReportAsync(
             LaytimeCalculation calculation,
             CharterTerms charterTerms,
+            LaytimeReportHeader header,
             ReportFormat format,
             CancellationToken cancellationToken = default)
         {
             if (format == ReportFormat.Pdf)
-                return Task.FromResult(GenerateDelayPdf(calculation, charterTerms));
+                return Task.FromResult(_pdf.GenerateLaytimeDelayPdf(calculation, charterTerms, header));
 
             using var workbook = new XLWorkbook();
             var sheet = workbook.Worksheets.Add("Delays");
@@ -127,7 +137,8 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
         private static void BuildTimeSheet(
             IXLWorksheet ws,
             LaytimeCalculation calc,
-            CharterTerms charterTerms)
+            CharterTerms charterTerms,
+            LaytimeReportHeader? header = null)
         {
             var result = calc.Result;
             var operationTerms = GetOperationTerms(charterTerms, calc.OperationType);
@@ -159,9 +170,10 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             row++;
 
             // ── Vessel Info ───────────────────────────────────────────────
-            row = WriteInfoRow(ws, row, "VESSEL NAME", $"MV — VoyageId: {calc.VoyageId}");
+            row = WriteInfoRow(ws, row, "VESSEL NAME", header?.Vessel ?? "—");
+            row = WriteInfoRow(ws, row, "VOYAGE", header?.Voyage ?? $"#{calc.VoyageId}");
             row = WriteInfoRow(ws, row, "OPERATION", calc.OperationType.ToString().ToUpper());
-            row = WriteInfoRow(ws, row, "PORT", $"Port #{calc.PortId}");
+            row = WriteInfoRow(ws, row, "PORT", header?.Port ?? $"Port #{calc.PortId}");
             row = WriteInfoRow(ws, row, "CARGO QTY", $"{calc.CargoQuantityMt:N0} MT");
 
             if (operationTerms is not null)
@@ -203,7 +215,7 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             // ── Laytime Allowed Row ───────────────────────────────────────
             if (result is not null)
             {
-                var allowedTs = TimeSpan.FromDays((double)result.AllowedDays);
+                var allowedTs = ToMinutes(result.AllowedDays);
                 ws.Cell(row, 1).Value = "LAYTIME ALLOWED";
                 ws.Cell(row, 5).Value = (int)allowedTs.TotalDays;
                 ws.Cell(row, 6).Value = allowedTs.Hours;
@@ -229,11 +241,11 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
                     row++;
                     expiryMarked = true;
                 }
-                var counted = seg.CountedDuration;
-                var countedDays = (decimal)counted.TotalDays;
+                var countedDays = (decimal)seg.CountedDuration.Ticks / TimeSpan.TicksPerDay;
+                var counted = ToMinutes(countedDays);
                 balanceDays -= countedDays;
 
-                var balTs = TimeSpan.FromDays(Math.Abs((double)balanceDays));
+                var balTs = ToMinutes(Math.Abs(balanceDays));
                 bool negative = balanceDays < 0;
 
                 // Date + Day
@@ -297,7 +309,8 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
         private static void BuildSummarySheet(
             IXLWorksheet ws,
             LaytimeCalculation calc,
-            CharterTerms charterTerms)
+            CharterTerms charterTerms,
+            LaytimeReportHeader header)
         {
             var result = calc.Result;
             ws.Column(1).Width = 35;
@@ -307,8 +320,10 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
 
             WriteSheetTitle(ws, ref row, "LAYTIME SUMMARY");
 
-            WriteKV(ws, ref row, "Voyage ID", calc.VoyageId.ToString());
-            WriteKV(ws, ref row, "Contract ID", calc.ContractId.ToString());
+            WriteKV(ws, ref row, "Vessel", header.Vessel);
+            WriteKV(ws, ref row, "Voyage", header.Voyage);
+            WriteKV(ws, ref row, "Port", header.Port);
+            WriteKV(ws, ref row, "Contract", header.Contract);
             WriteKV(ws, ref row, "Operation Type", calc.OperationType.ToString());
             WriteKV(ws, ref row, "Status", calc.Status.ToString());
             WriteKV(ws, ref row, "Cargo Qty (MT)", $"{calc.CargoQuantityMt:N3}");
@@ -604,26 +619,8 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
         }
 
         // ═══════════════════════════════════════════════════════════════════
-        // PDF — Stub (iText7 / QuestPDF في Infrastructure مستقبلاً)
+        // PDF — Contract overview: not written yet (no button for it in the UI)
         // ═══════════════════════════════════════════════════════════════════
-
-        private static byte[] GenerateSummaryPdf(
-            LaytimeCalculation calc,
-            CharterTerms charterTerms)
-            => throw new NotImplementedException(
-                "PDF generation requires iText7 or QuestPDF — register IPdfRenderer in Infrastructure.");
-
-        private static byte[] GenerateDetailedPdf(
-            LaytimeCalculation calc,
-            CharterTerms charterTerms)
-            => throw new NotImplementedException(
-                "PDF generation requires iText7 or QuestPDF — register IPdfRenderer in Infrastructure.");
-
-        private static byte[] GenerateDelayPdf(
-            LaytimeCalculation calc,
-            CharterTerms charterTerms)
-            => throw new NotImplementedException(
-                "PDF generation requires iText7 or QuestPDF — register IPdfRenderer in Infrastructure.");
 
         private static byte[] GenerateContractPdf(
             IReadOnlyList<LaytimeCalculation> calculations,
@@ -700,7 +697,7 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
 
         private static void WriteTableHeader(IXLWorksheet ws, int row)
         {
-            string[] cols = ["DATE", "FROM", "TO", "D", "H", "M", "D", "H", "M", "", "REMARKS"];
+            string[] cols = ["DATE", "FROM", "TO", "", "D", "H", "M", "D", "H", "M", "REMARKS"];
             for (int i = 0; i < cols.Length; i++)
             {
                 ws.Cell(row, i + 1).Value = cols[i];
@@ -708,15 +705,15 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             }
 
             // Sub-headers
-            ws.Cell(row - 1, 4).Value = "TIME USED";
-            ws.Range(row - 1, 4, row - 1, 6).Merge()
+            ws.Cell(row - 1, 5).Value = "TIME USED";
+            ws.Range(row - 1, 5, row - 1, 7).Merge()
               .Style.Font.SetBold(true)
               .Fill.SetBackgroundColor(XLColor.SteelBlue)
               .Font.SetFontColor(XLColor.White)
               .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 
-            ws.Cell(row - 1, 7).Value = "BALANCE";
-            ws.Range(row - 1, 7, row - 1, 9).Merge()
+            ws.Cell(row - 1, 8).Value = "BALANCE";
+            ws.Range(row - 1, 8, row - 1, 10).Merge()
               .Style.Font.SetBold(true)
               .Fill.SetBackgroundColor(XLColor.SteelBlue)
               .Font.SetFontColor(XLColor.White)
@@ -728,9 +725,9 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
      int row,
      Domain.ValueObjects.Laytime.LaytimeResult result)
         {
-            var allowedTs = TimeSpan.FromDays((double)result.AllowedDays);
-            var usedTs = TimeSpan.FromDays((double)result.UsedDays);
-            var lostTs = TimeSpan.FromDays(Math.Abs((double)result.BalanceDays));
+            var allowedTs = ToMinutes(result.AllowedDays);
+            var usedTs = ToMinutes(result.UsedDays);
+            var lostTs = ToMinutes(Math.Abs(result.BalanceDays));
 
             row = WriteTs(ws, row,
                 "LAYTIME ALLOWED",
@@ -795,8 +792,8 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             ref int row,
             Domain.ValueObjects.Laytime.LaytimeResult result)
         {
-            var usedTs = TimeSpan.FromDays((double)result.UsedDays);
-            var allowedTs = TimeSpan.FromDays((double)result.AllowedDays);
+            var usedTs = ToMinutes(result.UsedDays);
+            var allowedTs = ToMinutes(result.AllowedDays);
 
             ws.Cell(row, 1).Value = "TOTAL";
             ws.Cell(row, 5).Value = (int)usedTs.TotalDays;
@@ -819,7 +816,7 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
             ws.Row(row).Style.Font.SetBold(true).Fill.SetBackgroundColor(XLColor.LightBlue);
             row++;
 
-            var lostTs = TimeSpan.FromDays(Math.Abs((double)result.BalanceDays));
+            var lostTs = ToMinutes(Math.Abs(result.BalanceDays));
             ws.Cell(row, 1).Value = result.IsDemurrage ? "LOST TIME" : "TIME SAVED";
             ws.Cell(row, 5).Value = result.IsDemurrage ? -(int)lostTs.TotalDays : (int)lostTs.TotalDays;
             ws.Cell(row, 6).Value = result.IsDemurrage ? -lostTs.Hours : lostTs.Hours;
@@ -880,7 +877,14 @@ namespace Marilog.Application.Services.ApplicationServices.LaytimeServices.Layti
                 : $"{FormatEnumLabel(seg.Reason)} / {impact}";
         }
 
-        private static string FormatEnumLabel(string enumValue) =>
+        /// <summary>
+        /// Days to whole minutes. The result is saved with 4 decimals (±4 seconds), so 8 hours
+        /// comes back as 07:59:57 — without rounding it would print as 07h 59m.
+        /// </summary>
+        public static TimeSpan ToMinutes(decimal days) =>
+            TimeSpan.FromMinutes((double)Math.Round(days * 1440m, MidpointRounding.AwayFromZero));
+
+        public static string FormatEnumLabel(string enumValue) =>
             string.Concat(enumValue.Select((c, i) =>
                 i > 0 && char.IsUpper(c) && char.IsLower(enumValue[i - 1]) ? " " + c : c.ToString()));
 

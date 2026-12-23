@@ -7,6 +7,7 @@ using Marilog.Application.Interfaces.Events;
 using Marilog.Application.Interfaces.Licensing;
 using Marilog.Application.Interfaces.MapTiles;
 using Marilog.Application.Interfaces.OnlineCurrencyRate;
+using Marilog.Application.Interfaces.Services.Laytime;
 using Marilog.Application.Interfaces.UserIdentity;
 using Marilog.Application.Interfaces.VesselPosition;
 using Marilog.Application.Interfaces.Weather;
@@ -192,6 +193,7 @@ namespace Marilog.Infrastructure
 
             //=====Qpdf==============================================================================
             services.AddScoped<IPdfFileGeneratorService, PdfFileGeneratorService>();
+            services.AddScoped<ILaytimePdfCreator, PdfFileGeneratorService>();
             services.AddSingleton<IDocumentTemplateRenderer, DocumentTemplateRenderer>();
 
 

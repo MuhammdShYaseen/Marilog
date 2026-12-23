@@ -8,23 +8,27 @@ namespace Marilog.Application.Interfaces.Services.Laytime
         Task<byte[]> GenerateTimeSheetExcelAsync(
      LaytimeCalculation calculation,
      CharterTerms charterTerms,
+     LaytimeReportHeader header,
      CancellationToken cancellationToken = default);
 
         Task<byte[]> GenerateSummaryReportAsync(
             LaytimeCalculation calculation,
             CharterTerms charterTerms,
+            LaytimeReportHeader header,
             ReportFormat format,
             CancellationToken cancellationToken = default);
 
         Task<byte[]> GenerateDetailedReportAsync(
             LaytimeCalculation calculation,
             CharterTerms charterTerms,
+            LaytimeReportHeader header,
             ReportFormat format,
             CancellationToken cancellationToken = default);
 
         Task<byte[]> GenerateDelayReportAsync(
             LaytimeCalculation calculation,
             CharterTerms charterTerms,
+            LaytimeReportHeader header,
             ReportFormat format,
             CancellationToken cancellationToken = default);
 

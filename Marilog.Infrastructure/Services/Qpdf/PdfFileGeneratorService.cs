@@ -22,7 +22,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
     //  tables are in each document's OWN currency — for line-by-line
     //  verification, never for cross-currency arithmetic.
     // ═══════════════════════════════════════════════════════════════════════
-    public class PdfFileGeneratorService : IPdfFileGeneratorService
+    public partial class PdfFileGeneratorService : IPdfFileGeneratorService
     {
         private readonly IBillOfLadingService _billService;
 
@@ -959,7 +959,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
         // ═══════════════════════════════════════════════════════════════════
 
         // ── Page header ────────────────────────────────────────────────────
-        private static Action<IContainer> ComposeHeader(string title, string baseCurrencyCode) => container =>
+        private static Action<IContainer> ComposeHeader(string title, string baseCurrencyCode, string currencyLabel = "BASE CURRENCY") => container =>
         {
             container.BorderBottom(2).BorderColor(Az.Primary).PaddingBottom(8).Row(row =>
             {
@@ -973,7 +973,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
                 {
                     col.Item().AlignRight().Text(t =>
                     {
-                        t.Span("BASE CURRENCY   ").FontSize(7).FontColor(Az.TextFaint);
+                        t.Span($"{currencyLabel}   ").FontSize(7).FontColor(Az.TextFaint);
                         t.Span(baseCurrencyCode).FontSize(9).SemiBold().FontColor(Az.Text);
                     });
                     col.Item().PaddingTop(2).AlignRight()
