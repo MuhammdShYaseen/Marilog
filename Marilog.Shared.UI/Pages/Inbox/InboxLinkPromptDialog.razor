@@ -1,0 +1,155 @@
+@using Marilog.Contracts.DTOs.Reports.InboxEntryReport
+@using Marilog.Contracts.DTOs.Requests.InboxEntryDTOs
+@using Marilog.Kernel.Enums
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Inbox
+
+@* Shown right after a new record is saved: register a new inbox entry for it, link it to an existing one, or skip.
+   Returns CreateInboxEntryRequest (new entry) or InboxEntryResponse (existing entry). Canceled = skip. *@
+<MudDialog>
+    <DialogContent>
+        <MudRadioGroup T="bool" @bind-Value="_useExisting">
+            <MudRadio T="bool" Value="false" Color="Color.Primary" Dense="true">New inbox entry</MudRadio>
+            <MudRadio T="bool" Value="true" Color="Color.Primary" Dense="true">Existing inbox entry</MudRadio>
+        </MudRadioGroup>
+
+        @if (_useExisting)
+        {
+            <MudAutocomplete T="InboxEntryResponse"
+                             @bind-Value="_selected"
+                             SearchFunc="SearchAsync"
+                             ToStringFunc="ToText"
+                             Label="Search by number or description"
+                             HelperText="Entries not linked yet come first"
+                             DebounceInterval="300"
+                             MaxItems="null"
+                             ResetValueOnEmptyText="true"
+                             Adornment="Adornment.Start"
+                             AdornmentIcon="@Icons.Material.Filled.Search"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Class="mt-3" />
+        }
+        else
+        {
+            <MudGrid Spacing="2" Class="mt-1">
+                <MudItem xs="4">
+                    <MudSelect T="InboxDirection" @bind-Value="_direction" Label="In / Out"
+                               Variant="Variant.Outlined" Margin="Margin.Dense">
+                        <MudSelectItem T="InboxDirection" Value="InboxDirection.In">IN</MudSelectItem>
+                        <MudSelectItem T="InboxDirection" Value="InboxDirection.Out">OUT</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="4">
+                    <MudDatePicker @bind-Date="_date" Label="Date"
+                                   DateFormat="dd/MM/yyyy"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="4">
+                    <MudSelect T="InboxSource?" @bind-Value="_source" Label="Source" Required="true"
+                               Variant="Variant.Outlined" Margin="Margin.Dense">
+                        @foreach (var source in Enum.GetValues<InboxSource>())
+                        {
+                            <MudSelectItem T="InboxSource?" Value="@((InboxSource?)source)">@source</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                @if (VesselNames.Count > 0)
+                {
+                    <MudItem xs="12">
+                        <MudSelect T="int" MultiSelection="true" @bind-SelectedValues="_vesselIds"
+                                   ToStringFunc="VesselName" Label="Vessels"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense">
+                            @foreach (var vessel in VesselNames.OrderBy(v => v.Value))
+                            {
+                                <MudSelectItem T="int" Value="vessel.Key">@vessel.Value</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                }
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_description" Label="Description"
+                                  MaxLength="500" Lines="2" Immediate="true"
+                                  HelperText="The next number is assigned automatically"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+            </MudGrid>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Skip">Skip</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="Submit"
+                   Disabled="!CanSubmit">
+            @(_useExisting ? "Link" : "Register and link")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code
+{
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Suggested description, built from the saved record.</summary>
+    [Parameter] public string? Description { get; set; }
+
+    /// <summary>The record's vessel. Null when the record has none (SWIFT, contract).</summary>
+    [Parameter] public int? VesselId { get; set; }
+
+    [Parameter] public IReadOnlyDictionary<int, string> VesselNames { get; set; } = new Dictionary<int, string>();
+    [Parameter, EditorRequired] public Func<string?, Task<List<InboxEntryResponse>>> Search { get; set; } = default!;
+
+    private bool _useExisting;
+    private InboxEntryResponse? _selected;
+
+    private InboxDirection _direction = InboxDirection.In;
+    private DateTime? _date = DateTime.Today;
+    private InboxSource? _source;
+    private IReadOnlyCollection<int> _vesselIds = [];
+    private string? _description;
+
+    private bool CanSubmit => _useExisting
+        ? _selected is not null
+        : _date is not null && _source is not null && !string.IsNullOrWhiteSpace(_description);
+
+    protected override void OnInitialized()
+    {
+        _description = Description;
+        if (VesselId is int id) _vesselIds = new HashSet<int> { id };
+    }
+
+    private string VesselName(int id) =>
+        VesselNames.TryGetValue(id, out var name) ? name : $"#{id}";
+
+    private string? ToText(InboxEntryResponse? entry)
+    {
+        if (entry is null) return null;
+
+        var text = $"{entry.Number} · {entry.ReceivedDate:dd/MM/yyyy} · {entry.Description}";
+        return entry.Links.Count > 0 ? $"{text} (linked)" : text;
+    }
+
+    // Reopening a filled box: its text is the selected entry, not a search term.
+    private async Task<IEnumerable<InboxEntryResponse>> SearchAsync(string? value, CancellationToken token)
+        => await Search(_selected is not null && value == ToText(_selected) ? null : value);
+
+    private void Skip() => MudDialog.Cancel();
+
+    private void Submit()
+    {
+        if (_useExisting)
+        {
+            MudDialog.Close(DialogResult.Ok(_selected!));
+            return;
+        }
+
+        MudDialog.Close(DialogResult.Ok(new CreateInboxEntryRequest(
+            DateOnly.FromDateTime(_date!.Value),
+            _source!.Value,
+            _vesselIds.ToList(),
+            _description!.Trim(),
+            null,
+            _direction)));
+    }
+}

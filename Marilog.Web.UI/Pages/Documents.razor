@@ -364,7 +364,7 @@ else
 
     private async Task OpenAddDialog()
     {
-        var id = await RecordCreator.CreateDocumentAsync();
+        var id = await RecordCreator.CreateDocumentAsync(askInbox: true);
         if (id is null) return;
 
         Snackbar.Add("Document created.", Severity.Success);

@@ -352,7 +352,7 @@ else
     }
     async Task HandleAddClickedAsync()
     {
-        if (await RecordCreator.CreateSwiftTransferAsync() is not null)
+        if (await RecordCreator.CreateSwiftTransferAsync(askInbox: true) is not null)
             await LoadTransfersAsync();
     }
 

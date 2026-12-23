@@ -705,6 +705,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
             return new DocumentResponse
             {
+                Id = document.Id,
                 DocNumber = document.DocNumber,
                 TotalAmount = document.TotalAmount,
                 NetAmount = document.TotalAmount,

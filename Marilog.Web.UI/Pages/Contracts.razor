@@ -21,6 +21,7 @@
 @inject IDialogService DialogService
 @inject IManageStoredFiles ManageStoredFiles
 @inject IManageComments ManageComments
+@inject IRecordCreator RecordCreator
 @inject NavigationManager Navigation
 
 @if (Id is not null)
@@ -245,13 +246,10 @@ else
 
     private async Task OpenCreateDialogAsync()
     {
-        var parameters = new DialogParameters<ContractFormDialog> { { x => x.ContractTypes, _types } };
-        var dialog = await DialogService.ShowAsync<ContractFormDialog>("New contract", parameters, Options);
-        var result = await dialog.Result;
-        if (result is not { Canceled: false, Data: CreateContractRequest r }) return;
+        if (await RecordCreator.CreateContractAsync(askInbox: true) is null) return;
 
-        await RunAsync(() => ContractService.CreateAsync(r.ContractNumber, r.ContractTypeId, r.EffectiveDate, r.ExpiryDate, r.Notes),
-            "Contract created.");
+        Snackbar.Add("Contract created.", Severity.Success);
+        await TryAsync(ReloadAllAsync);
     }
 
     private async Task OpenEditDialogAsync(int id)

@@ -1,12 +1,15 @@
-﻿using Marilog.Contracts.DTOs.Requests.ContractDTOs;
+﻿using Marilog.Contracts.DTOs.Reports.InboxEntryReport;
+using Marilog.Contracts.DTOs.Requests.ContractDTOs;
 using Marilog.Contracts.DTOs.Requests.DocumentAdjustmentDTOs;
 using Marilog.Contracts.DTOs.Requests.DocumentDTOs;
+using Marilog.Contracts.DTOs.Requests.InboxEntryDTOs;
 using Marilog.Contracts.DTOs.Requests.SwiftTransferDTOs;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Marilog.Kernel.Enums;
 using Marilog.Shared.UI.Pages.Contracts;
 using Marilog.Shared.UI.Pages.Documents;
+using Marilog.Shared.UI.Pages.Inbox;
 using Marilog.Shared.UI.Pages.SwiftTransfer;
 using Marilog.Web.UI.Services.Interfaces;
 using MudBlazor;
@@ -27,7 +30,8 @@ namespace Marilog.Web.UI.Services.Implementation
     IBankService bankService,
     IPaymentService paymentService,
     IContractService contractService,
-    IContractTypeService contractTypeService) : IRecordCreator
+    IContractTypeService contractTypeService,
+    IInboxService inboxService) : IRecordCreator
     {
         public async Task<int?> CreateAdjustmentAsync(int documentId, CancellationToken ct = default)
         {
@@ -63,7 +67,7 @@ namespace Marilog.Web.UI.Services.Implementation
             }
         }
 
-        public async Task<int?> CreateDocumentAsync(CreateDocumentRequest? prefill = null, CancellationToken ct = default)
+        public async Task<int?> CreateDocumentAsync(CreateDocumentRequest? prefill = null, bool askInbox = false, CancellationToken ct = default)
         {
             try
             {
@@ -94,7 +98,20 @@ namespace Marilog.Web.UI.Services.Implementation
                 var result = await dialog.Result;
                 if (result is null || result.Canceled || result.Data is null) return null;
 
-                var created = await documentService.CreateAsync((CreateDocumentRequest)result.Data, ct);
+                var r = (CreateDocumentRequest)result.Data;
+                var created = await documentService.CreateAsync(r, ct);
+
+                if (askInbox)
+                {
+                    var type = docTypes.Result.FirstOrDefault(x => x.Id == r.DocTypeId)?.Name ?? "Document";
+                    var partyId = r.Side is FinancialSide.Revenue or FinancialSide.AssetSale ? r.BuyerId : r.SupplierId;
+                    var party = companies.Result.FirstOrDefault(x => x.Id == partyId)?.Name;
+                    var currency = currencies.Result.FirstOrDefault(x => x.Id == r.CurrencyId)?.Code;
+
+                    await AskInboxAsync(EntityType.Document, created.Id, r.VesselId,
+                        $"{type} {r.DocNumber}{(party is null ? "" : $" · {party}")} · {r.TotalAmount:N2} {currency}", ct);
+                }
+
                 return created.Id;
             }
             catch (Exception ex)
@@ -158,7 +175,7 @@ namespace Marilog.Web.UI.Services.Implementation
             }
         }
 
-        public async Task<int?> CreateSwiftTransferAsync(CreateSwiftTransferRequest? prefill = null, CancellationToken ct = default)
+        public async Task<int?> CreateSwiftTransferAsync(CreateSwiftTransferRequest? prefill = null, bool askInbox = false, CancellationToken ct = default)
         {
             try
             {
@@ -191,6 +208,11 @@ namespace Marilog.Web.UI.Services.Implementation
                     r.PaymentReference, r.RawMessage, ct);
 
                 snackbar.Add($"SWIFT transfer {created.SwiftReference} created.", Severity.Success);
+
+                if (askInbox)
+                    await AskInboxAsync(EntityType.SwiftTransfer, created.Id, null,
+                        $"SWIFT {created.SwiftReference} · {created.SenderCompanyName ?? "?"} → {created.ReceiverCompanyName ?? "?"} · {created.Amount:N2} {created.CurrencyCode}", ct);
+
                 return created.Id;
             }
             catch (Exception ex)
@@ -200,7 +222,7 @@ namespace Marilog.Web.UI.Services.Implementation
             }
         }
 
-        public async Task<int?> CreateContractAsync(CancellationToken ct = default)
+        public async Task<int?> CreateContractAsync(bool askInbox = false, CancellationToken ct = default)
         {
             try
             {
@@ -221,12 +243,93 @@ namespace Marilog.Web.UI.Services.Implementation
 
                 // CreateAsync returns no id; the contract number is unique, so read the contract back by it.
                 var contract = await contractService.GetByNumberAsync(r.ContractNumber.Trim(), ct);
-                return contract?.Id;
+                if (contract is null) return null;
+
+                if (askInbox)
+                    await AskInboxAsync(EntityType.AContract, contract.Id, null,
+                        $"{contract.Type} {contract.ContractNumber}", ct);
+
+                return contract.Id;
             }
             catch (Exception ex)
             {
                 snackbar.Add(ex.Message, Severity.Error);
                 return null;
+            }
+        }
+
+        // The record is already saved when this runs, so a failure here is only a warning.
+        private async Task AskInboxAsync(EntityType type, int entityId, int? vesselId, string description, CancellationToken ct)
+        {
+            string? number = null;
+            try
+            {
+                Func<string?, Task<List<InboxEntryResponse>>> search = term => SearchInboxAsync(term, vesselId, ct);
+
+                var parameters = new DialogParameters
+                {
+                    ["Description"] = description,
+                    ["VesselId"] = vesselId,
+                    ["VesselNames"] = await GetVesselNamesAsync(ct),
+                    ["Search"] = search
+                };
+                var dialog = await dialogService.ShowAsync<InboxLinkPromptDialog>($"{InboxTypeNames.Of(type)} saved — add it to the inbox?", parameters,
+                    new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+                var result = await dialog.Result;
+                if (result is null || result.Canceled || result.Data is null) return;
+
+                int entryId;
+                if (result.Data is CreateInboxEntryRequest r)
+                {
+                    number = await inboxService.CreateAsync(r.Direction, r.ReceivedDate, r.Source, r.VesselIds ?? [], r.Description, ct: ct);
+
+                    // CreateAsync returns the number only; it is unique, so read the entry back by it.
+                    var found = await inboxService.GetFilteredAsync(new InboxEntryFilter { SearchTerm = number, Direction = r.Direction }, ct);
+                    entryId = found.Items.First(x => x.Number == number).Id;
+                }
+                else
+                {
+                    var entry = (InboxEntryResponse)result.Data;
+                    number = entry.Number;
+                    entryId = entry.Id;
+                }
+
+                await inboxService.LinkAsync(entryId, type, entityId, ct);
+                snackbar.Add($"{InboxTypeNames.Of(type)} linked to {number}.", Severity.Success);
+            }
+            catch (Exception ex)
+            {
+                snackbar.Add(number is null
+                    ? $"{InboxTypeNames.Of(type)} saved, but not added to the inbox: {ex.Message}"
+                    : $"{InboxTypeNames.Of(type)} saved, but linking it to {number} failed: {ex.Message}", Severity.Warning);
+            }
+        }
+
+        // Pending entries of the record's vessel first (of any vessel when it has none), then all the others.
+        private async Task<List<InboxEntryResponse>> SearchInboxAsync(string? term, int? vesselId, CancellationToken ct)
+        {
+            var pending = await inboxService.GetFilteredAsync(new InboxEntryFilter
+            {
+                SearchTerm = term,
+                VesselId = vesselId,
+                IsProcessed = false,
+                IsCancelled = false
+            }, ct);
+            var all = await inboxService.GetFilteredAsync(new InboxEntryFilter { SearchTerm = term, IsCancelled = false }, ct);
+
+            return pending.Items.Concat(all.Items).DistinctBy(x => x.Id).ToList();
+        }
+
+        // Without permission on vessels the dialog still works, only without the vessel field.
+        private async Task<Dictionary<int, string>> GetVesselNamesAsync(CancellationToken ct)
+        {
+            try
+            {
+                return (await vesselService.GetAllAsLookUpAsync(ct)).ToDictionary(v => v.Id, v => v.Name);
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                return new Dictionary<int, string>();
             }
         }
     }
