@@ -98,7 +98,7 @@
         </div>
     </div>
 
-    <MudTable Items="DueDocuments" Dense="true" Hover="true" Elevation="0" Class="az-table">
+    <MudTable Items="@(_showAllDue ? DueDocuments : DueDocuments.Take(DueRowsShown))" Dense="true" Hover="true" Elevation="0" Class="az-table">
         <HeaderContent>
             <MudTh>Due date</MudTh>
             <MudTh>When</MudTh>
@@ -148,6 +148,17 @@
             </div>
         </NoRecordsContent>
     </MudTable>
+
+    @if (DueDocuments.Count > DueRowsShown)
+    {
+        <div class="d-flex justify-center pa-2">
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                       EndIcon="@(_showAllDue ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                       OnClick="() => _showAllDue = !_showAllDue">
+                @(_showAllDue ? "Show less" : $"Show more ({DueDocuments.Count - DueRowsShown})")
+            </MudButton>
+        </div>
+    }
 </div>
 
 @* ── Fleet map ───────────────────────────────────────────── *@
@@ -712,6 +723,11 @@
     // Payments Due: open documents whose due date has passed or falls within the next days.
     // Same 7-day window as the due-date notifications and the alerts above.
     private const int DueSoonDays = 7;
+
+    // The oldest ones first; the rest open with "Show more"
+    private const int DueRowsShown = 5;
+    private bool _showAllDue;
+
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
     private IReadOnlyList<DocumentResponse> DueDocuments =>

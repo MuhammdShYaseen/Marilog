@@ -24,12 +24,18 @@
             <span class="ow-head-sub">@PeriodLabel(Data.ThisPeriod), compared with @PeriodLabel(Data.PreviousPeriod)</span>
         </div>
         <div class="ow-body">
+            <div class="ow-muted">Invoices issued, paid or not</div>
             @MonthFigure("Revenue", Data.ThisPeriod.Revenue, Data.PreviousPeriod.Revenue, true)
             @MonthFigure("Expenses", Data.ThisPeriod.Expenses, Data.PreviousPeriod.Expenses, false)
             @MonthFigure("Profit", Data.ThisPeriod.Profit, Data.PreviousPeriod.Profit, true)
             <div class="ow-legend">
                 <span><span class="ow-key ow-fill--main"></span>@PeriodLabel(Data.ThisPeriod)</span>
                 <span><span class="ow-key ow-fill--quiet"></span>@PeriodLabel(Data.PreviousPeriod)</span>
+            </div>
+            <div class="ow-cash">
+                <div class="ow-muted">Money that moved, whatever the invoice date. Ship purchases and sales are not included.</div>
+                @CashLine("Received", Icons.Material.Filled.SouthWest, Data.ThisPeriod.Received, Data.PreviousPeriod.Received)
+                @CashLine("Paid", Icons.Material.Filled.NorthEast, Data.ThisPeriod.Paid, Data.PreviousPeriod.Paid)
             </div>
         </div>
     </section>
@@ -195,9 +201,18 @@
                 </div>
                 <div class="ow-bar @(now < 0 ? "ow-fill--error" : "ow-fill--main")" style="width:@Share(now, scale)" title="@PeriodLabel(Data.ThisPeriod): @Money(now)"></div>
                 <div class="ow-bar ow-fill--quiet" style="width:@Share(before, scale)" title="@PeriodLabel(Data.PreviousPeriod): @Money(before)"></div>
-                <div class="ow-change @ChangeClass(now - before, upIsGood)">@ChangeText(now, before)</div>
+                <div class="ow-change @ChangeClass(now, before, upIsGood)">@ChangeText(now, before)</div>
             </div>;
     }
+
+    private RenderFragment CashLine(string label, string icon, decimal now, decimal before) =>
+        @<div class="ow-pair ow-cash-line">
+            <span class="ow-cash-label"><MudIcon Icon="@icon" Size="Size.Small" />@label</span>
+            <span>
+                <span class="ow-figure-value">@Money(now)</span>
+                <span class="ow-muted">@ChangeText(now, before)</span>
+            </span>
+        </div>;
 
     private RenderFragment AttentionLine(OwnerAttentionResponse line)
     {
@@ -301,19 +316,23 @@
     private static string ReportText(DateTime? utc)
         => utc is DateTime time ? $"{time.ToString("d MMM, HH:mm", CultureInfo.InvariantCulture)} UTC" : "Unknown";
 
-    private static string ChangeClass(decimal change, bool upIsGood)
-        => Math.Round(change) == 0 ? "" : change > 0 == upIsGood ? "ow-success" : "ow-error";
+    private static string ChangeClass(decimal now, decimal before, bool upIsGood)
+        => IsSame(now, before) ? "" : now > before == upIsGood ? "ow-success" : "ow-error";
 
-    // The percentage says nothing when last month was zero or a loss, so only the amount is shown then.
-    private static string ChangeText(decimal now, decimal before)
+    // "62% more than 1–26 Nov". A percentage says nothing next to a zero or a loss, so the amount is shown then.
+    private string ChangeText(decimal now, decimal before)
     {
-        var change = now - before;
-        if (Math.Round(change) == 0) return "No change";
+        var period = PeriodLabel(Data.PreviousPeriod);
+        if (IsSame(now, before)) return $"About the same as {period}";
 
-        var sign = change > 0 ? "+" : "";
-        var percent = before > 0 ? $" ({sign}{(change / before * 100m).ToString("N0", CultureInfo.InvariantCulture)}%)" : "";
-        return $"{sign}{Number(change)}{percent}";
+        var change = Math.Abs(now - before);
+        var size = before > 0 && now >= 0 ? $"{Number(change / before * 100m)}%" : Money(change);
+        return $"{size} {(now > before ? "more" : "less")} than {period}";
     }
+
+    // Less than half a percent apart, or less than one unit when there is nothing to compare with
+    private static bool IsSame(decimal now, decimal before)
+        => Math.Abs(now - before) < Math.Max(1m, Math.Abs(before) * 0.005m);
 
     private static string AttentionText(OwnerAttentionResponse line) => line.Kind switch
     {
@@ -578,6 +597,26 @@
         font-size: .8125rem;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
+    }
+
+    .ow-cash {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 14px;
+        border-top: 1px solid var(--mud-palette-lines-default);
+    }
+
+    .ow-cash-line > span:last-child {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+    }
+
+    .ow-cash-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
 
     .ow-legend {

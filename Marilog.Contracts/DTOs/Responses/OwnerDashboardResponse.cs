@@ -42,9 +42,15 @@ namespace Marilog.Contracts.DTOs.Responses
     {
         public DateOnly From { get; set; }
         public DateOnly To { get; set; }
+
+        // Invoices by their own date, paid or not
         public decimal Revenue { get; set; }
         public decimal Expenses { get; set; }
         public decimal Profit { get; set; }
+
+        // Money that moved in the period, whatever the date of its invoice
+        public decimal Received { get; set; }
+        public decimal Paid { get; set; }
     }
 
     public class OwnerAttentionResponse

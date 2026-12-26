@@ -1,4 +1,5 @@
 ﻿using Marilog.Contracts.DTOs.Reports.DocumentReports;
+using Marilog.Contracts.DTOs.Reports.PaymentReports;
 using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Marilog.Domain.Entities.SystemEntities;
@@ -13,6 +14,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         private const int MaxAttentionLines = 5;
 
         private readonly IDocumentService _documentService;
+        private readonly IPaymentService _paymentService;
         private readonly IVesselService _vesselService;
         private readonly IVoyageService _voyageService;
         private readonly ISwiftTransferService _swiftService;
@@ -20,11 +22,12 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         private readonly ICurrencyService _currencyService;
         private readonly ICompanyService _companyService;
 
-        public OwnerDashboardService(IDocumentService documentService, IVesselService vesselService,
+        public OwnerDashboardService(IDocumentService documentService, IPaymentService paymentService, IVesselService vesselService,
             IVoyageService voyageService, ISwiftTransferService swiftService, ICrewContractService crewService,
             ICurrencyService currencyService, ICompanyService companyService)
         {
             _documentService = documentService;
+            _paymentService = paymentService;
             _vesselService = vesselService;
             _voyageService = voyageService;
             _swiftService = swiftService;
@@ -103,11 +106,14 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             };
         }
 
-        // Same figures as the documents report: asset purchases and sales stay out, office payroll is an expense.
+        // Same figures as the documents and payments reports: asset purchases and sales stay out,
+        // office payroll is an expense, and an offset between two documents is not money moving.
         private async Task<OwnerPeriodResponse> GetPeriodAsync(DateOnly from, DateOnly to, decimal usdRate, CancellationToken ct)
         {
             var report = await _documentService.GetFilteredDocsReportAsync(
                 new DocumentFilterOptions { FromDate = from, ToDate = to }, ct);
+            var payments = await _paymentService.GetPaymentsReportAsync(
+                new FilterPaymentOptionsRequest { FromDate = from, ToDate = to }, ct);
 
             return new OwnerPeriodResponse
             {
@@ -115,7 +121,9 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 To = to,
                 Revenue = report.RevenueSideSummary.Sum(s => s.TotalValue) * usdRate,
                 Expenses = (report.ExpenseSideSummary.Sum(s => s.TotalValue) + report.PayrollExpense) * usdRate,
-                Profit = report.NetPosition * usdRate
+                Profit = report.NetPosition * usdRate,
+                Received = payments.CashIn * usdRate,
+                Paid = payments.CashOut * usdRate
             };
         }
 

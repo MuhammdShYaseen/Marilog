@@ -1,17 +1,24 @@
 [
   {
-    "title": "Owner",
-    "route": "/owner",
-    "icon": "Assessment",
-    "isActive": true,
-    "children": []
-  },
-  {
-    "title": "Operations",
-    "route": "/operations",
+    "title": "Dashboards",
     "icon": "Dashboard",
     "isActive": true,
-    "children": []
+    "children": [
+      {
+        "title": "Operations Dashboard",
+        "route": "/operations",
+        "icon": "Dashboard",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Owner Dashboard",
+        "route": "/owner",
+        "icon": "Assessment",
+        "isActive": true,
+        "children": []
+      }
+    ]
   },
   {
     "title": "Correspondence",
