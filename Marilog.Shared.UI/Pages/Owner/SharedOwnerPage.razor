@@ -7,56 +7,55 @@
 @* The owner's summary, made for a phone first: no filters, no wide tables. *@
 
 <div class="ow-page">
+<div class="ow-grid">
 
     @* ── Owed to us / We owe ───────────────────────────────── *@
-    <div class="ow-balances">
-        @BalanceTile("Owed to us", Data.OwedToUs, _owedExpanded, () => _owedExpanded = !_owedExpanded)
-        @BalanceTile("We owe", Data.WeOwe, _oweExpanded, () => _oweExpanded = !_oweExpanded)
-    </div>
+    @BalanceCard("Owed to us", Icons.Material.Filled.CallReceived, Data.OwedToUs, _owedExpanded, () => _owedExpanded = !_owedExpanded)
+    @BalanceCard("We owe", Icons.Material.Filled.CallMade, Data.WeOwe, _oweExpanded, () => _oweExpanded = !_oweExpanded)
 
     @* ── This month ────────────────────────────────────────── *@
-    <section class="ow-card">
-        <div class="ow-card-header">
-            <h2 class="ow-card-title">This month</h2>
-            <div class="ow-muted">@PeriodLabel(Data.ThisPeriod), compared with @PeriodLabel(Data.PreviousPeriod)</div>
+    <section class="ow-card ow-month">
+        <div class="ow-head">
+            <span class="ow-head-title">
+                <MudIcon Icon="@Icons.Material.Filled.BarChart" Size="Size.Small" />
+                <span>Revenue this month</span>
+            </span>
+            <span class="ow-total">@Money(Data.ThisPeriod.Revenue)</span>
+            <span class="ow-head-sub">@PeriodLabel(Data.ThisPeriod), compared with @PeriodLabel(Data.PreviousPeriod)</span>
         </div>
-        <div class="ow-month">
+        <div class="ow-body">
             @MonthFigure("Revenue", Data.ThisPeriod.Revenue, Data.PreviousPeriod.Revenue, true)
             @MonthFigure("Expenses", Data.ThisPeriod.Expenses, Data.PreviousPeriod.Expenses, false)
             @MonthFigure("Profit", Data.ThisPeriod.Profit, Data.PreviousPeriod.Profit, true)
+            <div class="ow-legend">
+                <span><span class="ow-key ow-fill--main"></span>@PeriodLabel(Data.ThisPeriod)</span>
+                <span><span class="ow-key ow-fill--quiet"></span>@PeriodLabel(Data.PreviousPeriod)</span>
+            </div>
         </div>
     </section>
 
     @* ── Needs attention ───────────────────────────────────── *@
-    <section class="ow-card">
-        <div class="ow-card-header">
-            <h2 class="ow-card-title">Needs attention</h2>
-        </div>
+    <section class="ow-card ow-attention @(Data.Vessels.Count == 0 ? "ow-wide" : "")">
+        <h2 class="ow-section-title">Needs attention</h2>
         @if (Data.Attention.Count == 0)
         {
             <div class="ow-line">
-                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                <span class="ow-badge ow-badge--success"><MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" /></span>
                 <span class="ow-line-text">All clear</span>
             </div>
         }
         @foreach (var line in Data.Attention)
         {
-            var (icon, color) = AttentionIcon(line.Kind);
-
             if (AttentionLinks.TryGetValue(line.Kind, out var url))
             {
                 <a class="ow-line ow-clickable" href="@url">
-                    <MudIcon Icon="@icon" Color="@color" Size="Size.Small" />
-                    <span class="ow-line-text">@AttentionText(line)</span>
+                    @AttentionLine(line)
                     <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Color="Color.Default" Size="Size.Small" />
                 </a>
             }
             else
             {
-                <div class="ow-line">
-                    <MudIcon Icon="@icon" Color="@color" Size="Size.Small" />
-                    <span class="ow-line-text">@AttentionText(line)</span>
-                </div>
+                <div class="ow-line">@AttentionLine(line)</div>
             }
         }
     </section>
@@ -64,23 +63,21 @@
     @* ── Fleet ─────────────────────────────────────────────── *@
     @if (Data.Vessels.Count > 0)
     {
-        <section>
-            <h2 class="ow-card-title mb-2">Fleet</h2>
-            <div class="ow-fleet">
-                @foreach (var vessel in Data.Vessels)
-                {
-                    <button @key="vessel.Id" type="button" class="ow-card ow-vessel ow-clickable" @onclick="() => OnVesselClick.InvokeAsync(vessel.Id)">
-                        @VesselCard(vessel)
-                    </button>
-                }
-            </div>
+        <section class="ow-fleet" aria-label="Fleet">
+            @foreach (var vessel in Data.Vessels)
+            {
+                <button @key="vessel.Id" type="button" class="ow-card ow-vessel ow-clickable" @onclick="() => OnVesselClick.InvokeAsync(vessel.Id)">
+                    @VesselCard(vessel)
+                </button>
+            }
         </section>
     }
+</div>
 
-    <div class="ow-muted">
-        As of @Data.AsOf.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture). Amounts in @Data.CurrencyCode at current rates.
-        Invoices with no due date are due 30 days after their date.
-    </div>
+<div class="ow-muted ow-foot">
+    As of @Data.AsOf.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture). Amounts in @Data.CurrencyCode at current rates.
+    Invoices with no due date are due 30 days after their date.@(Positions.Values.Any(p => !string.IsNullOrWhiteSpace(p.PhotoUrl)) ? " Vessel photos from VesselFinder." : "")
+</div>
 </div>
 
 @code {
@@ -101,39 +98,50 @@
     private bool _owedExpanded;
     private bool _oweExpanded;
 
-    // One big tile. Tapping it opens the full company list in place.
-    private RenderFragment BalanceTile(string title, OwnerBalanceResponse balance, bool expanded, Action toggle) =>
+    // Photos that failed to load fall back to the ship icon
+    private readonly HashSet<int> _failedPhotos = [];
+
+    // One main card. Tapping the upper part opens the full company list in place.
+    private RenderFragment BalanceCard(string title, string icon, OwnerBalanceResponse balance, bool expanded, Action toggle) =>
         @<section class="ow-card">
-            <button type="button" class="ow-tile ow-clickable" aria-expanded="@(expanded ? "true" : "false")" @onclick="toggle">
-                <span class="ow-tile-head">
-                    <span class="ow-card-title">@title</span>
-                    <MudIcon Icon="@(expanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Color="Color.Default" Size="Size.Small" />
+            <button type="button" class="ow-tile" aria-expanded="@(expanded ? "true" : "false")" @onclick="toggle">
+                <span class="ow-head">
+                    <span class="ow-head-title">
+                        <MudIcon Icon="@icon" Size="Size.Small" />
+                        <span>@title</span>
+                        <MudIcon Icon="@(expanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Class="ow-head-end" />
+                    </span>
+                    <span class="ow-total">@Money(balance.Total)</span>
+                    <span class="ow-head-sub">@Count(balance.Companies.Count, "company", "companies")</span>
                 </span>
-                <span class="ow-total">@Money(balance.Total)</span>
-                <span class="ow-pair">
-                    <span>Overdue@(balance.OverdueCount > 0 ? $" ({Count(balance.OverdueCount, "invoice")})" : "")</span>
-                    <span class="ow-num @(balance.Overdue > 0 ? "ow-error" : "")">@Money(balance.Overdue)</span>
-                </span>
-                <span class="ow-pair">
-                    <span>Due in the next 30 days</span>
-                    <span class="ow-num">@Money(balance.DueWithin30)</span>
+                <span class="ow-body">
+                    <span class="ow-split" aria-hidden="true">
+                        @Segment("ow-fill--error", "Overdue", balance.Overdue)
+                        @Segment("ow-fill--warning", "Due in the next 30 days", balance.DueWithin30)
+                        @Segment("ow-fill--main", "Due later", DueLater(balance))
+                    </span>
+                    @SplitLine("ow-fill--error", $"Overdue{(balance.OverdueCount > 0 ? $" ({Count(balance.OverdueCount, "invoice")})" : "")}", balance.Overdue, balance.Overdue > 0)
+                    @SplitLine("ow-fill--warning", "Due in the next 30 days", balance.DueWithin30, false)
+                    @SplitLine("ow-fill--main", "Due later", DueLater(balance), false)
                 </span>
             </button>
 
             @if (balance.Companies.Count > 0)
             {
+                var largest = balance.Companies.Max(c => c.Total);
+
                 <div class="ow-companies">
                     <div class="ow-muted">@(expanded ? "All companies" : "Largest balances")</div>
                     @foreach (var company in expanded ? balance.Companies : balance.Companies.Take(TopCompanies))
                     {
                         if (company.CompanyId == 0)
                         {
-                            <div class="ow-company">@CompanyRow(company, expanded)</div>
+                            <div class="ow-company">@CompanyRow(company, largest)</div>
                         }
                         else
                         {
                             <button type="button" class="ow-company ow-clickable" @onclick="() => OnCompanyClick.InvokeAsync(company.CompanyId)">
-                                @CompanyRow(company, expanded)
+                                @CompanyRow(company, largest)
                             </button>
                         }
                     }
@@ -141,45 +149,123 @@
             }
         </section>;
 
-    private static RenderFragment CompanyRow(OwnerCompanyBalanceResponse company, bool showOverdue) =>
+    private static decimal DueLater(OwnerBalanceResponse balance) => balance.Total - balance.Overdue - balance.DueWithin30;
+
+    private RenderFragment Segment(string fill, string label, decimal amount) =>
+        @<text>@if (amount > 0)
+        {
+            <span class="@fill" style="flex-grow:@Css(amount)" title="@label: @Money(amount)"></span>
+        }</text>;
+
+    private RenderFragment SplitLine(string fill, string label, decimal amount, bool alarm) =>
+        @<span class="ow-pair">
+            <span><span class="ow-key @fill"></span>@label</span>
+            <span class="ow-num @(alarm ? "ow-error" : "")">@Money(amount)</span>
+        </span>;
+
+    // The bar is as long as the balance next to the largest one; its red part is overdue.
+    private RenderFragment CompanyRow(OwnerCompanyBalanceResponse company, decimal largest) =>
         @<text>
-            <span class="ow-company-name">@(company.CompanyId == 0 ? "No company" : company.CompanyName)</span>
-            <span class="ow-company-amounts">
+            <span class="ow-pair">
+                <span class="ow-company-name">@(company.CompanyId == 0 ? "No company" : company.CompanyName)</span>
                 <span class="ow-num">@Number(company.Total)</span>
-                @if (showOverdue && company.Overdue > 0)
-                {
-                    <span class="ow-company-overdue ow-error">@Number(company.Overdue) overdue</span>
-                }
             </span>
-        </text>;
-
-    private RenderFragment MonthFigure(string label, decimal now, decimal before, bool upIsGood) =>
-        @<div class="ow-figure">
-            <div class="ow-muted">@label</div>
-            <div class="ow-figure-value @(now < 0 ? "ow-error" : "")">@Money(now)</div>
-            <div class="ow-change @ChangeClass(now - before, upIsGood)">@ChangeText(now, before)</div>
-        </div>;
-
-    private RenderFragment VesselCard(OwnerVesselResponse vessel) =>
-        @<text>
-            <span class="ow-vessel-head">
-                <span class="ow-dot @CertificateDot(vessel)"></span>
-                <span class="ow-vessel-name">@vessel.Name</span>
-                <span class="ow-muted">@CertificateText(vessel)</span>
+            <span class="ow-bar" style="width:@Share(company.Total, largest)" aria-hidden="true">
+                @Segment("ow-fill--error", "Overdue", company.Overdue)
+                @Segment("ow-fill--main", "Not overdue", company.Total - company.Overdue)
             </span>
-            @VesselLine("Voyage", VoyageText(vessel))
-            @if (Positions.TryGetValue(vessel.Id, out var position))
+            @if (company.Overdue > 0)
             {
-                @VesselLine("Area", position.Position.Area ?? "Open sea")
-                @VesselLine("Destination", PortText(position.Voyage.Destination))
-                @VesselLine("ETA", string.IsNullOrWhiteSpace(position.Voyage.Eta) ? "—" : position.Voyage.Eta)
-                @VesselLine("Last report", ReportText(position.Position.LastReportUtc))
-            }
-            else
-            {
-                <span class="ow-muted">@(PositionsLoading ? "Loading position…" : "Position not available")</span>
+                <span class="ow-company-overdue ow-error">@Number(company.Overdue) overdue</span>
             }
         </text>;
+
+    // All six bars share one scale, so revenue, expenses and profit can be compared by eye.
+    private RenderFragment MonthFigure(string label, decimal now, decimal before, bool upIsGood)
+    {
+        var scale = new[] { Data.ThisPeriod, Data.PreviousPeriod }
+            .SelectMany(p => new[] { p.Revenue, p.Expenses, p.Profit })
+            .Max(Math.Abs);
+
+        return
+            @<div class="ow-figure">
+                <div class="ow-pair">
+                    <span>@label</span>
+                    <span class="ow-figure-value @(now < 0 ? "ow-error" : "")">@Money(now)</span>
+                </div>
+                <div class="ow-bar @(now < 0 ? "ow-fill--error" : "ow-fill--main")" style="width:@Share(now, scale)" title="@PeriodLabel(Data.ThisPeriod): @Money(now)"></div>
+                <div class="ow-bar ow-fill--quiet" style="width:@Share(before, scale)" title="@PeriodLabel(Data.PreviousPeriod): @Money(before)"></div>
+                <div class="ow-change @ChangeClass(now - before, upIsGood)">@ChangeText(now, before)</div>
+            </div>;
+    }
+
+    private RenderFragment AttentionLine(OwnerAttentionResponse line)
+    {
+        var (icon, color) = AttentionIcon(line.Kind);
+
+        return
+            @<text>
+                <span class="ow-badge @(color == Color.Error ? "ow-badge--error" : "ow-badge--warning")"><MudIcon Icon="@icon" Color="@color" Size="Size.Small" /></span>
+                <span class="ow-line-text">
+                    @AttentionText(line)
+                    @if (line.Amount is decimal amount)
+                    {
+                        <span class="ow-line-amount">@Money(amount)</span>
+                    }
+                </span>
+            </text>;
+    }
+
+    private RenderFragment VesselCard(OwnerVesselResponse vessel)
+    {
+        var position = Positions.GetValueOrDefault(vessel.Id);
+        var photo = _failedPhotos.Contains(vessel.Id) ? null : position?.PhotoUrl;
+
+        return
+            @<text>
+                <span class="ow-photo">
+                    @if (string.IsNullOrWhiteSpace(photo))
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.DirectionsBoat" Class="ow-photo-icon" />
+                    }
+                    else
+                    {
+                        <img src="@photo" alt="" loading="lazy" referrerpolicy="no-referrer" @onerror="() => _failedPhotos.Add(vessel.Id)" />
+                    }
+                    <span class="ow-vessel-name">@vessel.Name</span>
+                </span>
+                <span class="ow-body">
+                    <span class="ow-certificates">
+                        <span class="ow-dot @CertificateDot(vessel)"></span>@CertificateText(vessel)
+                    </span>
+                    @if (position is not null)
+                    {
+                        <span class="ow-route">
+                            <span>
+                                <span class="ow-muted">Last port</span>
+                                <span class="ow-port">@(position.Voyage.LastPort?.Name ?? "—")</span>
+                            </span>
+                            <MudIcon Icon="@Icons.Material.Filled.ArrowForward" Color="Color.Primary" Size="Size.Small" />
+                            <span>
+                                <span class="ow-muted">Destination</span>
+                                <span class="ow-port">@PortText(position.Voyage.Destination)</span>
+                            </span>
+                        </span>
+                    }
+                    @VesselLine("Voyage", VoyageText(vessel))
+                    @if (position is not null)
+                    {
+                        @VesselLine("Area", position.Position.Area ?? "Open sea")
+                        @VesselLine("ETA", string.IsNullOrWhiteSpace(position.Voyage.Eta) ? "—" : position.Voyage.Eta)
+                        @VesselLine("Last report", ReportText(position.Position.LastReportUtc))
+                    }
+                    else
+                    {
+                        <span class="ow-muted">@(PositionsLoading ? "Loading position…" : "Position not available")</span>
+                    }
+                </span>
+            </text>;
+    }
 
     private static RenderFragment VesselLine(string label, string value) =>
         @<span class="ow-pair">
@@ -229,12 +315,12 @@
         return $"{sign}{Number(change)}{percent}";
     }
 
-    private string AttentionText(OwnerAttentionResponse line) => line.Kind switch
+    private static string AttentionText(OwnerAttentionResponse line) => line.Kind switch
     {
-        OwnerAttentionKind.PayablesOverdue => $"{Count(line.Count, "invoice")} we must pay {Are(line.Count)} overdue: {Money(line.Amount ?? 0)}",
-        OwnerAttentionKind.ReceivablesOverdue => $"{Count(line.Count, "invoice")} owed to us {Are(line.Count)} overdue: {Money(line.Amount ?? 0)}",
+        OwnerAttentionKind.PayablesOverdue => $"{Count(line.Count, "invoice")} we must pay {Are(line.Count)} overdue",
+        OwnerAttentionKind.ReceivablesOverdue => $"{Count(line.Count, "invoice")} owed to us {Are(line.Count)} overdue",
         OwnerAttentionKind.VesselsWithExpiredCertificates => $"{Count(line.Count, "vessel")} with expired certificates",
-        OwnerAttentionKind.UnallocatedMoney => $"{Count(line.Count, "transfer")} received but not matched to an invoice: {Money(line.Amount ?? 0)}",
+        OwnerAttentionKind.UnallocatedMoney => $"{Count(line.Count, "transfer")} received but not matched to an invoice",
         OwnerAttentionKind.CertificatesExpiring => $"{Count(line.Count, "certificate")} expiring within 90 days",
         OwnerAttentionKind.ExpiredCrewContracts => $"{Count(line.Count, "expired crew contract")}",
         _ => $"{line.Kind}: {line.Count}"
@@ -257,47 +343,58 @@
         return period.From == period.To ? to : $"{period.From.Day}–{to}";
     }
 
-    private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+    private static string Count(int count, string noun, string? plural = null) => count == 1 ? $"1 {noun}" : $"{count} {plural ?? noun + "s"}";
     private static string Are(int count) => count == 1 ? "is" : "are";
     private static string Number(decimal amount) => amount.ToString("N0", CultureInfo.InvariantCulture);
+    private static string Css(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string Share(decimal value, decimal of) => of == 0 ? "0" : $"{Css(Math.Abs(value) / of * 100m)}%";
     private string Money(decimal amount) => $"{Number(amount)}\u00A0{Data.CurrencyCode}";   // never splits the currency from its number
 }
 
 <style>
+    /* The layout follows the width of the page itself, so it also fits beside an open menu */
     .ow-page {
+        container-type: inline-size;
+    }
+
+    .ow-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .ow-card {
         display: flex;
         flex-direction: column;
-        gap: 16px;
-        max-width: 960px;
-        margin: 0 auto;
-    }
-
-    .ow-balances {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-        gap: 16px;
-        align-items: start;
-    }
-
-    /* Same look as az-card on the operations dashboard, whose styles exist on that page only */
-    .ow-card {
+        min-width: 0;
+        overflow: hidden;
         background-color: var(--mud-palette-surface);
         border: 1px solid var(--mud-palette-lines-default);
-        border-radius: 2px;
-        min-width: 0;
+        border-radius: 10px;
     }
 
-    .ow-card-header {
-        padding: 10px 16px;
-        background-color: var(--mud-palette-background-grey);
-        border-bottom: 1px solid var(--mud-palette-lines-default);
-    }
-
-    .ow-card-title {
-        margin: 0;
-        font-size: .875rem;
-        font-weight: 600;
+    .ow-page button {
+        width: 100%;
+        padding: 0;
+        font: inherit;
+        text-align: start;
         color: var(--mud-palette-text-primary);
+        background-color: transparent;
+        cursor: pointer;
+    }
+
+    .ow-page button:not(.ow-card) {
+        border: 0;
+    }
+
+    .ow-clickable:hover {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .ow-page button:focus-visible,
+    .ow-page a:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: -2px;
     }
 
     .ow-muted {
@@ -319,70 +416,133 @@
         color: var(--mud-palette-success);
     }
 
-    .ow-page button {
-        width: 100%;
-        font: inherit;
-        text-align: start;
-        color: var(--mud-palette-text-primary);
-        background: none;
-        border: 0;
+    .ow-foot {
+        margin-top: 16px;
     }
 
-    .ow-clickable {
-        cursor: pointer;
+    .ow-body {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px 20px;
     }
 
-        .ow-clickable:hover {
-            background-color: var(--mud-palette-action-default-hover);
-        }
+    .ow-pair {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: .875rem;
+    }
 
-        .ow-clickable:focus-visible {
-            outline: 2px solid var(--mud-palette-primary);
-            outline-offset: -2px;
-        }
-
-    /* ── Balance tiles ─────────────────────────────────────── */
     .ow-page .ow-tile {
         display: flex;
         flex-direction: column;
         align-items: stretch;
-        gap: 6px;
-        padding: 14px 16px;
     }
 
-    .ow-tile-head,
-    .ow-pair {
+    /* ── Coloured head of the three main cards: the app bar's own colours ── */
+    .ow-head {
         display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        font-size: .875rem;
+        flex-direction: column;
+        gap: 6px;
+        padding: 18px 20px 20px;
+        color: var(--mud-palette-appbar-text);
+        background: radial-gradient(circle at 100% 0, color-mix(in srgb, var(--mud-palette-appbar-text) 20%, transparent), transparent 65%), var(--mud-palette-appbar-background);
+    }
+
+    .ow-head-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: .9375rem;
+        font-weight: 600;
+    }
+
+    .ow-head-end {
+        margin-inline-start: auto;
+    }
+
+    .ow-head-sub {
+        font-size: .8125rem;
     }
 
     .ow-total {
-        margin-bottom: 4px;
-        font-size: 2rem;
-        font-weight: 600;
-        line-height: 1.2;
-        font-variant-numeric: tabular-nums;
+        font-size: clamp(1.875rem, 9cqi, 2.625rem);
+        font-weight: 700;
+        line-height: 1.1;
     }
 
+    /* ── Bars ──────────────────────────────────────────────── */
+    .ow-split,
+    .ow-bar {
+        display: flex;
+        gap: 2px;
+        overflow: hidden;
+        border-radius: 4px;
+    }
+
+    .ow-split {
+        height: 14px;
+        margin-bottom: 4px;
+        background-color: var(--mud-palette-lines-default);
+    }
+
+        .ow-split:has(> span) {
+            background-color: transparent;
+        }
+
+        .ow-split > span,
+        .ow-bar > span {
+            flex-basis: 0;
+            min-width: 2px;
+        }
+
+    .ow-bar {
+        height: 8px;
+        min-width: 2px;
+    }
+
+    .ow-key {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-inline-end: 8px;
+        border-radius: 3px;
+    }
+
+    .ow-fill--main {
+        background-color: var(--mud-palette-primary);
+    }
+
+    .ow-fill--quiet {
+        background-color: var(--mud-palette-text-disabled);
+    }
+
+    .ow-fill--warning {
+        background-color: var(--mud-palette-warning);
+    }
+
+    .ow-fill--error {
+        background-color: var(--mud-palette-error);
+    }
+
+    /* ── Companies ─────────────────────────────────────────── */
     .ow-companies {
-        padding: 10px 0 6px;
+        padding: 12px 0 8px;
         border-top: 1px solid var(--mud-palette-lines-default);
     }
 
         .ow-companies > .ow-muted {
-            padding: 0 16px 4px;
+            padding: 0 20px 4px;
         }
 
     .ow-page .ow-company {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        min-height: 44px;
-        padding: 6px 16px;
-        font-size: .875rem;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 5px;
+        padding: 8px 20px;
     }
 
     .ow-company-name {
@@ -390,46 +550,56 @@
         overflow-wrap: anywhere;
     }
 
-    .ow-company-amounts {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        flex-shrink: 0;
-    }
-
     .ow-company-overdue {
         font-size: .75rem;
         font-variant-numeric: tabular-nums;
-        white-space: nowrap;
     }
 
     /* ── This month ────────────────────────────────────────── */
-    .ow-month {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-        gap: 14px 24px;
-        padding: 14px 16px;
+    .ow-month > .ow-body {
+        flex: 1;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .ow-figure {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
     }
 
     .ow-figure-value {
-        font-size: 1.375rem;
+        font-size: 1.125rem;
         font-weight: 600;
-        line-height: 1.3;
         font-variant-numeric: tabular-nums;
     }
 
     .ow-change {
         font-size: .8125rem;
+        font-weight: 600;
         font-variant-numeric: tabular-nums;
     }
 
+    .ow-legend {
+        display: flex;
+        gap: 20px;
+        font-size: .8125rem;
+        color: var(--mud-palette-text-secondary);
+    }
+
     /* ── Needs attention ───────────────────────────────────── */
+    .ow-section-title {
+        margin: 0;
+        padding: 16px 20px 8px;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
     .ow-line {
         display: flex;
         align-items: center;
-        gap: 12px;
-        min-height: 48px;
-        padding: 8px 16px;
+        gap: 14px;
+        padding: 12px 20px;
         font-size: .875rem;
         color: var(--mud-palette-text-primary);
         text-decoration: none;
@@ -439,43 +609,122 @@
             border-top: 1px solid var(--mud-palette-lines-default);
         }
 
+    .ow-badge {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+    }
+
+    .ow-badge--error {
+        background-color: color-mix(in srgb, var(--mud-palette-error) 14%, transparent);
+    }
+
+    .ow-badge--warning {
+        background-color: color-mix(in srgb, var(--mud-palette-warning) 16%, transparent);
+    }
+
+    .ow-badge--success {
+        background-color: color-mix(in srgb, var(--mud-palette-success) 14%, transparent);
+    }
+
     .ow-line-text {
         flex: 1;
         min-width: 0;
     }
 
+    .ow-line-amount {
+        display: block;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
     /* ── Fleet ─────────────────────────────────────────────── */
     .ow-fleet {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+        gap: 16px;
+        min-width: 0;
     }
 
     .ow-page .ow-vessel {
-        display: flex;
-        flex-direction: column;
         align-items: stretch;
         justify-content: flex-start;
-        gap: 4px;
-        padding: 12px 16px;
         background-color: var(--mud-palette-surface);
-        border: 1px solid var(--mud-palette-lines-default);
     }
 
         .ow-page .ow-vessel:hover {
             border-color: var(--mud-palette-primary);
         }
 
-    .ow-vessel-head {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 4px;
+    .ow-photo {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 170px;
+        flex-shrink: 0;
+        overflow: hidden;
+        color: var(--mud-palette-appbar-text);
+        background-color: var(--mud-palette-appbar-background);
+    }
+
+        .ow-photo img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Keeps the name readable on any photo */
+        .ow-photo::after {
+            content: "";
+            position: absolute;
+            inset: 35% 0 0;
+            background: linear-gradient(transparent, var(--mud-palette-appbar-background));
+        }
+
+    .ow-photo-icon {
+        font-size: 4rem;
+        opacity: .35;
     }
 
     .ow-vessel-name {
-        flex: 1;
-        min-width: 0;
+        position: absolute;
+        z-index: 1;
+        inset: auto 20px 12px;
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .ow-certificates {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: .875rem;
+        font-weight: 600;
+    }
+
+    .ow-route {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        background-color: var(--mud-palette-background-grey);
+        border-radius: 8px;
+    }
+
+        .ow-route > span > span {
+            display: block;
+        }
+
+    .ow-port {
+        font-size: .875rem;
         font-weight: 600;
         overflow-wrap: anywhere;
     }
@@ -503,5 +752,43 @@
 
     .ow-dot--success {
         background-color: var(--mud-palette-success);
+    }
+
+    /* ── Tablet: the balances side by side, the rest across ── */
+    @@container (min-width: 700px) {
+        .ow-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .ow-month,
+        .ow-attention,
+        .ow-fleet {
+            grid-column: 1 / -1;
+        }
+
+        .ow-companies {
+            max-height: 340px;
+            overflow-y: auto;
+        }
+    }
+
+    /* ── Desktop: three main cards, then attention beside the fleet ── */
+    @@container (min-width: 1100px) {
+        .ow-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .ow-month,
+        .ow-attention {
+            grid-column: auto;
+        }
+
+        .ow-fleet {
+            grid-column: span 2;
+        }
+
+        .ow-attention.ow-wide {
+            grid-column: 1 / -1;
+        }
     }
 </style>
