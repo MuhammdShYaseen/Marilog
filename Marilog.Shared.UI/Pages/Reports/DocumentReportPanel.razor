@@ -72,6 +72,7 @@
                        Variant="Variant.Outlined"
                        Margin="Margin.Dense">
                 <MudSelectItem T="DueStatus?" Value="null">All</MudSelectItem>
+                <MudSelectItem T="DueStatus?" Value="DueStatus.Open">Not fully paid</MudSelectItem>
                 <MudSelectItem T="DueStatus?" Value="DueStatus.Overdue">Overdue</MudSelectItem>
                 <MudSelectItem T="DueStatus?" Value="DueStatus.DueToday">Due today</MudSelectItem>
                 <MudSelectItem T="DueStatus?" Value="DueStatus.DueSoon">Due within days…</MudSelectItem>
@@ -502,6 +503,8 @@ else if (_documentReport is not null)
         if (InitialFilter is null) return;
 
         _filter = InitialFilter;
+        _supplierIds = InitialFilter.SupplierIds;
+        _buyerIds = InitialFilter.BuyerIds;
         await RunReportAsync();
     }
 

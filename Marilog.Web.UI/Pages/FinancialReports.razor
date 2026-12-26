@@ -50,8 +50,10 @@
 
 @code {
     // Optional: /financial-reports?side=Expense&due=Overdue opens the documents report with its results.
+    // companyId is the other party: the supplier of expenses, the buyer of revenues.
     [SupplyParameterFromQuery] public string? Side { get; set; }
     [SupplyParameterFromQuery] public string? Due { get; set; }
+    [SupplyParameterFromQuery] public int? CompanyId { get; set; }
 
     private DocumentFilterOptions? _initialFilter;
     private IReadOnlyList<CompanyResponse> _companies = [];
@@ -66,7 +68,12 @@
         var side = ParseOrNull<FinancialSide>(Side);
         var due = ParseOrNull<DueStatus>(Due);
         if (side is not null || due is not null)
+        {
             _initialFilter = new DocumentFilterOptions { Side = side, DueStatus = due };
+
+            if (CompanyId is int companyId)
+                (side == FinancialSide.Revenue ? _initialFilter.BuyerIds : _initialFilter.SupplierIds).Add(companyId);
+        }
 
         try
         {

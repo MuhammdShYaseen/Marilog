@@ -62,7 +62,7 @@ namespace Marilog.Application.Extensions
                     (x.DocDue >= today && x.DocDue <= soon) ||
                     (x.DocDue == null && x.DocDate >= undatedToday && x.DocDate <= undatedSoon)),
 
-                _ => query
+                _ => query   // Open: owing money is enough
             };
         }
 

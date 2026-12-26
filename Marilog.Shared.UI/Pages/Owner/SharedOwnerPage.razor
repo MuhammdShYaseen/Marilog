@@ -10,8 +10,8 @@
 <div class="ow-grid">
 
     @* ── Owed to us / We owe ───────────────────────────────── *@
-    @BalanceCard("Owed to us", Icons.Material.Filled.CallReceived, Data.OwedToUs, _owedExpanded, () => _owedExpanded = !_owedExpanded)
-    @BalanceCard("We owe", Icons.Material.Filled.CallMade, Data.WeOwe, _oweExpanded, () => _oweExpanded = !_oweExpanded)
+    @BalanceCard("Owed to us", Icons.Material.Filled.CallReceived, FinancialSide.Revenue, Data.OwedToUs, _owedExpanded, () => _owedExpanded = !_owedExpanded)
+    @BalanceCard("We owe", Icons.Material.Filled.CallMade, FinancialSide.Expense, Data.WeOwe, _oweExpanded, () => _oweExpanded = !_oweExpanded)
 
     @* ── This month ────────────────────────────────────────── *@
     <section class="ow-card ow-month">
@@ -106,7 +106,9 @@
     [Parameter] public IReadOnlyDictionary<int, VesselPositionResponse> Positions { get; set; } = new Dictionary<int, VesselPositionResponse>();
     [Parameter] public bool PositionsLoading { get; set; }
 
-    [Parameter] public EventCallback<int> OnCompanyClick { get; set; }
+    /// <summary>False = the user can't read documents, so the companies are plain text.</summary>
+    [Parameter] public bool CanOpenInvoices { get; set; }
+    [Parameter] public EventCallback<(int CompanyId, FinancialSide Side)> OnCompanyClick { get; set; }
     [Parameter] public EventCallback<int> OnVesselClick { get; set; }
 
     /// <summary>The vessel of the month card; null = all vessels.</summary>
@@ -130,7 +132,7 @@
     private readonly HashSet<int> _failedPhotos = [];
 
     // One main card. Tapping the upper part opens the full company list in place.
-    private RenderFragment BalanceCard(string title, string icon, OwnerBalanceResponse balance, bool expanded, Action toggle) =>
+    private RenderFragment BalanceCard(string title, string icon, FinancialSide side, OwnerBalanceResponse balance, bool expanded, Action toggle) =>
         @<section class="ow-card">
             <button type="button" class="ow-tile" aria-expanded="@(expanded ? "true" : "false")" @onclick="toggle">
                 <span class="ow-head">
@@ -162,13 +164,13 @@
                     <div class="ow-muted">@(expanded ? "All companies" : "Largest balances")</div>
                     @foreach (var company in expanded ? balance.Companies : balance.Companies.Take(TopCompanies))
                     {
-                        if (company.CompanyId == 0)
+                        if (company.CompanyId == 0 || !CanOpenInvoices)
                         {
                             <div class="ow-company">@CompanyRow(company, largest)</div>
                         }
                         else
                         {
-                            <button type="button" class="ow-company ow-clickable" @onclick="() => OnCompanyClick.InvokeAsync(company.CompanyId)">
+                            <button type="button" class="ow-company ow-clickable" @onclick="() => OnCompanyClick.InvokeAsync((company.CompanyId, side))">
                                 @CompanyRow(company, largest)
                             </button>
                         }

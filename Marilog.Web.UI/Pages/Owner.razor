@@ -23,6 +23,7 @@
                      VesselMonth="_vesselMonth"
                      MonthLoading="_monthLoading"
                      OnMonthVesselSelected="SelectMonthVesselAsync"
+                     CanOpenInvoices="_canOpenInvoices"
                      OnCompanyClick="OnCompanyClicked"
                      OnVesselClick="OnVesselClicked" />
 }
@@ -49,11 +50,16 @@ else
     private OwnerMonthResponse? _vesselMonth;
     private bool _monthLoading;
     private Dictionary<OwnerAttentionKind, string> _attentionLinks = [];
+    private bool _canOpenInvoices;
 
     protected override async Task OnInitializedAsync()
     {
         if (AuthState is not null)
-            _attentionLinks = BuildAttentionLinks((await AuthState).User.GetPermissions());
+        {
+            var permissions = (await AuthState).User.GetPermissions();
+            _attentionLinks = BuildAttentionLinks(permissions);
+            _canOpenInvoices = permissions.Can(EntityType.Document, PermissionAction.Read);
+        }
 
         await LoadAsync();
     }
@@ -153,7 +159,9 @@ else
     private static bool TryGetImo(string? raw, out int imo)
         => int.TryParse(raw?.Trim(), out imo) && imo is >= 1000000 and <= 9999999;
 
-    private void OnCompanyClicked(int id) => Nav.NavigateTo($"/companies/{id}");
+    // The invoices behind the balance, in the documents report
+    private void OnCompanyClicked((int CompanyId, FinancialSide Side) balance)
+        => Nav.NavigateTo($"/financial-reports?side={balance.Side}&due={DueStatus.Open}&companyId={balance.CompanyId}");
     private void OnVesselClicked(int id) => Nav.NavigateTo($"/vessels/{id}");
 
     // Only the pages this user can open; a line without a link is shown as plain text.

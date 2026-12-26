@@ -526,7 +526,8 @@
     {
         Overdue = 0,   // due date passed
         DueToday = 1,  // due today
-        DueSoon = 2    // due from today up to N days ahead
+        DueSoon = 2,   // due from today up to N days ahead
+        Open = 3       // any due date: everything not fully paid
     }
 
     //=====Swift-=====
