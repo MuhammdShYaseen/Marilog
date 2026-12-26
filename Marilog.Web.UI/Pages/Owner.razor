@@ -120,7 +120,8 @@ else
             foreach (var kind in kinds) links[kind] = url;
         }
 
-        Add(EntityType.Document, "/financial-reports", OwnerAttentionKind.PayablesOverdue, OwnerAttentionKind.ReceivablesOverdue);
+        Add(EntityType.Document, "/financial-reports?side=Expense&due=Overdue", OwnerAttentionKind.PayablesOverdue);
+        Add(EntityType.Document, "/financial-reports?side=Revenue&due=Overdue", OwnerAttentionKind.ReceivablesOverdue);
         Add(EntityType.VesselCertificate, "/vessel-certificates", OwnerAttentionKind.VesselsWithExpiredCertificates, OwnerAttentionKind.CertificatesExpiring);
         Add(EntityType.SwiftTransfer, "/swift-transfers", OwnerAttentionKind.UnallocatedMoney);
         Add(EntityType.CrewContract, "/crew-contracts", OwnerAttentionKind.ExpiredCrewContracts);

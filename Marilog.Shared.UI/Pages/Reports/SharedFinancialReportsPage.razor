@@ -24,6 +24,7 @@
             <DocumentReportPanel Companies="Companies"
                                  Vessels="Vessels"
                                  DocTypes="DocTypes"
+                                 InitialFilter="InitialFilter"
                                  OnRun="OnRunReport"
                                  OnExportPdf="OnExportPdf"
                                  OnOpenDocument="OnOpenDocument"
@@ -77,6 +78,8 @@
     [Parameter] public IReadOnlyList<DocumentTypeResponse> DocTypes { get; set; } = [];
     [Parameter] public IReadOnlyList<CurrencyResponse> Currencies { get; set; } = [];
 
+    /// <summary>When set, the documents report opens with this filter and runs at once.</summary>
+    [Parameter] public DocumentFilterOptions? InitialFilter { get; set; }
     [Parameter] public Func<DocumentFilterOptions, Task<DocumentReport>>? OnRunReport { get; set; }
     [Parameter] public EventCallback<(DocumentReport report, string title, string fileName)> OnExportPdf { get; set; }
     [Parameter] public Func<FilterPaymentOptionsRequest, Task<PaymentsReport>>? OnRunPaymentReport { get; set; }

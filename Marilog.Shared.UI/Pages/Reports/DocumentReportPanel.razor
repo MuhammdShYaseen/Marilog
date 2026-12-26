@@ -485,6 +485,9 @@ else if (_documentReport is not null)
     [Parameter] public EventCallback<int> OnOpenDocument { get; set; }
     [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
 
+    /// <summary>When set, the report opens with this filter and runs at once.</summary>
+    [Parameter] public DocumentFilterOptions? InitialFilter { get; set; }
+
     private DocumentFilterOptions _filter = new();
     private IReadOnlyCollection<int> _supplierIds = [];
     private IReadOnlyCollection<int> _buyerIds = [];
@@ -493,6 +496,14 @@ else if (_documentReport is not null)
     private DocumentReport? _documentReport;
     private bool _loadingDocumentReport;
     private bool _exportingPdf;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (InitialFilter is null) return;
+
+        _filter = InitialFilter;
+        await RunReportAsync();
+    }
 
     // Edit and delete live on the document page, so every row action opens the document.
     private Task OpenDocument(DocumentResponse doc) => OnOpenDocument.InvokeAsync(doc.Id);
