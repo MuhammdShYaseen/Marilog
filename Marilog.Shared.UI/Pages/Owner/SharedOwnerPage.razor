@@ -1,0 +1,370 @@
+﻿@using System.Globalization
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Owner
+
+@* The owner's summary, made for a phone first: no filters, no wide tables. *@
+
+<div class="ow-page">
+
+    @* ── Owed to us / We owe ───────────────────────────────── *@
+    <div class="ow-balances">
+        @BalanceTile("Owed to us", Data.OwedToUs, _owedExpanded, () => _owedExpanded = !_owedExpanded)
+        @BalanceTile("We owe", Data.WeOwe, _oweExpanded, () => _oweExpanded = !_oweExpanded)
+    </div>
+
+    @* ── This month ────────────────────────────────────────── *@
+    <section class="ow-card">
+        <div class="ow-card-header">
+            <h2 class="ow-card-title">This month</h2>
+            <div class="ow-muted">@PeriodLabel(Data.ThisPeriod), compared with @PeriodLabel(Data.PreviousPeriod)</div>
+        </div>
+        <div class="ow-month">
+            @MonthFigure("Revenue", Data.ThisPeriod.Revenue, Data.PreviousPeriod.Revenue, true)
+            @MonthFigure("Expenses", Data.ThisPeriod.Expenses, Data.PreviousPeriod.Expenses, false)
+            @MonthFigure("Profit", Data.ThisPeriod.Profit, Data.PreviousPeriod.Profit, true)
+        </div>
+    </section>
+
+    @* ── Needs attention ───────────────────────────────────── *@
+    <section class="ow-card">
+        <div class="ow-card-header">
+            <h2 class="ow-card-title">Needs attention</h2>
+        </div>
+        @if (Data.Attention.Count == 0)
+        {
+            <div class="ow-line">
+                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                <span class="ow-line-text">All clear</span>
+            </div>
+        }
+        @foreach (var line in Data.Attention)
+        {
+            var (icon, color) = AttentionIcon(line.Kind);
+
+            if (AttentionLinks.TryGetValue(line.Kind, out var url))
+            {
+                <a class="ow-line ow-clickable" href="@url">
+                    <MudIcon Icon="@icon" Color="@color" Size="Size.Small" />
+                    <span class="ow-line-text">@AttentionText(line)</span>
+                    <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Color="Color.Default" Size="Size.Small" />
+                </a>
+            }
+            else
+            {
+                <div class="ow-line">
+                    <MudIcon Icon="@icon" Color="@color" Size="Size.Small" />
+                    <span class="ow-line-text">@AttentionText(line)</span>
+                </div>
+            }
+        }
+    </section>
+
+    <div class="ow-muted">
+        As of @Data.AsOf.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture). Amounts in @Data.CurrencyCode at current rates.
+        Invoices with no due date are due 30 days after their date.
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public OwnerDashboardResponse Data { get; set; } = null!;
+
+    /// <summary>Where each "Needs attention" line leads. A kind that is missing is shown without a link.</summary>
+    [Parameter] public IReadOnlyDictionary<OwnerAttentionKind, string> AttentionLinks { get; set; } = new Dictionary<OwnerAttentionKind, string>();
+
+    [Parameter] public EventCallback<int> OnCompanyClick { get; set; }
+
+    private const int TopCompanies = 3;
+
+    private bool _owedExpanded;
+    private bool _oweExpanded;
+
+    // One big tile. Tapping it opens the full company list in place.
+    private RenderFragment BalanceTile(string title, OwnerBalanceResponse balance, bool expanded, Action toggle) =>
+        @<section class="ow-card">
+            <button type="button" class="ow-tile ow-clickable" aria-expanded="@(expanded ? "true" : "false")" @onclick="toggle">
+                <span class="ow-tile-head">
+                    <span class="ow-card-title">@title</span>
+                    <MudIcon Icon="@(expanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Color="Color.Default" Size="Size.Small" />
+                </span>
+                <span class="ow-total">@Money(balance.Total)</span>
+                <span class="ow-pair">
+                    <span>Overdue@(balance.OverdueCount > 0 ? $" ({Count(balance.OverdueCount, "invoice")})" : "")</span>
+                    <span class="ow-num @(balance.Overdue > 0 ? "ow-error" : "")">@Money(balance.Overdue)</span>
+                </span>
+                <span class="ow-pair">
+                    <span>Due in the next 30 days</span>
+                    <span class="ow-num">@Money(balance.DueWithin30)</span>
+                </span>
+            </button>
+
+            @if (balance.Companies.Count > 0)
+            {
+                <div class="ow-companies">
+                    <div class="ow-muted">@(expanded ? "All companies" : "Largest balances")</div>
+                    @foreach (var company in expanded ? balance.Companies : balance.Companies.Take(TopCompanies))
+                    {
+                        if (company.CompanyId == 0)
+                        {
+                            <div class="ow-company">@CompanyRow(company, expanded)</div>
+                        }
+                        else
+                        {
+                            <button type="button" class="ow-company ow-clickable" @onclick="() => OnCompanyClick.InvokeAsync(company.CompanyId)">
+                                @CompanyRow(company, expanded)
+                            </button>
+                        }
+                    }
+                </div>
+            }
+        </section>;
+
+    private static RenderFragment CompanyRow(OwnerCompanyBalanceResponse company, bool showOverdue) =>
+        @<text>
+            <span class="ow-company-name">@(company.CompanyId == 0 ? "No company" : company.CompanyName)</span>
+            <span class="ow-company-amounts">
+                <span class="ow-num">@Number(company.Total)</span>
+                @if (showOverdue && company.Overdue > 0)
+                {
+                    <span class="ow-company-overdue ow-error">@Number(company.Overdue) overdue</span>
+                }
+            </span>
+        </text>;
+
+    private RenderFragment MonthFigure(string label, decimal now, decimal before, bool upIsGood) =>
+        @<div class="ow-figure">
+            <div class="ow-muted">@label</div>
+            <div class="ow-figure-value @(now < 0 ? "ow-error" : "")">@Money(now)</div>
+            <div class="ow-change @ChangeClass(now - before, upIsGood)">@ChangeText(now, before)</div>
+        </div>;
+
+    private static string ChangeClass(decimal change, bool upIsGood)
+        => Math.Round(change) == 0 ? "" : change > 0 == upIsGood ? "ow-success" : "ow-error";
+
+    // The percentage says nothing when last month was zero or a loss, so only the amount is shown then.
+    private static string ChangeText(decimal now, decimal before)
+    {
+        var change = now - before;
+        if (Math.Round(change) == 0) return "No change";
+
+        var sign = change > 0 ? "+" : "";
+        var percent = before > 0 ? $" ({sign}{(change / before * 100m).ToString("N0", CultureInfo.InvariantCulture)}%)" : "";
+        return $"{sign}{Number(change)}{percent}";
+    }
+
+    private string AttentionText(OwnerAttentionResponse line) => line.Kind switch
+    {
+        OwnerAttentionKind.PayablesOverdue => $"{Count(line.Count, "invoice")} we must pay {Are(line.Count)} overdue: {Money(line.Amount ?? 0)}",
+        OwnerAttentionKind.ReceivablesOverdue => $"{Count(line.Count, "invoice")} owed to us {Are(line.Count)} overdue: {Money(line.Amount ?? 0)}",
+        OwnerAttentionKind.VesselsWithExpiredCertificates => $"{Count(line.Count, "vessel")} with expired certificates",
+        OwnerAttentionKind.UnallocatedMoney => $"{Count(line.Count, "transfer")} received but not matched to an invoice: {Money(line.Amount ?? 0)}",
+        OwnerAttentionKind.CertificatesExpiring => $"{Count(line.Count, "certificate")} expiring within 90 days",
+        OwnerAttentionKind.ExpiredCrewContracts => $"{Count(line.Count, "expired crew contract")}",
+        _ => $"{line.Kind}: {line.Count}"
+    };
+
+    private static (string Icon, Color Color) AttentionIcon(OwnerAttentionKind kind) => kind switch
+    {
+        OwnerAttentionKind.PayablesOverdue => (Icons.Material.Filled.EventBusy, Color.Error),
+        OwnerAttentionKind.ReceivablesOverdue => (Icons.Material.Filled.EventBusy, Color.Error),
+        OwnerAttentionKind.VesselsWithExpiredCertificates => (Icons.Material.Filled.DirectionsBoat, Color.Error),
+        OwnerAttentionKind.UnallocatedMoney => (Icons.Material.Filled.AccountBalance, Color.Warning),
+        OwnerAttentionKind.CertificatesExpiring => (Icons.Material.Filled.Schedule, Color.Warning),
+        _ => (Icons.Material.Filled.Warning, Color.Warning)
+    };
+
+    // "1–26 Dec"; on the 1st of the month "1 Dec"
+    private static string PeriodLabel(OwnerPeriodResponse period)
+    {
+        var to = period.To.ToString("d MMM", CultureInfo.InvariantCulture);
+        return period.From == period.To ? to : $"{period.From.Day}–{to}";
+    }
+
+    private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+    private static string Are(int count) => count == 1 ? "is" : "are";
+    private static string Number(decimal amount) => amount.ToString("N0", CultureInfo.InvariantCulture);
+    private string Money(decimal amount) => $"{Number(amount)}\u00A0{Data.CurrencyCode}";   // never splits the currency from its number
+}
+
+<style>
+    .ow-page {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-width: 960px;
+        margin: 0 auto;
+    }
+
+    .ow-balances {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        gap: 16px;
+        align-items: start;
+    }
+
+    /* Same look as az-card on the operations dashboard, whose styles exist on that page only */
+    .ow-card {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 2px;
+        min-width: 0;
+    }
+
+    .ow-card-header {
+        padding: 10px 16px;
+        background-color: var(--mud-palette-background-grey);
+        border-bottom: 1px solid var(--mud-palette-lines-default);
+    }
+
+    .ow-card-title {
+        margin: 0;
+        font-size: .875rem;
+        font-weight: 600;
+        color: var(--mud-palette-text-primary);
+    }
+
+    .ow-muted {
+        font-size: .8125rem;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .ow-num {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .ow-error {
+        color: var(--mud-palette-error);
+    }
+
+    .ow-success {
+        color: var(--mud-palette-success);
+    }
+
+    .ow-page button {
+        width: 100%;
+        font: inherit;
+        text-align: start;
+        color: var(--mud-palette-text-primary);
+        background: none;
+        border: 0;
+    }
+
+    .ow-clickable {
+        cursor: pointer;
+    }
+
+        .ow-clickable:hover {
+            background-color: var(--mud-palette-action-default-hover);
+        }
+
+        .ow-clickable:focus-visible {
+            outline: 2px solid var(--mud-palette-primary);
+            outline-offset: -2px;
+        }
+
+    /* ── Balance tiles ─────────────────────────────────────── */
+    .ow-page .ow-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 14px 16px;
+    }
+
+    .ow-tile-head,
+    .ow-pair {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: .875rem;
+    }
+
+    .ow-total {
+        margin-bottom: 4px;
+        font-size: 2rem;
+        font-weight: 600;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ow-companies {
+        padding: 10px 0 6px;
+        border-top: 1px solid var(--mud-palette-lines-default);
+    }
+
+        .ow-companies > .ow-muted {
+            padding: 0 16px 4px;
+        }
+
+    .ow-page .ow-company {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
+        padding: 6px 16px;
+        font-size: .875rem;
+    }
+
+    .ow-company-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .ow-company-amounts {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        flex-shrink: 0;
+    }
+
+    .ow-company-overdue {
+        font-size: .75rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    /* ── This month ────────────────────────────────────────── */
+    .ow-month {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: 14px 24px;
+        padding: 14px 16px;
+    }
+
+    .ow-figure-value {
+        font-size: 1.375rem;
+        font-weight: 600;
+        line-height: 1.3;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ow-change {
+        font-size: .8125rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Needs attention ───────────────────────────────────── */
+    .ow-line {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 48px;
+        padding: 8px 16px;
+        font-size: .875rem;
+        color: var(--mud-palette-text-primary);
+        text-decoration: none;
+    }
+
+        .ow-line + .ow-line {
+            border-top: 1px solid var(--mud-palette-lines-default);
+        }
+
+    .ow-line-text {
+        flex: 1;
+        min-width: 0;
+    }
+</style>

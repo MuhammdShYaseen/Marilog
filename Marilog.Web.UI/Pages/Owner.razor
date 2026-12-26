@@ -1,0 +1,78 @@
+﻿@attribute [RequirePage(AppScreen.OwnerDashboard)]
+@page "/owner"
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enumerations
+@using Marilog.Kernel.Enums
+@using Marilog.Shared.UI.Pages.Owner
+@using Microsoft.AspNetCore.Components.Authorization
+@using MudBlazor
+@inject IOwnerDashboardService OwnerService
+@inject NavigationManager Nav
+
+@if (_data is not null)
+{
+    <SharedOwnerPage Data="_data"
+                     AttentionLinks="_attentionLinks"
+                     OnCompanyClick="OnCompanyClicked" />
+}
+else if (_failed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">The figures could not be loaded.</MudAlert>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadAsync">Try again</MudButton>
+}
+else
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private OwnerDashboardResponse? _data;
+    private bool _failed;
+    private Dictionary<OwnerAttentionKind, string> _attentionLinks = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+            _attentionLinks = BuildAttentionLinks((await AuthState).User.GetPermissions());
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        try
+        {
+            _data = await OwnerService.GetAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Owner page load failed: {ex.Message}");
+            _failed = true;
+        }
+    }
+
+    private void OnCompanyClicked(int id) => Nav.NavigateTo($"/companies/{id}");
+
+    // Only the pages this user can open; a line without a link is shown as plain text.
+    private static Dictionary<OwnerAttentionKind, string> BuildAttentionLinks(EffectivePermissions permissions)
+    {
+        var links = new Dictionary<OwnerAttentionKind, string>();
+
+        void Add(EntityType entity, string url, params OwnerAttentionKind[] kinds)
+        {
+            if (!permissions.Can(entity, PermissionAction.Read)) return;
+            foreach (var kind in kinds) links[kind] = url;
+        }
+
+        Add(EntityType.Document, "/financial-reports", OwnerAttentionKind.PayablesOverdue, OwnerAttentionKind.ReceivablesOverdue);
+        Add(EntityType.VesselCertificate, "/vessel-certificates", OwnerAttentionKind.VesselsWithExpiredCertificates, OwnerAttentionKind.CertificatesExpiring);
+        Add(EntityType.SwiftTransfer, "/swift-transfers", OwnerAttentionKind.UnallocatedMoney);
+        Add(EntityType.CrewContract, "/crew-contracts", OwnerAttentionKind.ExpiredCrewContracts);
+
+        return links;
+    }
+}
