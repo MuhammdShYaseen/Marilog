@@ -61,6 +61,22 @@
         }
     </section>
 
+    @* ── Fleet ─────────────────────────────────────────────── *@
+    @if (Data.Vessels.Count > 0)
+    {
+        <section>
+            <h2 class="ow-card-title mb-2">Fleet</h2>
+            <div class="ow-fleet">
+                @foreach (var vessel in Data.Vessels)
+                {
+                    <button @key="vessel.Id" type="button" class="ow-card ow-vessel ow-clickable" @onclick="() => OnVesselClick.InvokeAsync(vessel.Id)">
+                        @VesselCard(vessel)
+                    </button>
+                }
+            </div>
+        </section>
+    }
+
     <div class="ow-muted">
         As of @Data.AsOf.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture). Amounts in @Data.CurrencyCode at current rates.
         Invoices with no due date are due 30 days after their date.
@@ -73,7 +89,12 @@
     /// <summary>Where each "Needs attention" line leads. A kind that is missing is shown without a link.</summary>
     [Parameter] public IReadOnlyDictionary<OwnerAttentionKind, string> AttentionLinks { get; set; } = new Dictionary<OwnerAttentionKind, string>();
 
+    /// <summary>Vessel id → position. A vessel that is missing has no known position.</summary>
+    [Parameter] public IReadOnlyDictionary<int, VesselPositionResponse> Positions { get; set; } = new Dictionary<int, VesselPositionResponse>();
+    [Parameter] public bool PositionsLoading { get; set; }
+
     [Parameter] public EventCallback<int> OnCompanyClick { get; set; }
+    [Parameter] public EventCallback<int> OnVesselClick { get; set; }
 
     private const int TopCompanies = 3;
 
@@ -138,6 +159,61 @@
             <div class="ow-figure-value @(now < 0 ? "ow-error" : "")">@Money(now)</div>
             <div class="ow-change @ChangeClass(now - before, upIsGood)">@ChangeText(now, before)</div>
         </div>;
+
+    private RenderFragment VesselCard(OwnerVesselResponse vessel) =>
+        @<text>
+            <span class="ow-vessel-head">
+                <span class="ow-dot @CertificateDot(vessel)"></span>
+                <span class="ow-vessel-name">@vessel.Name</span>
+                <span class="ow-muted">@CertificateText(vessel)</span>
+            </span>
+            @VesselLine("Voyage", VoyageText(vessel))
+            @if (Positions.TryGetValue(vessel.Id, out var position))
+            {
+                @VesselLine("Area", position.Position.Area ?? "Open sea")
+                @VesselLine("Destination", PortText(position.Voyage.Destination))
+                @VesselLine("ETA", string.IsNullOrWhiteSpace(position.Voyage.Eta) ? "—" : position.Voyage.Eta)
+                @VesselLine("Last report", ReportText(position.Position.LastReportUtc))
+            }
+            else
+            {
+                <span class="ow-muted">@(PositionsLoading ? "Loading position…" : "Position not available")</span>
+            }
+        </text>;
+
+    private static RenderFragment VesselLine(string label, string value) =>
+        @<span class="ow-pair">
+            <span class="ow-muted">@label</span>
+            <span class="ow-vessel-value">@value</span>
+        </span>;
+
+    private static string CertificateDot(OwnerVesselResponse vessel)
+        => vessel.ExpiredCertificates > 0 ? "ow-dot--error"
+         : vessel.ExpiringCertificates > 0 ? "ow-dot--warning"
+         : "ow-dot--success";
+
+    // Says in words what the dot says in colour
+    private static string CertificateText(OwnerVesselResponse vessel)
+        => vessel.ExpiredCertificates > 0 ? $"{Count(vessel.ExpiredCertificates, "certificate")} expired"
+         : vessel.ExpiringCertificates > 0 ? $"{Count(vessel.ExpiringCertificates, "certificate")} expiring"
+         : "Certificates valid";
+
+    private static string VoyageText(OwnerVesselResponse vessel)
+    {
+        if (vessel.VoyageId is null) return "No voyage under way";
+
+        return vessel.DeparturePortName is null || vessel.ArrivalPortName is null
+            ? vessel.VoyageNumber ?? "—"
+            : $"{vessel.VoyageNumber}, {vessel.DeparturePortName} to {vessel.ArrivalPortName}";
+    }
+
+    private static string PortText(PortReference? port)
+        => port is null ? "—"
+         : string.IsNullOrWhiteSpace(port.Country) ? port.Name
+         : $"{port.Name}, {port.Country}";
+
+    private static string ReportText(DateTime? utc)
+        => utc is DateTime time ? $"{time.ToString("d MMM, HH:mm", CultureInfo.InvariantCulture)} UTC" : "Unknown";
 
     private static string ChangeClass(decimal change, bool upIsGood)
         => Math.Round(change) == 0 ? "" : change > 0 == upIsGood ? "ow-success" : "ow-error";
@@ -366,5 +442,66 @@
     .ow-line-text {
         flex: 1;
         min-width: 0;
+    }
+
+    /* ── Fleet ─────────────────────────────────────────────── */
+    .ow-fleet {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+        gap: 12px;
+    }
+
+    .ow-page .ow-vessel {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 4px;
+        padding: 12px 16px;
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+    }
+
+        .ow-page .ow-vessel:hover {
+            border-color: var(--mud-palette-primary);
+        }
+
+    .ow-vessel-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+    }
+
+    .ow-vessel-name {
+        flex: 1;
+        min-width: 0;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .ow-vessel-value {
+        min-width: 0;
+        text-align: end;
+        overflow-wrap: anywhere;
+    }
+
+    .ow-dot {
+        flex-shrink: 0;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+
+    .ow-dot--error {
+        background-color: var(--mud-palette-error);
+    }
+
+    .ow-dot--warning {
+        background-color: var(--mud-palette-warning);
+    }
+
+    .ow-dot--success {
+        background-color: var(--mud-palette-success);
     }
 </style>

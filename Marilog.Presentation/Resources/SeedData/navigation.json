@@ -1,5 +1,12 @@
 [
   {
+    "title": "Owner",
+    "route": "/owner",
+    "icon": "Assessment",
+    "isActive": true,
+    "children": []
+  },
+  {
     "title": "Operations",
     "route": "/operations",
     "icon": "Dashboard",

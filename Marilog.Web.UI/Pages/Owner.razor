@@ -2,19 +2,24 @@
 @page "/owner"
 @using Marilog.Contracts.DTOs.Responses
 @using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Contracts.Interfaces.Services.VesselPositions
 @using Marilog.Kernel.Enumerations
 @using Marilog.Kernel.Enums
 @using Marilog.Shared.UI.Pages.Owner
 @using Microsoft.AspNetCore.Components.Authorization
 @using MudBlazor
 @inject IOwnerDashboardService OwnerService
+@inject IVesselPositionService PositionService
 @inject NavigationManager Nav
 
 @if (_data is not null)
 {
     <SharedOwnerPage Data="_data"
                      AttentionLinks="_attentionLinks"
-                     OnCompanyClick="OnCompanyClicked" />
+                     Positions="_positions"
+                     PositionsLoading="_positionsLoading"
+                     OnCompanyClick="OnCompanyClicked"
+                     OnVesselClick="OnVesselClicked" />
 }
 else if (_failed)
 {
@@ -31,6 +36,8 @@ else
 
     private OwnerDashboardResponse? _data;
     private bool _failed;
+    private IReadOnlyDictionary<int, VesselPositionResponse> _positions = new Dictionary<int, VesselPositionResponse>();
+    private bool _positionsLoading;
     private Dictionary<OwnerAttentionKind, string> _attentionLinks = [];
 
     protected override async Task OnInitializedAsync()
@@ -52,10 +59,55 @@ else
         {
             Console.WriteLine($"Owner page load failed: {ex.Message}");
             _failed = true;
+            return;
         }
+
+        // The figures are on screen first; the positions follow
+        await LoadPositionsAsync(_data.Vessels);
     }
 
+    private async Task LoadPositionsAsync(IReadOnlyList<OwnerVesselResponse> vessels)
+    {
+        _positionsLoading = true;
+        StateHasChanged();
+
+        // At most 3 requests at a time, so VesselFinder isn't hit with the whole fleet at once
+        using var gate = new SemaphoreSlim(3);
+
+        async Task<(int VesselId, VesselPositionResponse? Position)> FetchAsync(OwnerVesselResponse vessel)
+        {
+            if (!TryGetImo(vessel.IMONumber, out var imo)) return (vessel.Id, null);
+
+            await gate.WaitAsync();
+            try
+            {
+                return (vessel.Id, await PositionService.GetByImoAsync(imo));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Position for {vessel.Name} failed: {ex.Message}");
+                return (vessel.Id, null);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }
+
+        var results = await Task.WhenAll(vessels.Select(FetchAsync));
+
+        _positions = results
+            .Where(r => r.Position is not null)
+            .ToDictionary(r => r.VesselId, r => r.Position!);
+        _positionsLoading = false;
+        StateHasChanged();
+    }
+
+    private static bool TryGetImo(string? raw, out int imo)
+        => int.TryParse(raw?.Trim(), out imo) && imo is >= 1000000 and <= 9999999;
+
     private void OnCompanyClicked(int id) => Nav.NavigateTo($"/companies/{id}");
+    private void OnVesselClicked(int id) => Nav.NavigateTo($"/vessels/{id}");
 
     // Only the pages this user can open; a line without a link is shown as plain text.
     private static Dictionary<OwnerAttentionKind, string> BuildAttentionLinks(EffectivePermissions permissions)

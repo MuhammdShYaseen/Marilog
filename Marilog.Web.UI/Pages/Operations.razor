@@ -4,8 +4,11 @@
 @using Marilog.Contracts.DTOs.Responses
 @using Marilog.Contracts.Interfaces.Services.SystemServices
 @using Marilog.Contracts.Interfaces.Services.VesselPositions
+@using Marilog.Kernel.Enumerations
+@using Marilog.Kernel.Enums
 @using Marilog.Shared.UI.Components.Fleet
 @using Marilog.Shared.UI.Pages.Dashboard
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.JSInterop
 @using MudBlazor
 
@@ -52,6 +55,8 @@ else
 }
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
     private OperationsDashboardResponse? _data;
     private bool _loading = true;
 
@@ -84,6 +89,12 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        if (await OpensOwnerPageAsync())
+        {
+            Nav.NavigateTo("/owner", replace: true);
+            return;
+        }
+
         try
         {
             _data = await DashboardService.GetAsync();
@@ -104,6 +115,16 @@ else
 
         StateHasChanged();
         await Task.WhenAll(LoadTickerAsync(), LoadFleetAsync());
+    }
+
+    // The start address "/" belongs to the owner page for an owner; "/operations" always stays here.
+    // A super admin holds every permission, so that alone doesn't make them the owner.
+    private async Task<bool> OpensOwnerPageAsync()
+    {
+        if (Nav.ToBaseRelativePath(Nav.Uri) != "" || AuthState is null) return false;
+
+        var permissions = (await AuthState).User.GetPermissions();
+        return permissions.Can(AppScreen.OwnerDashboard) && !permissions.IsSuperAdmin;
     }
 
     private void OnVoyageClicked(int id) => Nav.NavigateTo($"/voyages/{id}");
