@@ -11,6 +11,7 @@
 @inject IOwnerDashboardService OwnerService
 @inject IVesselPositionService PositionService
 @inject NavigationManager Nav
+@inject ISnackbar Snackbar
 
 @if (_data is not null)
 {
@@ -18,6 +19,10 @@
                      AttentionLinks="_attentionLinks"
                      Positions="_positions"
                      PositionsLoading="_positionsLoading"
+                     MonthVesselId="_monthVesselId"
+                     VesselMonth="_vesselMonth"
+                     MonthLoading="_monthLoading"
+                     OnMonthVesselSelected="SelectMonthVesselAsync"
                      OnCompanyClick="OnCompanyClicked"
                      OnVesselClick="OnVesselClicked" />
 }
@@ -38,6 +43,11 @@ else
     private bool _failed;
     private IReadOnlyDictionary<int, VesselPositionResponse> _positions = new Dictionary<int, VesselPositionResponse>();
     private bool _positionsLoading;
+
+    // The month card: one vessel, or null = all vessels
+    private int? _monthVesselId;
+    private OwnerMonthResponse? _vesselMonth;
+    private bool _monthLoading;
     private Dictionary<OwnerAttentionKind, string> _attentionLinks = [];
 
     protected override async Task OnInitializedAsync()
@@ -101,6 +111,43 @@ else
             .ToDictionary(r => r.VesselId, r => r.Position!);
         _positionsLoading = false;
         StateHasChanged();
+    }
+
+    private async Task SelectMonthVesselAsync(int? vesselId)
+    {
+        if (vesselId == _monthVesselId) return;
+        _monthVesselId = vesselId;
+
+        // All vessels: already loaded with the page
+        if (vesselId is not int id)
+        {
+            _vesselMonth = null;
+            _monthLoading = false;
+            return;
+        }
+
+        _monthLoading = true;
+        try
+        {
+            var month = await OwnerService.GetVesselMonthAsync(id);
+
+            // Ignore the answer if another vessel was picked meanwhile
+            if (_monthVesselId == id) _vesselMonth = month;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Month of vessel {id} failed: {ex.Message}");
+            if (_monthVesselId != id) return;
+
+            // Back to all vessels, so the figures never stand under the wrong name
+            _monthVesselId = null;
+            _vesselMonth = null;
+            Snackbar.Add("The vessel's figures could not be loaded.", Severity.Error);
+        }
+        finally
+        {
+            if (_monthVesselId == id || _monthVesselId is null) _monthLoading = false;
+        }
     }
 
     private static bool TryGetImo(string? raw, out int imo)

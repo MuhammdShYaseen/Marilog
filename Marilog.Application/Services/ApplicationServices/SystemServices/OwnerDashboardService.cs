@@ -40,19 +40,13 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         {
             // Sequential execution: the services share one DbContext
 
-            var baseCurrency = await _currencyService.GetBaseCurrencyAsync(ct)
-                ?? throw new InvalidOperationException("Base currency is not set.");
-            var usdRate = baseCurrency.ExchangeRate;
+            var usdRate = await GetUsdRateAsync(ct);
 
             var aging = await _documentService.GetAgingAsync(ct);
             var owedToUs = ToBalance(aging.Revenues, usdRate);
             var weOwe = ToBalance(aging.Expenses, usdRate);
 
-            // AddMonths stops at the last day of a shorter month: 31 Mar is compared with 28 Feb
-            var today = DateOnly.FromDateTime(DateTime.Today);
-            var monthStart = new DateOnly(today.Year, today.Month, 1);
-            var thisPeriod = await GetPeriodAsync(monthStart, today, usdRate, ct);
-            var previousPeriod = await GetPeriodAsync(monthStart.AddMonths(-1), today.AddMonths(-1), usdRate, ct);
+            var month = await GetMonthAsync([], usdRate, ct);
 
             var vessels = await _vesselService.GetActiveAsync(ct);
             var voyages = await _voyageService.GetByStatusAsync(VoyageStatus.UNDERWAY, ct);
@@ -76,10 +70,34 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 CurrencyCode = Currency.PivotCurrencyCode,
                 OwedToUs = owedToUs,
                 WeOwe = weOwe,
-                ThisPeriod = thisPeriod,
-                PreviousPeriod = previousPeriod,
+                ThisPeriod = month.ThisPeriod,
+                PreviousPeriod = month.PreviousPeriod,
                 Attention = attention.Where(a => a.Count > 0).Take(MaxAttentionLines).ToList(),
                 Vessels = vessels.Select(v => ToVessel(v, voyages.FirstOrDefault(x => x.VesselId == v.Id))).ToList()
+            };
+        }
+
+        public async Task<OwnerMonthResponse> GetVesselMonthAsync(int vesselId, CancellationToken ct = default)
+            => await GetMonthAsync([vesselId], await GetUsdRateAsync(ct), ct);
+
+        private async Task<decimal> GetUsdRateAsync(CancellationToken ct)
+        {
+            var baseCurrency = await _currencyService.GetBaseCurrencyAsync(ct)
+                ?? throw new InvalidOperationException("Base currency is not set.");
+            return baseCurrency.ExchangeRate;
+        }
+
+        // The 1st of this month to today, and the same days of last month. No vessel ids = everything.
+        private async Task<OwnerMonthResponse> GetMonthAsync(List<int> vesselIds, decimal usdRate, CancellationToken ct)
+        {
+            // AddMonths stops at the last day of a shorter month: 31 Mar is compared with 28 Feb
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var monthStart = new DateOnly(today.Year, today.Month, 1);
+
+            return new OwnerMonthResponse
+            {
+                ThisPeriod = await GetPeriodAsync(monthStart, today, vesselIds, usdRate, ct),
+                PreviousPeriod = await GetPeriodAsync(monthStart.AddMonths(-1), today.AddMonths(-1), vesselIds, usdRate, ct)
             };
         }
 
@@ -108,12 +126,12 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
         // Same figures as the documents and payments reports: asset purchases and sales stay out,
         // office payroll is an expense, and an offset between two documents is not money moving.
-        private async Task<OwnerPeriodResponse> GetPeriodAsync(DateOnly from, DateOnly to, decimal usdRate, CancellationToken ct)
+        private async Task<OwnerPeriodResponse> GetPeriodAsync(DateOnly from, DateOnly to, List<int> vesselIds, decimal usdRate, CancellationToken ct)
         {
             var report = await _documentService.GetFilteredDocsReportAsync(
-                new DocumentFilterOptions { FromDate = from, ToDate = to }, ct);
+                new DocumentFilterOptions { FromDate = from, ToDate = to, VesselIds = vesselIds }, ct);
             var payments = await _paymentService.GetPaymentsReportAsync(
-                new FilterPaymentOptionsRequest { FromDate = from, ToDate = to }, ct);
+                new FilterPaymentOptionsRequest { FromDate = from, ToDate = to, VesselIds = vesselIds }, ct);
 
             return new OwnerPeriodResponse
             {

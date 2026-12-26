@@ -18,24 +18,34 @@
         <div class="ow-head">
             <span class="ow-head-title">
                 <MudIcon Icon="@Icons.Material.Filled.BarChart" Size="Size.Small" />
-                <span>Revenue this month</span>
+                <span>Revenue this month@(MonthVesselName is null ? "" : $", {MonthVesselName}")</span>
             </span>
-            <span class="ow-total">@Money(Data.ThisPeriod.Revenue)</span>
-            <span class="ow-head-sub">@PeriodLabel(Data.ThisPeriod), compared with @PeriodLabel(Data.PreviousPeriod)</span>
+            <span class="ow-total @(MonthLoading ? "ow-loading" : "")">@Money(ThisPeriod.Revenue)</span>
+            <span class="ow-head-sub">@PeriodLabel(ThisPeriod), compared with @PeriodLabel(PreviousPeriod)</span>
         </div>
-        <div class="ow-body">
-            <div class="ow-muted">Invoices issued, paid or not</div>
-            @MonthFigure("Revenue", Data.ThisPeriod.Revenue, Data.PreviousPeriod.Revenue, true)
-            @MonthFigure("Expenses", Data.ThisPeriod.Expenses, Data.PreviousPeriod.Expenses, false)
-            @MonthFigure("Profit", Data.ThisPeriod.Profit, Data.PreviousPeriod.Profit, true)
+        @if (Data.Vessels.Count > 1)
+        {
+            <div class="ow-chips" role="group" aria-label="Vessel">
+                @VesselChip(null, "All vessels")
+                @foreach (var vessel in Data.Vessels)
+                {
+                    @VesselChip(vessel.Id, vessel.Name)
+                }
+            </div>
+        }
+        <div class="ow-body @(MonthLoading ? "ow-loading" : "")" aria-busy="@(MonthLoading ? "true" : "false")">
+            <div class="ow-muted">Invoices issued, paid or not@(MonthVesselName is null ? "" : ". Invoices with no vessel are only in \"All vessels\"")</div>
+            @MonthFigure("Revenue", ThisPeriod.Revenue, PreviousPeriod.Revenue, true)
+            @MonthFigure("Expenses", ThisPeriod.Expenses, PreviousPeriod.Expenses, false)
+            @MonthFigure("Profit", ThisPeriod.Profit, PreviousPeriod.Profit, true)
             <div class="ow-legend">
-                <span><span class="ow-key ow-fill--main"></span>@PeriodLabel(Data.ThisPeriod)</span>
-                <span><span class="ow-key ow-fill--quiet"></span>@PeriodLabel(Data.PreviousPeriod)</span>
+                <span><span class="ow-key ow-fill--main"></span>@PeriodLabel(ThisPeriod)</span>
+                <span><span class="ow-key ow-fill--quiet"></span>@PeriodLabel(PreviousPeriod)</span>
             </div>
             <div class="ow-cash">
                 <div class="ow-muted">Money that moved, whatever the invoice date. Ship purchases and sales are not included.</div>
-                @CashLine("Received", Icons.Material.Filled.SouthWest, Data.ThisPeriod.Received, Data.PreviousPeriod.Received)
-                @CashLine("Paid", Icons.Material.Filled.NorthEast, Data.ThisPeriod.Paid, Data.PreviousPeriod.Paid)
+                @CashLine("Received", Icons.Material.Filled.SouthWest, ThisPeriod.Received, PreviousPeriod.Received)
+                @CashLine("Paid", Icons.Material.Filled.NorthEast, ThisPeriod.Paid, PreviousPeriod.Paid)
             </div>
         </div>
     </section>
@@ -99,7 +109,19 @@
     [Parameter] public EventCallback<int> OnCompanyClick { get; set; }
     [Parameter] public EventCallback<int> OnVesselClick { get; set; }
 
+    /// <summary>The vessel of the month card; null = all vessels.</summary>
+    [Parameter] public int? MonthVesselId { get; set; }
+
+    /// <summary>The month of that vessel. While null, the card shows the figures of all vessels.</summary>
+    [Parameter] public OwnerMonthResponse? VesselMonth { get; set; }
+    [Parameter] public bool MonthLoading { get; set; }
+    [Parameter] public EventCallback<int?> OnMonthVesselSelected { get; set; }
+
     private const int TopCompanies = 3;
+
+    private OwnerPeriodResponse ThisPeriod => VesselMonth?.ThisPeriod ?? Data.ThisPeriod;
+    private OwnerPeriodResponse PreviousPeriod => VesselMonth?.PreviousPeriod ?? Data.PreviousPeriod;
+    private string? MonthVesselName => Data.Vessels.FirstOrDefault(v => v.Id == MonthVesselId)?.Name;
 
     private bool _owedExpanded;
     private bool _oweExpanded;
@@ -189,7 +211,7 @@
     // All six bars share one scale, so revenue, expenses and profit can be compared by eye.
     private RenderFragment MonthFigure(string label, decimal now, decimal before, bool upIsGood)
     {
-        var scale = new[] { Data.ThisPeriod, Data.PreviousPeriod }
+        var scale = new[] { ThisPeriod, PreviousPeriod }
             .SelectMany(p => new[] { p.Revenue, p.Expenses, p.Profit })
             .Max(Math.Abs);
 
@@ -199,11 +221,16 @@
                     <span>@label</span>
                     <span class="ow-figure-value @(now < 0 ? "ow-error" : "")">@Money(now)</span>
                 </div>
-                <div class="ow-bar @(now < 0 ? "ow-fill--error" : "ow-fill--main")" style="width:@Share(now, scale)" title="@PeriodLabel(Data.ThisPeriod): @Money(now)"></div>
-                <div class="ow-bar ow-fill--quiet" style="width:@Share(before, scale)" title="@PeriodLabel(Data.PreviousPeriod): @Money(before)"></div>
+                <div class="ow-bar @(now < 0 ? "ow-fill--error" : "ow-fill--main")" style="width:@Share(now, scale)" title="@PeriodLabel(ThisPeriod): @Money(now)"></div>
+                <div class="ow-bar ow-fill--quiet" style="width:@Share(before, scale)" title="@PeriodLabel(PreviousPeriod): @Money(before)"></div>
                 <div class="ow-change @ChangeClass(now, before, upIsGood)">@ChangeText(now, before)</div>
             </div>;
     }
+
+    private RenderFragment VesselChip(int? vesselId, string name) =>
+        @<button type="button" class="ow-chip @(vesselId == MonthVesselId ? "ow-chip--on" : "")"
+                 aria-pressed="@(vesselId == MonthVesselId ? "true" : "false")"
+                 @onclick="() => OnMonthVesselSelected.InvokeAsync(vesselId)">@name</button>;
 
     private RenderFragment CashLine(string label, string icon, decimal now, decimal before) =>
         @<div class="ow-pair ow-cash-line">
@@ -322,10 +349,15 @@
     // "62% more than 1–26 Nov". A percentage says nothing next to a zero or a loss, so the amount is shown then.
     private string ChangeText(decimal now, decimal before)
     {
-        var period = PeriodLabel(Data.PreviousPeriod);
+        var period = PeriodLabel(PreviousPeriod);
         if (IsSame(now, before)) return $"About the same as {period}";
 
         var change = Math.Abs(now - before);
+
+        // A loss in both months: "more" would read as a bigger loss
+        if (now < 0 && before < 0)
+            return $"Loss is {Money(change)} {(now > before ? "smaller" : "bigger")} than {period}";
+
         var size = before > 0 && now >= 0 ? $"{Number(change / before * 100m)}%" : Money(change);
         return $"{size} {(now > before ? "more" : "less")} than {period}";
     }
@@ -575,14 +607,51 @@
     }
 
     /* ── This month ────────────────────────────────────────── */
+    /* Raised a little above the other cards */
+    .ow-month {
+        box-shadow: var(--mud-elevation-6);
+    }
+
     .ow-month > .ow-body {
         flex: 1;
         justify-content: space-between;
         gap: 16px;
     }
 
-    .ow-figure {
+    .ow-chips {
         display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 16px 20px 0;
+    }
+
+    .ow-page .ow-chips .ow-chip {
+        width: auto;
+        min-height: 36px;
+        padding: 0 14px;
+        font-size: .8125rem;
+        font-weight: 600;
+        border: 1px solid var(--mud-palette-lines-inputs);
+        border-radius: 18px;
+    }
+
+        .ow-page .ow-chips .ow-chip:hover {
+            border-color: var(--mud-palette-primary);
+        }
+
+    .ow-page .ow-chips .ow-chip--on {
+        color: var(--mud-palette-primary-text);
+        background-color: var(--mud-palette-primary);
+        border-color: var(--mud-palette-primary);
+    }
+
+    /* The old figures fade until the vessel's own arrive */
+    .ow-loading {
+        opacity: .35;
+        transition: opacity .15s ease;
+    }
+
+    .ow-figure {        display: flex;
         flex-direction: column;
         gap: 4px;
     }
@@ -815,6 +884,19 @@
     @@container (min-width: 1100px) {
         .ow-grid {
             grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        /* The month stands in the middle, between what comes in and what goes out */
+        .ow-grid > * {
+            order: 2;
+        }
+
+        .ow-grid > :first-child {
+            order: 0;
+        }
+
+        .ow-grid > .ow-month {
+            order: 1;
         }
 
         .ow-month,

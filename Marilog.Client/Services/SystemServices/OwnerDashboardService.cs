@@ -15,5 +15,11 @@ namespace Marilog.Client.Services.SystemServices
             var response = await _http.GetCheckedAsync<ApiResponse<OwnerDashboardResponse>>("api/owner/dashboard", ct);
             return response!.Data!;
         }
+
+        public async Task<OwnerMonthResponse> GetVesselMonthAsync(int vesselId, CancellationToken ct = default)
+        {
+            var response = await _http.GetCheckedAsync<ApiResponse<OwnerMonthResponse>>($"api/owner/dashboard/month/{vesselId}", ct);
+            return response!.Data!;
+        }
     }
 }

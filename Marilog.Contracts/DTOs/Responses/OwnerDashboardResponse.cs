@@ -38,6 +38,13 @@ namespace Marilog.Contracts.DTOs.Responses
         public decimal Overdue { get; set; }
     }
 
+    // The month's figures of one vessel
+    public class OwnerMonthResponse
+    {
+        public OwnerPeriodResponse ThisPeriod { get; set; } = new();
+        public OwnerPeriodResponse PreviousPeriod { get; set; } = new();
+    }
+
     public class OwnerPeriodResponse
     {
         public DateOnly From { get; set; }

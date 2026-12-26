@@ -22,5 +22,10 @@ namespace Marilog.Presentation.Controllers.SystemControllers
         [HttpGet]
         public async Task<ActionResult<ApiResponse<OwnerDashboardResponse>>> Get(CancellationToken ct)
             => Ok(ApiResponse<OwnerDashboardResponse>.Ok(await _service.GetAsync(ct)));
+
+        [RequirePermission(AppScreen.OwnerDashboard)]
+        [HttpGet("month/{vesselId:int}")]
+        public async Task<ActionResult<ApiResponse<OwnerMonthResponse>>> GetVesselMonth(int vesselId, CancellationToken ct)
+            => Ok(ApiResponse<OwnerMonthResponse>.Ok(await _service.GetVesselMonthAsync(vesselId, ct)));
     }
 }
