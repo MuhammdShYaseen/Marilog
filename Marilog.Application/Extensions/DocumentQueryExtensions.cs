@@ -1,5 +1,6 @@
 ﻿using Marilog.Domain.Entities.SystemEntities;
 using Marilog.Kernel.Enums;
+using Marilog.Kernel.Rules;
 
 namespace Marilog.Application.Extensions
 {
@@ -31,7 +32,8 @@ namespace Marilog.Application.Extensions
             };
         }
 
-        // Due filter: only documents that still owe money and have a due date.
+        // Due filter: only documents that still owe money.
+        // Same rule as DocumentDueRules.EffectiveDue, written out because EF can't translate it.
         internal static IQueryable<Document> WhereDue(
             this IQueryable<Document> query, DueStatus? status, int dueSoonDays)
         {
@@ -40,16 +42,26 @@ namespace Marilog.Application.Extensions
             var today = DateOnly.FromDateTime(DateTime.Today);
             var soon = today.AddDays(dueSoonDays);
 
+            // The same limits for documents with no due date, compared with DocDate
+            var undatedToday = today.AddDays(-DocumentDueRules.DefaultDueDays);
+            var undatedSoon = soon.AddDays(-DocumentDueRules.DefaultDueDays);
+
             query = query.Where(x =>
-                x.DocDue != null &&
                 (x.Payments.Sum(p => (decimal?)p.PaidAmount) ?? 0m)
                 < x.TotalAmount + (x.Adjustments.Sum(a => (decimal?)a.Amount) ?? 0m));
 
             return status switch
             {
-                DueStatus.Overdue => query.Where(x => x.DocDue < today),
-                DueStatus.DueToday => query.Where(x => x.DocDue == today),
-                DueStatus.DueSoon => query.Where(x => x.DocDue >= today && x.DocDue <= soon),
+                DueStatus.Overdue => query.Where(x =>
+                    x.DocDue < today || (x.DocDue == null && x.DocDate < undatedToday)),
+
+                DueStatus.DueToday => query.Where(x =>
+                    x.DocDue == today || (x.DocDue == null && x.DocDate == undatedToday)),
+
+                DueStatus.DueSoon => query.Where(x =>
+                    (x.DocDue >= today && x.DocDue <= soon) ||
+                    (x.DocDue == null && x.DocDate >= undatedToday && x.DocDate <= undatedSoon)),
+
                 _ => query
             };
         }

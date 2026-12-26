@@ -8,6 +8,7 @@ using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Marilog.Domain.Entities.SystemEntities;
 using Marilog.Domain.Interfaces.Repositories;
 using Marilog.Kernel.Enums;
+using Marilog.Kernel.Rules;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 
@@ -431,11 +432,11 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
             var payables = open
                      .Where(x => x.Side is FinancialSide.Expense or FinancialSide.AssetPurchase)
-                                .Select(x => (x.SupplierId, x.SupplierName, x.BuyerId, x.DocDue ?? x.DocDate, x.Remaining * x.ExchangeRate / baseRate.ExchangeRate));
+                                .Select(x => (x.SupplierId, x.SupplierName, x.BuyerId, DocumentDueRules.EffectiveDue(x.DocDate, x.DocDue), x.Remaining * x.ExchangeRate / baseRate.ExchangeRate));
 
             var receivables = open
                      .Where(x => x.Side is FinancialSide.Revenue or FinancialSide.AssetSale)
-                                .Select(x => (x.BuyerId, x.BuyerName, x.SupplierId, x.DocDue ?? x.DocDate, x.Remaining * x.ExchangeRate / baseRate.ExchangeRate));
+                                .Select(x => (x.BuyerId, x.BuyerName, x.SupplierId, DocumentDueRules.EffectiveDue(x.DocDate, x.DocDue), x.Remaining * x.ExchangeRate / baseRate.ExchangeRate));
 
             return new AgingReport
             {
@@ -447,7 +448,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         }
 
         // Groups open amounts by company and puts each one in a bucket by days past due.
-        // A document with no due date is treated as due on its document date.
+        // Documents with no due date are due 30 days after their document date.
         private static List<AgingRow> BuildAging(IEnumerable<(int? CompanyId, string? CompanyName, int? OtherPartyId, DateOnly Due, decimal Amount)> docs, DateOnly today)
         {
             return docs
@@ -707,6 +708,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             {
                 Id = document.Id,
                 DocNumber = document.DocNumber,
+                DocDate = document.DocDate,
                 TotalAmount = document.TotalAmount,
                 NetAmount = document.TotalAmount,
                 SupplierId = document.SupplierId,
@@ -759,6 +761,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 .Select(doc => new DocumentResponse
                 {
                     DocNumber = doc.DocNumber,
+                    DocDate = doc.DocDate,
+                    DocDue = doc.DocDue,
                     TotalAmount = doc.TotalAmount,
                     NetAmount = doc.TotalAmount,
                     SupplierId = doc.SupplierId,

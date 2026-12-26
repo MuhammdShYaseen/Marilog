@@ -4,6 +4,7 @@ using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Marilog.Domain.Entities.SystemEntities;
 using Marilog.Domain.Interfaces.Repositories;
 using Marilog.Kernel.Enums;
+using Marilog.Kernel.Rules;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marilog.Application.Services.ApplicationServices.SystemServices
@@ -78,15 +79,21 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         // ── Unpaid documents by due date ─────────────────────────────────────────
         private async Task AddDocumentsAsync(DateOnly from, DateOnly to, List<CalendarItemResponse> items, CancellationToken ct)
         {
+            // No due date: due 30 days after the document date (DocumentDueRules)
+            var undatedFrom = from.AddDays(-DocumentDueRules.DefaultDueDays);
+            var undatedTo = to.AddDays(-DocumentDueRules.DefaultDueDays);
+
             var rows = await _documents.Query()
                 .AsNoTracking()
                 .Where(d => d.IsActive && d.Side != FinancialSide.None
-                         && d.DocDue != null && d.DocDue >= from && d.DocDue <= to)
+                         && ((d.DocDue >= from && d.DocDue <= to)
+                          || (d.DocDue == null && d.DocDate >= undatedFrom && d.DocDate <= undatedTo)))
                 .Select(d => new
                 {
                     d.Id,
                     d.DocNumber,
-                    Due = d.DocDue!.Value,
+                    d.DocDate,
+                    d.DocDue,
                     d.Side,
                     d.Currency.CurrencyCode,
                     SupplierName = d.Supplier != null ? d.Supplier.CompanyName : null,
@@ -102,7 +109,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 var owedToUs = d.Side is FinancialSide.Revenue or FinancialSide.AssetSale;
                 items.Add(new CalendarItemResponse
                 {
-                    Date = d.Due,
+                    Date = DocumentDueRules.EffectiveDue(d.DocDate, d.DocDue),
                     Kind = CalendarItemKind.DocumentDue,
                     Title = $"{d.DocNumber} due",
                     Detail = $"{(owedToUs ? "Owed to us" : "We owe")} {d.Remaining:N2} {d.CurrencyCode}"

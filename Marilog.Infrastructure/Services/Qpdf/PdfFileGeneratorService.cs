@@ -693,7 +693,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
                         });
 
                         col.Item().Element(c => NoteLine(c,
-                            "Columns are days past the due date. Documents with no due date are counted from their document date."));
+                            "Columns are days past the due date. Documents with no due date are due 30 days after their document date."));
 
                         AgingSection(col, "Expenses", "Supplier", report.Expenses);
                         AgingSection(col, "Revenues", "Buyer", report.Revenues);
@@ -705,8 +705,7 @@ namespace Marilog.Infrastructure.Services.Qpdf
             return Task.FromResult(bytes);
         }
 
-        // "> 30 days" instead of "overdue": a document with no due date counts from its own date,
-        // so 1–30 days is often just normal payment terms.
+        // More than 30 days past the due date. The 1-30 days bucket is late too, but it is not in this figure.
         private static decimal Over30Days(AgingRow r) => r.Days31To60 + r.Days61To90 + r.Over90;
 
         // One aging table with a total row; zero cells stay empty so late amounts stand out.

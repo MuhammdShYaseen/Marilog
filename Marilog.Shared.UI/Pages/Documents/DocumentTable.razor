@@ -205,12 +205,12 @@
                     </CellTemplate>
                 </TemplateColumn>
 
-                <TemplateColumn Title="Due" SortBy="x => x.DocDue"
+                <TemplateColumn Title="Due" SortBy="x => x.EffectiveDue"
                                 HeaderStyle="width:120px; overflow:hidden" CellStyle="width:120px; overflow:hidden">
                     <CellTemplate>
                         @if (DocumentStatusDisplay.Due(context.Item) is { } due)
                         {
-                            <MudTooltip Text="@context.Item.DocDue?.ToString("dd MMM yyyy")">
+                            <MudTooltip Text="@context.Item.EffectiveDue.ToString("dd MMM yyyy")">
                                 <MudText Typo="Typo.body2" Color="@due.Color" Style="font-weight:600">@due.Text</MudText>
                             </MudTooltip>
                         }

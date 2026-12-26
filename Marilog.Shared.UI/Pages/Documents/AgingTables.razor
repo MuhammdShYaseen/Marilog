@@ -16,7 +16,7 @@ else
 {
     <MudText Typo="Typo.caption" Class="mb-2 d-block">
         As of @Report.AsOf.ToString("dd MMM yyyy") — amounts in @Report.BaseCurrencyCode.
-        Documents with no due date are counted from their document date.
+        Documents with no due date are due 30 days after their document date.
     </MudText>
 
     @foreach (var (title, party, rows, isExpense) in new[]

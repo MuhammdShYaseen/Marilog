@@ -2,6 +2,7 @@
 using Marilog.Domain.Entities.SystemEntities;
 using Marilog.Domain.Interfaces.Repositories;
 using Marilog.Kernel.Enums;
+using Marilog.Kernel.Rules;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marilog.Application.Services.ApplicationServices.NotifiServices
@@ -82,13 +83,20 @@ namespace Marilog.Application.Services.ApplicationServices.NotifiServices
             var ids = docWatches.Select(w => w.EntityId).Distinct().ToList();
             var lastDay = today.AddDays(DocumentDueSoonDays);
 
+            // No due date: due 30 days after the document date (DocumentDueRules).
+            // Documents with no side owe nothing, so they never become due on their own.
+            var undatedLastDay = lastDay.AddDays(-DocumentDueRules.DefaultDueDays);
+
             var documents = await _documents.Query()
                 .AsNoTracking()
-                .Where(d => ids.Contains(d.Id) && d.IsActive && d.DocDue != null && d.DocDue <= lastDay)
+                .Where(d => ids.Contains(d.Id) && d.IsActive
+                         && (d.DocDue <= lastDay
+                          || (d.DocDue == null && d.Side != FinancialSide.None && d.DocDate <= undatedLastDay)))
                 .Select(d => new
                 {
                     d.Id,
-                    Due = d.DocDue!.Value,
+                    d.DocDate,
+                    d.DocDue,
                     d.Currency.CurrencyCode,
                     Balance = d.TotalAmount
                               + (d.Adjustments.Sum(a => (decimal?)a.Amount) ?? 0m)
@@ -98,12 +106,13 @@ namespace Marilog.Application.Services.ApplicationServices.NotifiServices
 
             foreach (var d in documents.Where(d => d.Balance > 0))
             {
-                var days = d.Due.DayNumber - today.DayNumber;
+                var due = DocumentDueRules.EffectiveDue(d.DocDate, d.DocDue);
+                var days = due.DayNumber - today.DayNumber;
                 var (stage, phrase) = days switch
                 {
-                    < 0 => ("overdue", $"overdue since {d.Due:dd MMM yyyy}"),
+                    < 0 => ("overdue", $"overdue since {due:dd MMM yyyy}"),
                     0 => ("today", "due today"),
-                    _ => ("soon", $"due in {Days(days)} ({d.Due:dd MMM yyyy})")
+                    _ => ("soon", $"due in {Days(days)} ({due:dd MMM yyyy})")
                 };
 
                 foreach (var w in docWatches.Where(w => w.EntityId == d.Id))
@@ -112,7 +121,7 @@ namespace Marilog.Application.Services.ApplicationServices.NotifiServices
                         $"{w.Title}: {phrase}, balance {d.Balance:N2} {d.CurrencyCode}",
                         EntityType.Document,
                         d.Id,
-                        $"due:doc:{d.Id}:{stage}:{d.Due:yyyyMMdd}"));
+                        $"due:doc:{d.Id}:{stage}:{due:yyyyMMdd}"));
             }
         }
 

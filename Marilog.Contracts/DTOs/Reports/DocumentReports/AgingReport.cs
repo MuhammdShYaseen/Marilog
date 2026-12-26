@@ -1,7 +1,7 @@
 ﻿namespace Marilog.Contracts.DTOs.Reports.DocumentReports
 {
     // Open balances as of today, split by how late they are. Base currency. No filters.
-    // A document with no due date counts as due on its document date.
+    // Documents with no due date are due 30 days after their document date.
     public class AgingReport
     {
         public DateOnly AsOf { get; set; }

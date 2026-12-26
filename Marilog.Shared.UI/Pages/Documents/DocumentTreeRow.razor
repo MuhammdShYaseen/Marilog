@@ -87,7 +87,7 @@
     <MudTd Style="width:120px; overflow:hidden">
         @if (DocumentStatusDisplay.Due(Item) is { } due)
         {
-            <MudTooltip Text="@Item.DocDue?.ToString("dd MMM yyyy")">
+            <MudTooltip Text="@Item.EffectiveDue.ToString("dd MMM yyyy")">
                 <MudText Typo="Typo.body2" Color="@due.Color" Style="font-weight:600">@due.Text</MudText>
             </MudTooltip>
         }

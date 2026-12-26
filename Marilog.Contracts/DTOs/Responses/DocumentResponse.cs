@@ -1,4 +1,5 @@
 ﻿using Marilog.Kernel.Enums;
+using Marilog.Kernel.Rules;
 
 namespace Marilog.Contracts.DTOs.Responses
 {
@@ -70,5 +71,8 @@ namespace Marilog.Contracts.DTOs.Responses
         public string? VoyageNumber { get; set; }
         public string? VoyageSummary { get; set; }
         public DateOnly? DocDue { get; set; }
+
+        /// <summary>DocDue, or 30 days after DocDate when it is empty. Computed only, never saved.</summary>
+        public DateOnly EffectiveDue => DocumentDueRules.EffectiveDue(DocDate, DocDue);
     }
 }

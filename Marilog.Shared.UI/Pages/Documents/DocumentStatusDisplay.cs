@@ -25,15 +25,14 @@ namespace Marilog.Shared.UI.Pages.Documents
             };
         }
 
-        /// <summary>Null = nothing to show (no due date, non-financial, or already paid).</summary>
+        /// <summary>Null = nothing to show (non-financial or already paid).</summary>
         public static (string Text, Color Color)? Due(DocumentResponse d)
         {
-            if (d.DocDue is not DateOnly due
-                || d.Side == FinancialSide.None
+            if (d.Side == FinancialSide.None
                 || d.PaymentStatus == DocumentPaymentStatus.Paid)
                 return null;
 
-            var days = due.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
+            var days = d.EffectiveDue.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
 
             if (days < 0) return ($"{Days(-days)} overdue", Color.Error);
             if (days == 0) return ("Due today", Color.Warning);

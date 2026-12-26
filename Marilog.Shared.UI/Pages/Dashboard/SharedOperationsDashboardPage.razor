@@ -90,10 +90,10 @@
         </div>
         <div class="d-flex align-center gap-2">
             <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error">
-                @DueDocuments.Count(d => d.DocDue < Today) overdue
+                @DueDocuments.Count(d => d.EffectiveDue < Today) overdue
             </MudChip>
             <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">
-                @DueDocuments.Count(d => d.DocDue >= Today) due within @DueSoonDays days
+                @DueDocuments.Count(d => d.EffectiveDue >= Today) due within @DueSoonDays days
             </MudChip>
         </div>
     </div>
@@ -109,7 +109,7 @@
             <MudTh Class="text-right">Outstanding</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="Due date" Class="az-muted">@context.DocDue?.ToString("dd MMM yyyy")</MudTd>
+            <MudTd DataLabel="Due date" Class="az-muted">@context.EffectiveDue.ToString("dd MMM yyyy")</MudTd>
             <MudTd DataLabel="When">
                 @if (DocumentStatusDisplay.Due(context) is { } due)
                 {
@@ -364,7 +364,7 @@
                         <MudTd DataLabel="Due">
                             @if (DocumentStatusDisplay.Due(context.Document) is { } due)
                             {
-                                <MudTooltip Text="@context.Document.DocDue?.ToString("dd MMM yyyy")">
+                                <MudTooltip Text="@context.Document.EffectiveDue.ToString("dd MMM yyyy")">
                                     <MudText Typo="Typo.body2" Color="@due.Color" Style="font-weight:600">@due.Text</MudText>
                                 </MudTooltip>
                             }
@@ -709,15 +709,15 @@
     [Parameter] public IReadOnlyList<DocumentResponse>? FilteredDocuments { get; set; }
     [Parameter] public EventCallback<bool> OnShowFilteredDocumentsChanged { get; set; }
 
-    // Payments Due: open documents with a due date that has passed or falls within the next days.
+    // Payments Due: open documents whose due date has passed or falls within the next days.
     // Same 7-day window as the due-date notifications and the alerts above.
     private const int DueSoonDays = 7;
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
     private IReadOnlyList<DocumentResponse> DueDocuments =>
         Data?.Documents?
-            .Where(d => d.DocDue is not null && d.DocDue <= Today.AddDays(DueSoonDays) && Outstanding(d) > 0)
-            .OrderBy(d => d.DocDue)
+            .Where(d => d.EffectiveDue <= Today.AddDays(DueSoonDays) && Outstanding(d) > 0)
+            .OrderBy(d => d.EffectiveDue)
             .ToList()
         ?? [];
 

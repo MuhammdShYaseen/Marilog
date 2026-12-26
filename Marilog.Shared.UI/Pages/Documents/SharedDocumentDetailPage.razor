@@ -222,9 +222,9 @@ else
                         <div>
                             <div class="az-doc-label">Due date</div>
                             <div class="az-doc-value">
-                                @if (Document.DocDue is DateOnly due)
+                                @if (Document.DocDue is not null || !IsNonFinancial)
                                 {
-                                    <span>@due.ToString("dd MMM yyyy")</span>
+                                    <span>@Document.EffectiveDue.ToString("dd MMM yyyy")@(Document.DocDue is null ? " (30 days, automatic)" : "")</span>
                                     @if (DueState is { } state)
                                     {
                                         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@state.Color" Class="ma-0">
@@ -746,10 +746,10 @@ else
     {
         get
         {
-            if (Document?.DocDue is not DateOnly due || IsNonFinancial) return null;
+            if (Document is null || IsNonFinancial) return null;
             if (Document.IsFullyPaid) return ("Paid", Color.Success);
 
-            var days = due.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
+            var days = Document.EffectiveDue.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
             return days switch
             {
                 < 0 => ($"Overdue by {Days(-days)}", Color.Error),

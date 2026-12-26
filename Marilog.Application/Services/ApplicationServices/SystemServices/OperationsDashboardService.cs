@@ -80,10 +80,10 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 alerts.Add($"{expiredContracts.Count} crew contracts expired");
             }
 
-            // Only documents with a due date can be late; 7 days = same window as the due-date notifications
+            // Documents with no due date are due 30 days after their document date; 7 days = same window as the due-date notifications
             var todayDate = DateOnly.FromDateTime(today);
-            var overdueCount = unpaidDocuments.Count(d => d.DocDue < todayDate);
-            var dueSoonCount = unpaidDocuments.Count(d => d.DocDue >= todayDate && d.DocDue <= todayDate.AddDays(7));
+            var overdueCount = unpaidDocuments.Count(d => d.EffectiveDue < todayDate);
+            var dueSoonCount = unpaidDocuments.Count(d => d.EffectiveDue >= todayDate && d.EffectiveDue <= todayDate.AddDays(7));
 
             if (overdueCount > 0)
                 alerts.Add($"{overdueCount} documents overdue");

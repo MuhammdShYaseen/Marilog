@@ -509,7 +509,7 @@
         Paid = 2
     }
 
-    // Due filter: only documents that still have money owed and a due date.
+    // Due filter: only documents that still have money owed. No due date = due 30 days after the document date.
     public enum DueStatus
     {
         Overdue = 0,   // due date passed
