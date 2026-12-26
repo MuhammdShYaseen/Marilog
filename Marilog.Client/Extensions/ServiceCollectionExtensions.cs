@@ -50,6 +50,7 @@ namespace Marilog.Client.Extensions
             services.AddScoped<IDocumentTypeService, DocumentTypeService>();
             services.AddScoped<IOfficeService, OfficeService>();
             services.AddScoped<IOperationsDashboardService, OperationsDashboardService>();
+            services.AddScoped<IOwnerDashboardService, OwnerDashboardService>();
             services.AddScoped<IPersonService, PersonService>();
             services.AddScoped<IPortService, PortService>();
             services.AddScoped<IRankService, RankService>();

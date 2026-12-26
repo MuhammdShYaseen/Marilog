@@ -26,6 +26,9 @@
         public decimal Days61To90 { get; set; }
         public decimal Over90 { get; set; }
 
+        public decimal DueWithin30 { get; set; } // part of NotDue: due from today to 30 days ahead, not added to Total
+        public int OverdueCount { get; set; }    // documents past due
+
         public decimal Total => NotDue + Days1To30 + Days31To60 + Days61To90 + Over90;
     }
 }

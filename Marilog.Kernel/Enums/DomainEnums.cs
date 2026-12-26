@@ -97,7 +97,19 @@
         FinancialDashboard = 1,
         OperationalDashboard = 2,
         DataBackup = 3,
-        DataRestore = 4
+        DataRestore = 4,
+        OwnerDashboard = 5
+    }
+
+    // Lines of "Needs attention" on the owner page, in the order they are shown.
+    public enum OwnerAttentionKind
+    {
+        PayablesOverdue = 1,
+        ReceivablesOverdue = 2,
+        VesselsWithExpiredCertificates = 3,
+        UnallocatedMoney = 4,
+        CertificatesExpiring = 5,
+        ExpiredCrewContracts = 6
     }
     public enum PermissionTargetKind
     {

@@ -471,6 +471,9 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                         else if (daysLate <= 60) row.Days31To60 += d.Amount;
                         else if (daysLate <= 90) row.Days61To90 += d.Amount;
                         else row.Over90 += d.Amount;
+
+                        if (daysLate > 0) row.OverdueCount++;
+                        else if (daysLate >= -30) row.DueWithin30 += d.Amount;
                     }
 
                     return row;

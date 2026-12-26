@@ -30,6 +30,7 @@ namespace Marilog.Application
         {
             //----OperatorDashBoard--------------------------------------------------
             services.AddScoped<IOperationsDashboardService, OperationsDashboardService>();
+            services.AddScoped<IOwnerDashboardService, OwnerDashboardService>();
 
             // ── Lookups ───────────────────────────────────────────────────────────
             services.AddScoped<ICountryService, CountryService>();
