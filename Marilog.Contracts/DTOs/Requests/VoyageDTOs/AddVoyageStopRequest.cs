@@ -6,6 +6,9 @@
     DateTime? ArrivalDate = null,
     DateTime? DepartureDate = null,
     string? PurposeOfCall = null,
-    string? Notes = null
+    string? Notes = null,
+    DateTime? EstimatedArrival = null,
+    DateTime? OperationStart = null,
+    DateTime? OperationEnd = null
 );
 }

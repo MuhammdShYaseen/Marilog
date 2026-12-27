@@ -1,7 +1,9 @@
 
+@using Microsoft.JSInterop
 @using MudBlazor
 @using global::Marilog.Contracts.DTOs.Responses
 @using global::Marilog.Kernel.Enums
+@inject IJSRuntime JS
 @namespace Marilog.Shared.UI.Pages.Voyages
 
 @* ── Header ─────────────────────────────────────────────────────────────── *@
@@ -43,6 +45,24 @@
             Clear filters
         </MudButton>
     }
+    <div class="d-flex gap-1">
+        <MudButton Variant="@(_showTable ? Variant.Text : Variant.Outlined)"
+                   Color="@(_showTable ? Color.Default : Color.Primary)"
+                   Size="Size.Small"
+                   StartIcon="@Icons.Material.Outlined.DirectionsBoat"
+                   aria-pressed="@(_showTable ? "false" : "true")"
+                   OnClick="@(() => SetViewAsync(false))">
+            Live
+        </MudButton>
+        <MudButton Variant="@(_showTable ? Variant.Outlined : Variant.Text)"
+                   Color="@(_showTable ? Color.Primary : Color.Default)"
+                   Size="Size.Small"
+                   StartIcon="@Icons.Material.Outlined.TableRows"
+                   aria-pressed="@(_showTable ? "true" : "false")"
+                   OnClick="@(() => SetViewAsync(true))">
+            Table
+        </MudButton>
+    </div>
 </MudToolBar>
 
 @* ── Filters ────────────────────────────────────────────────────────────── *@
@@ -98,13 +118,23 @@
     }
 </div>
 
-@* ── Table ──────────────────────────────────────────────────────────────── *@
-<VoyageTable Voyages="Voyages"
-             IsLoading="IsLoading"
-             OnOpenClicked="OnOpenClicked"
-             OnEditClicked="OnEditClicked"
-             OnManageFilesClicked="OnManageFilesClicked"
-             OnDeleteClicked="OnDeleteClicked" />
+@* ── Live lanes / table ─────────────────────────────────────────────────── *@
+@if (_showTable)
+{
+    <VoyageTable Voyages="Voyages"
+                 IsLoading="IsLoading"
+                 OnOpenClicked="OnOpenClicked"
+                 OnEditClicked="OnEditClicked"
+                 OnManageFilesClicked="OnManageFilesClicked"
+                 OnDeleteClicked="OnDeleteClicked" />
+}
+else
+{
+    <VoyageLanes Voyages="Voyages"
+                 IsLoading="IsLoading"
+                 OnOpenClicked="OnOpenClicked"
+                 OnShowTableClicked="@(() => SetViewAsync(true))" />
+}
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<VoyageResponse> Voyages { get; set; } = [];
@@ -128,6 +158,28 @@
     private const string BarStyle =
         "border-top:1px solid var(--mud-palette-lines-default);" +
         "border-bottom:1px solid var(--mud-palette-lines-default);";
+
+    private const string ViewStorageKey = "marilog.voyages.view";
+    private const string TableView = "table";
+
+    private bool _showTable;   // Live is the default
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        var saved = await JS.InvokeAsync<string?>("localStorage.getItem", ViewStorageKey);
+        if (saved != TableView) return;
+
+        _showTable = true;
+        StateHasChanged();
+    }
+
+    private async Task SetViewAsync(bool showTable)
+    {
+        _showTable = showTable;
+        await JS.InvokeVoidAsync("localStorage.setItem", ViewStorageKey, showTable ? TableView : "live");
+    }
 
     private bool HasActiveFilter => Filter != new VoyageListFilter();
 

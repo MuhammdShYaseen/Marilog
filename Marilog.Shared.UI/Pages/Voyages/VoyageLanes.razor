@@ -1,0 +1,371 @@
+@using System.Globalization
+@using MudBlazor
+@using global::Marilog.Contracts.DTOs.Responses
+@using global::Marilog.Kernel.Enums
+@namespace Marilog.Shared.UI.Pages.Voyages
+
+@* The live view of the voyages list: one lane per PLANNED or UNDERWAY voyage, as it stands now.
+   Clicking a lane selects the voyage and shows it below. *@
+@if (IsLoading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+}
+
+@if (_lanes.Count > 0)
+{
+    <div class="vl-list">
+        @foreach (var lane in _lanes)
+        {
+            var voyage = lane.Voyage;
+            var now = lane.Now;
+            var selected = voyage.VoyageId == _selectedId;
+            <button type="button" @key="voyage.VoyageId"
+                    class="vl-row @(selected ? "vl-selected" : null) @(now.State == VoyageState.Waiting ? "vl-waiting" : null)"
+                    aria-pressed="@(selected ? "true" : "false")"
+                    @onclick="@(() => _selectedId = voyage.VoyageId)">
+
+                <span class="vl-info">
+                    <span class="vl-title">@voyage.VesselName</span>
+                    <span class="vl-number">@voyage.VoyageNumber</span>
+                    <span class="vl-muted">@Cargo(voyage)</span>
+                </span>
+
+                <span class="vl-route">
+                    <span class="vl-track">
+                        <span class="vl-line"></span>
+                        <span class="vl-line vl-passed" style="width:@Percent(now.Position)"></span>
+                        @foreach (var port in lane.Ports)
+                        {
+                            <span class="vl-port @port.Class" style="left:@Percent(port.Position)"></span>
+                            <span class="vl-port-name" title="@port.Name"
+                                  style="left:@Percent(port.Position);max-width:@Percent(100.0 / lane.Ports.Count)">@port.Name</span>
+                        }
+                        @if (now.State != VoyageState.NoStops)
+                        {
+                            <span class="vl-ship" style="left:@Percent(now.Position)">
+                                <svg class="vs-bob" width="54" height="34" viewBox="0 0 54 34" aria-hidden="true">
+                                    <path class="vs-hull" d="M2 20h43l8-3-5 14H8q-5 0-6-11z" />
+                                    <path class="vs-funnel" d="M5 7h9v13H5z" />
+                                    <path class="vs-line" style="stroke-width:2" d="M20 20v-8M28 20v-8M36 20v-8" />
+                                </svg>
+                            </span>
+                        }
+                    </span>
+                </span>
+
+                <span class="vl-state">
+                    <span class="vl-title">
+                        @now.Activity
+                        @if (now.Duration is TimeSpan duration)
+                        {
+                            <span class="vl-duration">@VoyageProgress.Format(duration)</span>
+                        }
+                    </span>
+                    <span class="vl-muted">@now.Place</span>
+                    @if (now.Note is not null)
+                    {
+                        <span class="vl-muted">@now.Note</span>
+                    }
+                </span>
+            </button>
+        }
+    </div>
+
+    @if (_lanes.FirstOrDefault(l => l.Voyage.VoyageId == _selectedId) is { } current)
+    {
+        <div class="vl-detail">
+            <div class="d-flex flex-wrap align-center gap-2">
+                <div>
+                    <MudText Typo="Typo.h6">@current.Now.Text</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        @current.Voyage.VesselName · @current.Voyage.VoyageNumber · @OnBoard(current.Now)
+                        @if (current.Now.Note is not null)
+                        {
+                            <span> · @current.Now.Note</span>
+                        }
+                    </MudText>
+                </div>
+                <MudSpacer />
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           StartIcon="@Icons.Material.Outlined.OpenInNew"
+                           OnClick="@(() => OnOpenClicked.InvokeAsync(current.Voyage))">
+                    Open voyage
+                </MudButton>
+            </div>
+        </div>
+    }
+}
+else if (!IsLoading)
+{
+    <div class="d-flex flex-wrap align-center gap-2 py-4">
+        @if (Voyages.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">No voyages match the current filters.</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                Only completed or cancelled voyages match. The live view shows planned and underway voyages.
+            </MudText>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Outlined.TableRows"
+                       OnClick="OnShowTableClicked">
+                Open table
+            </MudButton>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<VoyageResponse> Voyages { get; set; } = [];
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public EventCallback<VoyageResponse> OnOpenClicked { get; set; }
+    [Parameter] public EventCallback OnShowTableClicked { get; set; }
+
+    private sealed record Port(string Name, double Position, string Class);
+    private sealed record Lane(VoyageResponse Voyage, VoyageProgress Now, IReadOnlyList<Port> Ports);
+
+    private IReadOnlyList<Lane> _lanes = [];
+    private int? _selectedId;
+
+    protected override void OnParametersSet()
+    {
+        var now = DateTime.Now;
+        _lanes = Voyages
+            .Where(v => v.Status is VoyageStatus.PLANNED or VoyageStatus.UNDERWAY)
+            .Select(v => ToLane(v, now))
+            .ToList();
+
+        // Keep the user's choice while its lane is shown; otherwise the first voyage underway.
+        if (_lanes.All(l => l.Voyage.VoyageId != _selectedId))
+            _selectedId = (_lanes.FirstOrDefault(l => l.Voyage.Status == VoyageStatus.UNDERWAY)
+                           ?? _lanes.FirstOrDefault())?.Voyage.VoyageId;
+    }
+
+    private static Lane ToLane(VoyageResponse voyage, DateTime at)
+    {
+        var now = VoyageProgress.At(voyage, at);
+        var ports = voyage.Stops
+            .OrderBy(s => s.StopOrder)
+            .Select((s, i) => new Port(s.PortName, VoyageProgress.PortPosition(voyage, i), PortClass(s, now)))
+            .ToList();
+
+        return new Lane(voyage, now, ports);
+    }
+
+    // Before the current stop = visited; the current stop only once the ship is there.
+    private static string PortClass(VoyageStopResponse stop, VoyageProgress now)
+    {
+        if (now.Stop is null || stop.StopOrder > now.Stop.StopOrder) return "";
+        if (stop.StopOrder < now.Stop.StopOrder) return "vl-visited";
+        return now.State == VoyageState.Sailing ? "" : "vl-visited vl-current";
+    }
+
+    private static string Cargo(VoyageResponse voyage) =>
+        (voyage.CargoType, voyage.CargoQuantityMT) switch
+        {
+            (null, _) => "No cargo entered",
+            (var type, > 0) => $"{type} · {voyage.CargoQuantityMT:N0} MT",
+            (var type, _) => $"{type} · weight not entered"
+        };
+
+    private static string OnBoard(VoyageProgress now) =>
+        now.WeightMissing
+            ? $"{now.OnBoardMt:N0} MT on board, some cargo has no weight"
+            : $"{now.OnBoardMt:N0} MT on board";
+
+    private static string Percent(double value) =>
+        value.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+}
+
+<style>
+    .vl-list {
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 2px;
+        background: var(--mud-palette-surface);
+    }
+
+    .vl-row {
+        display: grid;
+        grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) minmax(150px, 210px);
+        align-items: center;
+        gap: 16px;
+        width: 100%;
+        padding: 10px 12px;
+        border: 0;
+        border-left: 3px solid transparent;
+        background: none;
+        color: var(--mud-palette-text-primary);
+        font: inherit;
+        font-size: .875rem;
+        text-align: start;
+        cursor: pointer;
+    }
+
+        .vl-row + .vl-row {
+            border-top: 1px solid var(--mud-palette-lines-default);
+        }
+
+        .vl-row:hover {
+            background: var(--mud-palette-action-default-hover);
+        }
+
+        .vl-row:focus-visible {
+            outline: 2px solid var(--mud-palette-primary);
+            outline-offset: -2px;
+        }
+
+        .vl-row.vl-selected {
+            border-left-color: var(--mud-palette-primary);
+            background: var(--mud-palette-action-default-hover);
+        }
+
+    .vl-info,
+    .vl-state {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .vl-title {
+        font-weight: 600;
+    }
+
+    .vl-number {
+        color: var(--mud-palette-primary);
+    }
+
+    .vl-muted {
+        font-size: .75rem;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .vl-duration {
+        margin-left: 4px;
+        font-weight: 400;
+        white-space: nowrap;
+    }
+
+    /* Side padding: half a ship, and room for the first and last port names. */
+    .vl-route {
+        display: block;
+        min-width: 0;
+        padding: 0 44px;
+    }
+
+    .vl-track {
+        display: block;
+        position: relative;
+        height: 62px;
+    }
+
+    .vl-line {
+        position: absolute;
+        top: 35px;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: var(--mud-palette-lines-default);
+    }
+
+        .vl-line.vl-passed {
+            background: var(--mud-palette-primary);
+        }
+
+    .vl-port {
+        position: absolute;
+        top: 30px;
+        width: 12px;
+        height: 12px;
+        margin-left: -6px;
+        border: 2px solid var(--mud-palette-text-secondary);
+        border-radius: 50%;
+        background: var(--mud-palette-surface);
+    }
+
+        .vl-port.vl-visited {
+            border-color: var(--mud-palette-primary);
+            background: var(--mud-palette-primary);
+        }
+
+    .vl-waiting .vl-port.vl-current {
+        border-color: var(--mud-palette-warning);
+        background: var(--mud-palette-warning);
+    }
+
+    .vl-waiting .vl-state {
+        padding-left: 8px;
+        border-left: 3px solid var(--mud-palette-warning);
+    }
+
+    .vl-port-name {
+        position: absolute;
+        top: 45px;
+        padding: 0 4px;
+        transform: translateX(-50%);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: .75rem;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .vl-ship {
+        position: absolute;
+        top: 0;
+        margin-left: -27px;
+        line-height: 0;
+    }
+
+    .vl-detail {
+        margin-top: 12px;
+        padding: 12px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 2px;
+        background: var(--mud-palette-surface);
+    }
+
+    @@media (max-width: 599.98px) {
+        .vl-row {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 4px;
+        }
+    }
+
+    /* ── Ship ── */
+    .vs-hull {
+        fill: var(--mud-palette-primary-darken);
+    }
+
+    .vs-funnel {
+        fill: var(--mud-palette-primary);
+    }
+
+    .vs-line {
+        fill: none;
+        stroke: var(--mud-palette-text-secondary);
+        stroke-width: 5;
+    }
+
+    @@keyframes vs-bob {
+        0%, 100% { transform: translateY(0) rotate(-.6deg); }
+        50% { transform: translateY(4px) rotate(.6deg); }
+    }
+
+    .vs-bob {
+        animation: vs-bob 4.5s ease-in-out infinite;
+        transform-box: fill-box;
+        transform-origin: 50% 80%;
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .vs-bob {
+            animation: none;
+        }
+    }
+</style>

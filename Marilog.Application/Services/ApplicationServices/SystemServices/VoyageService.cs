@@ -426,7 +426,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     $"StopOrder {request.StopOrder} is already used on this voyage.");
 
             voyage.AddStop(request.PortId, request.StopOrder, request.ArrivalDate,
-                request.DepartureDate, request.PurposeOfCall, request.Notes);
+                request.DepartureDate, request.PurposeOfCall, request.Notes,
+                request.EstimatedArrival, request.OperationStart, request.OperationEnd);
             _repo.Update(voyage);
             await _repo.SaveChangesAsync(ct);
 
@@ -444,7 +445,10 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     ArrivalDate = s.ArrivalDate,
                     DepartureDate = s.DepartureDate,
                     PurposeOfCall = s.PurposeOfCall,
-                    Notes = s.Notes
+                    Notes = s.Notes,
+                    EstimatedArrival = s.EstimatedArrival,
+                    OperationStart = s.OperationStart,
+                    OperationEnd = s.OperationEnd
                 })
                 .FirstAsync(ct);
         }
@@ -453,7 +457,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         {
             var voyage = await GetWithStopsOrThrowAsync(voyageId, ct);
             voyage.UpdateStop(stopOrder, request.ArrivalDate, request.DepartureDate,
-                request.PurposeOfCall, request.Notes);
+                request.PurposeOfCall, request.Notes,
+                request.EstimatedArrival, request.OperationStart, request.OperationEnd);
             _repo.Update(voyage);
             await _repo.SaveChangesAsync(ct);
         }
@@ -736,6 +741,9 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 PortName = s.Port.PortName,
                 StopId = s.StopID,
                 PurposeOfCall = s.PurposeOfCall,
+                EstimatedArrival = s.EstimatedArrival,
+                OperationStart = s.OperationStart,
+                OperationEnd = s.OperationEnd,
                 Cargo = s.Cargo
                     .OrderBy(c => c.VoyageCargoID)
                     .Select(c => new VoyageCargoResponse

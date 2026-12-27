@@ -69,8 +69,12 @@
                                             </MudTooltip>
                                         }
                                     </div>
+                                    @if (OperationTimes(current) is { } operation)
+                                    {
+                                        <div style="@OperationStyle">@operation</div>
+                                    }
                                 </td>
-                                <td>@Fmt(current.ArrivalDate)</td>
+                                <td>@Arrival(current)</td>
                                 <td>@Fmt(current.DepartureDate)</td>
                                 <td>@(Duration(current.ArrivalDate, current.DepartureDate) ?? "—")</td>
                                 <td>@(current.PurposeOfCall ?? "—")</td>
@@ -181,6 +185,8 @@
 
     private const string MutedStyle = "color:var(--mud-palette-text-secondary);";
 
+    private const string OperationStyle = "font-size:12px;" + MutedStyle;
+
     private const string NotesStyle =
         "max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
 
@@ -200,6 +206,20 @@
         Voyage.Stops.OrderBy(s => s.StopOrder).ToList();
 
     private static string Fmt(DateTime? value) => value?.ToString("dd MMM yyyy HH:mm") ?? "—";
+
+    private static string Arrival(VoyageStopResponse stop) =>
+        stop.ArrivalDate is null && stop.EstimatedArrival is DateTime eta
+            ? $"ETA {eta:dd MMM yyyy}"
+            : Fmt(stop.ArrivalDate);
+
+    private static string? OperationTimes(VoyageStopResponse stop) =>
+        (stop.OperationStart, stop.OperationEnd) switch
+        {
+            (null, null) => null,
+            (_, null) => $"Operation from {Fmt(stop.OperationStart)}",
+            (null, _) => $"Operation until {Fmt(stop.OperationEnd)}",
+            _ => $"Operation {Fmt(stop.OperationStart)} – {Fmt(stop.OperationEnd)}"
+        };
 
     private static string? Duration(DateTime? from, DateTime? to)
     {

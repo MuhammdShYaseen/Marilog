@@ -53,7 +53,19 @@
             }
 
             <MudItem xs="12" sm="6">
+                <DateTimeField @bind-Value="_eta" Label="Estimated arrival (ETA)" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
                 <DateTimeField @bind-Value="_arrival" Label="Arrival" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <DateTimeField @bind-Value="_operationStart" Label="Operation start" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <DateTimeField @bind-Value="_operationEnd"
+                               Label="Operation end"
+                               Error="OperationEndBeforeStart"
+                               ErrorText="Operation end cannot be before operation start." />
             </MudItem>
             <MudItem xs="12" sm="6">
                 <DateTimeField @bind-Value="_departure"
@@ -127,6 +139,9 @@
     private int _stopOrder;
     private DateTime? _arrival;
     private DateTime? _departure;
+    private DateTime? _eta;
+    private DateTime? _operationStart;
+    private DateTime? _operationEnd;
     private string? _purpose;
     private string? _notes;
     private bool _saving;
@@ -138,8 +153,12 @@
     private bool DepartureBeforeArrival =>
         _arrival.HasValue && _departure.HasValue && _departure < _arrival;
 
+    private bool OperationEndBeforeStart =>
+        _operationStart.HasValue && _operationEnd.HasValue && _operationEnd < _operationStart;
+
     private bool IsValid =>
         !DepartureBeforeArrival &&
+        !OperationEndBeforeStart &&
         (IsEdit || (_portId > 0 && _stopOrder > 0 && !OrderTaken));
 
     protected override void OnInitialized()
@@ -152,6 +171,9 @@
 
         _arrival = Stop.ArrivalDate;
         _departure = Stop.DepartureDate;
+        _eta = Stop.EstimatedArrival;
+        _operationStart = Stop.OperationStart;
+        _operationEnd = Stop.OperationEnd;
         _purpose = Stop.PurposeOfCall;
         _notes = Stop.Notes;
     }
@@ -168,14 +190,20 @@
                 ArrivalDate: _arrival,
                 DepartureDate: _departure,
                 PurposeOfCall: NullIfEmpty(_purpose),
-                Notes: NullIfEmpty(_notes)))
+                Notes: NullIfEmpty(_notes),
+                EstimatedArrival: _eta,
+                OperationStart: _operationStart,
+                OperationEnd: _operationEnd))
             : OnAdd?.Invoke(new AddVoyageStopRequest(
                 PortId: _portId,
                 StopOrder: _stopOrder,
                 ArrivalDate: _arrival,
                 DepartureDate: _departure,
                 PurposeOfCall: NullIfEmpty(_purpose),
-                Notes: NullIfEmpty(_notes)));
+                Notes: NullIfEmpty(_notes),
+                EstimatedArrival: _eta,
+                OperationStart: _operationStart,
+                OperationEnd: _operationEnd));
         var ok = task is not null && await task;
         _saving = false;
 

@@ -16,7 +16,7 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223093642_LaytimeOnDemurrage";
+    public override string LastMigrationId => "20261227074038_AddVoyageStopTimes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2129,7 +2129,7 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("datetime2");
 
-                b.Property<string>("VesselIds")
+                b.PrimitiveCollection<string>("VesselIds")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
@@ -3217,9 +3217,18 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("DepartureDate")
                     .HasColumnType("datetime2");
 
+                b.Property<DateTime?>("EstimatedArrival")
+                    .HasColumnType("datetime2");
+
                 b.Property<string>("Notes")
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTime?>("OperationEnd")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("OperationStart")
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("PortID")
                     .HasColumnType("int");

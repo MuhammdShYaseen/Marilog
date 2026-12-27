@@ -99,24 +99,28 @@ namespace Marilog.Domain.Entities.SystemEntities
         // ── Stop management (owned by this aggregate) ───────────────────────────
         public VoyageStop AddStop(int portId, int stopOrder,
             DateTime? arrivalDate = null, DateTime? departureDate = null,
-            string? purposeOfCall = null, string? notes = null)
+            string? purposeOfCall = null, string? notes = null,
+            DateTime? estimatedArrival = null, DateTime? operationStart = null, DateTime? operationEnd = null)
         {
             if (_stops.Any(s => s.StopOrder == stopOrder))
                 throw new InvalidOperationException($"StopOrder {stopOrder} already exists.");
 
             var stop = VoyageStop.Create(Id, portId, stopOrder,
-                arrivalDate, departureDate, purposeOfCall, notes);
+                arrivalDate, departureDate, purposeOfCall, notes,
+                estimatedArrival, operationStart, operationEnd);
             _stops.Add(stop);
             Touch();
             return stop;
         }
 
         public void UpdateStop(int stopOrder, DateTime? arrivalDate,
-            DateTime? departureDate, string? purposeOfCall, string? notes)
+            DateTime? departureDate, string? purposeOfCall, string? notes,
+            DateTime? estimatedArrival, DateTime? operationStart, DateTime? operationEnd)
         {
             var stop = _stops.FirstOrDefault(s => s.StopOrder == stopOrder)
                 ?? throw new InvalidOperationException($"Stop {stopOrder} not found.");
-            stop.Update(arrivalDate, departureDate, purposeOfCall, notes);
+            stop.Update(arrivalDate, departureDate, purposeOfCall, notes,
+                estimatedArrival, operationStart, operationEnd);
             Touch();
         }
 

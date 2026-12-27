@@ -4,6 +4,9 @@
     DateTime? ArrivalDate,
     DateTime? DepartureDate,
     string? PurposeOfCall,
-    string? Notes
+    string? Notes,
+    DateTime? EstimatedArrival = null,
+    DateTime? OperationStart = null,
+    DateTime? OperationEnd = null
 );
 }
