@@ -43,10 +43,8 @@ namespace Marilog.Presentation.Controllers.Claude
         [Authorize]
         [HttpGet("download")]
         public async Task<IActionResult> Download(CancellationToken ct)
-            => ClaudePackage.Exists
-                ? File(await ClaudePackage.CreateAsync($"{Request.Scheme}://{Request.Host}", ct),
-                       "application/octet-stream", ClaudePackage.FileName)
-                : NotFound("This Marilog was built without the file for Claude.");
+            => File(await ClaudePackage.CreateAsync($"{Request.Scheme}://{Request.Host}", ct),
+                    "application/octet-stream", ClaudePackage.FileName);
 
         // Opened with the key, not the sign-in: shows that the key works and whose it is.
         [Authorize(AuthenticationSchemes = ClaudeKeyHandler.SchemeName)]

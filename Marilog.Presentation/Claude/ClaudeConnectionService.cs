@@ -20,7 +20,7 @@ namespace Marilog.Presentation.Claude
             var user = await CurrentUserAsync();
             return new ClaudeConnectionResponse(
                 settings.Enabled,
-                ClaudePackage.Exists ? $"{Http.Request.Scheme}://{Http.Request.Host}/api/claude/download" : null,
+                $"{Http.Request.Scheme}://{Http.Request.Host}/api/claude/download",
                 await keys.GetCreatedAtAsync(user),
                 keys.GetLastUsedAt(user));
         }

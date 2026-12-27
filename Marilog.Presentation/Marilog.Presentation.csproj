@@ -44,7 +44,10 @@
     <Folder Include="Controllers\OnlineCurrencyRate\" />
   </ItemGroup>
 
-  <!-- "Marilog for Claude", offered on the Connect Claude page. -->
-  <Import Project="..\Marilog.Claude\Marilog.Claude.targets" />
+  <!-- "Marilog for Claude", offered on the Connect Claude page: ClaudePackage.cs makes the .mcpb file from these two. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Marilog.Claude\index.js" LogicalName="claude/index.js" />
+    <EmbeddedResource Include="..\Marilog.Claude\icon.png" LogicalName="claude/icon.png" />
+  </ItemGroup>
 
 </Project>

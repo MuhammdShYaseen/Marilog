@@ -65,20 +65,13 @@ else
 
         <MudPaper Outlined="true" Class="pa-4 mb-4">
             <MudText Typo="Typo.subtitle1" Class="mb-1">2. Install Marilog in Claude</MudText>
-            @if (Connection.DownloadUrl is null)
-            {
-                <MudText Typo="Typo.body2">The installation file is not part of this Marilog build.</MudText>
-            }
-            else
-            {
-                <MudText Typo="Typo.body2">You need the Claude program for Windows on this computer.</MudText>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3 mb-3"
-                           StartIcon="@Icons.Material.Filled.Download"
-                           OnClick="@(() => OnDownloadClicked.InvokeAsync(Connection.DownloadUrl))">Download</MudButton>
-                <MudText Typo="Typo.body2">• Open the downloaded file. Claude opens and shows Marilog.</MudText>
-                <MudText Typo="Typo.body2">• Press Install.</MudText>
-                <MudText Typo="Typo.body2">• Paste your key, save, and turn Marilog on.</MudText>
-            }
+            <MudText Typo="Typo.body2">You need the Claude desktop program on this computer. The file is the same for Windows, Mac and Linux.</MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3 mb-3"
+                       StartIcon="@Icons.Material.Filled.Download"
+                       OnClick="@(() => OnDownloadClicked.InvokeAsync(Connection.DownloadUrl))">Download</MudButton>
+            <MudText Typo="Typo.body2">• Open the downloaded file. Claude opens and shows Marilog.</MudText>
+            <MudText Typo="Typo.body2">• Press Install.</MudText>
+            <MudText Typo="Typo.body2">• Paste your key, save, and turn Marilog on.</MudText>
         </MudPaper>
 
         <MudPaper Outlined="true" Class="pa-4">

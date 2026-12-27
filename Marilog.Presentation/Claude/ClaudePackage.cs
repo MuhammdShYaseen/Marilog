@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using System.IO.Compression;
+﻿using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -7,18 +6,18 @@ namespace Marilog.Presentation.Claude
 {
     /// <summary>
     /// "Marilog for Claude" as one file that Claude installs: a zip (.mcpb) with manifest.json, the icon and the program.
+    /// The same file works on Windows, macOS and Linux: the program is JavaScript, and Claude brings Node with it.
     /// Made on each download, so it already holds this Marilog's address and the user adds only the key.
-    /// The program comes from &lt;output&gt;\claude (Marilog.Claude.targets).
+    /// The program and the icon are in this assembly (Marilog.Claude\index.js and icon.png, see the csproj).
     /// </summary>
     public static class ClaudePackage
     {
         public const string FileName = "Marilog-for-Claude.mcpb";
-        private const string Exe = "Marilog.Claude.exe";
 
-        private static string Folder => Path.Combine(AppContext.BaseDirectory, "claude");
-        private static string ExePath => Path.Combine(Folder, Exe);
+        /// <summary>Raise it with every change to index.js or the manifest, so Claude sees the file as an update.</summary>
+        private const string Version = "1.2.0";
 
-        public static bool Exists => File.Exists(ExePath);
+        private const string Program = "server/index.js";
 
         public static async Task<byte[]> CreateAsync(string address, CancellationToken ct = default)
         {
@@ -28,23 +27,19 @@ namespace Marilog.Presentation.Claude
                 await using (var manifest = zip.CreateEntry("manifest.json").Open())
                     await JsonSerializer.SerializeAsync(manifest, Manifest(address), cancellationToken: ct);
 
-                await AddAsync(zip, Path.Combine(Folder, "icon.png"), "icon.png", ct);
-                await AddAsync(zip, ExePath, $"server/{Exe}", ct);
+                await AddAsync(zip, "icon.png", "icon.png", ct);
+                await AddAsync(zip, "index.js", Program, ct);
             }
             return stream.ToArray();
         }
 
-        private static async Task AddAsync(ZipArchive zip, string path, string name, CancellationToken ct)
+        private static async Task AddAsync(ZipArchive zip, string resource, string name, CancellationToken ct)
         {
-            // Both files are compressed already.
-            await using var entry = zip.CreateEntry(name, CompressionLevel.NoCompression).Open();
-            await using var file = File.OpenRead(path);
+            await using var entry = zip.CreateEntry(name).Open();
+            await using var file = typeof(ClaudePackage).Assembly.GetManifestResourceStream($"claude/{resource}")
+                ?? throw new InvalidOperationException($"claude/{resource} is not in this build.");
             await file.CopyToAsync(entry, ct);
         }
-
-        // "1.0.0+commit" → "1.0.0"
-        private static string Version =>
-            FileVersionInfo.GetVersionInfo(ExePath).ProductVersion?.Split('+')[0] is { Length: > 0 } version ? version : "1.0.0";
 
         // The format: https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md
         private static JsonObject Manifest(string address) => new()
@@ -58,12 +53,12 @@ namespace Marilog.Presentation.Claude
             ["icon"] = "icon.png",
             ["server"] = new JsonObject
             {
-                ["type"] = "binary",
-                ["entry_point"] = $"server/{Exe}",
+                ["type"] = "node",
+                ["entry_point"] = Program,
                 ["mcp_config"] = new JsonObject
                 {
-                    ["command"] = "${__dirname}/server/" + Exe,
-                    ["args"] = new JsonArray(),
+                    ["command"] = "node",
+                    ["args"] = new JsonArray("${__dirname}/" + Program),
                     ["env"] = new JsonObject
                     {
                         ["MARILOG_ADDRESS"] = "${user_config.address}",
@@ -74,7 +69,11 @@ namespace Marilog.Presentation.Claude
             ["tools"] = new JsonArray(
                 new JsonObject { ["name"] = "api_docs", ["description"] = "Read how Marilog works" },
                 new JsonObject { ["name"] = "api_call", ["description"] = "Work in Marilog" }),
-            ["compatibility"] = new JsonObject { ["platforms"] = new JsonArray("win32") },
+            ["compatibility"] = new JsonObject
+            {
+                ["platforms"] = new JsonArray("win32", "darwin", "linux"),
+                ["runtimes"] = new JsonObject { ["node"] = ">=18.0.0" }
+            },
             ["user_config"] = new JsonObject
             {
                 ["key"] = new JsonObject
