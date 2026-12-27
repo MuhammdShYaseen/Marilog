@@ -2,25 +2,28 @@
 @namespace Marilog.Shared.UI.Pages.Voyages
 
 <div class="d-flex gap-2">
-    <MudDatePicker Date="Value?.Date"
-                   DateChanged="OnDateChanged"
-                   Label="@Label"
-                   Required="Required"
-                   Clearable="true"
-                   DateFormat="dd MMM yyyy"
-                   Error="Error"
-                   ErrorText="@ErrorText"
-                   Variant="Variant.Outlined"
-                   Margin="Margin.Dense"
-                   Style="flex:2" />
-    <MudTimePicker Time="Value?.TimeOfDay"
-                   TimeChanged="OnTimeChanged"
-                   Label="Time"
-                   AmPm="false"
-                   Disabled="@(Value is null)"
-                   Variant="Variant.Outlined"
-                   Margin="Margin.Dense"
-                   Style="flex:1" />
+    @* The pickers ignore flex on themselves, so the date gets its width here. *@
+    <div style="flex:2;min-width:0">
+        <MudDatePicker Date="Value?.Date"
+                       DateChanged="OnDateChanged"
+                       Label="@Label"
+                       Required="Required"
+                       Clearable="true"
+                       DateFormat="dd MMM yyyy"
+                       Error="Error"
+                       ErrorText="@ErrorText"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense" />
+    </div>
+    <div style="flex:1;min-width:0">
+        <MudTimePicker Time="Value?.TimeOfDay"
+                       TimeChanged="OnTimeChanged"
+                       Label="Time"
+                       AmPm="false"
+                       Disabled="@(Value is null)"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense" />
+    </div>
 </div>
 
 @code {

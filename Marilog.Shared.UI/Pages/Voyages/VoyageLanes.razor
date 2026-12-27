@@ -5,7 +5,7 @@
 @namespace Marilog.Shared.UI.Pages.Voyages
 
 @* The live view of the voyages list: one lane per PLANNED or UNDERWAY voyage, as it stands now.
-   Clicking a lane selects the voyage and shows it below. *@
+   Clicking a lane selects the voyage and shows its scene below (VoyageScene, which also styles the ship). *@
 @if (IsLoading)
 {
     <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
@@ -74,17 +74,10 @@
     @if (_lanes.FirstOrDefault(l => l.Voyage.VoyageId == _selectedId) is { } current)
     {
         <div class="vl-detail">
-            <div class="d-flex flex-wrap align-center gap-2">
-                <div>
-                    <MudText Typo="Typo.h6">@current.Now.Text</MudText>
-                    <MudText Typo="Typo.body2" Color="Color.Secondary">
-                        @current.Voyage.VesselName · @current.Voyage.VoyageNumber · @OnBoard(current.Now)
-                        @if (current.Now.Note is not null)
-                        {
-                            <span> · @current.Now.Note</span>
-                        }
-                    </MudText>
-                </div>
+            <div class="d-flex flex-wrap align-center gap-2 mb-2">
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    @current.Voyage.VesselName · @current.Voyage.VoyageNumber
+                </MudText>
                 <MudSpacer />
                 <MudButton Variant="Variant.Outlined"
                            Color="Color.Primary"
@@ -94,6 +87,7 @@
                     Open voyage
                 </MudButton>
             </div>
+            <VoyageScene Voyage="current.Voyage" />
         </div>
     }
 }
@@ -172,11 +166,6 @@ else if (!IsLoading)
             (var type, > 0) => $"{type} · {voyage.CargoQuantityMT:N0} MT",
             (var type, _) => $"{type} · weight not entered"
         };
-
-    private static string OnBoard(VoyageProgress now) =>
-        now.WeightMissing
-            ? $"{now.OnBoardMt:N0} MT on board, some cargo has no weight"
-            : $"{now.OnBoardMt:N0} MT on board";
 
     private static string Percent(double value) =>
         value.ToString("0.##", CultureInfo.InvariantCulture) + "%";
@@ -334,38 +323,6 @@ else if (!IsLoading)
         .vl-row {
             grid-template-columns: minmax(0, 1fr);
             gap: 4px;
-        }
-    }
-
-    /* ── Ship ── */
-    .vs-hull {
-        fill: var(--mud-palette-primary-darken);
-    }
-
-    .vs-funnel {
-        fill: var(--mud-palette-primary);
-    }
-
-    .vs-line {
-        fill: none;
-        stroke: var(--mud-palette-text-secondary);
-        stroke-width: 5;
-    }
-
-    @@keyframes vs-bob {
-        0%, 100% { transform: translateY(0) rotate(-.6deg); }
-        50% { transform: translateY(4px) rotate(.6deg); }
-    }
-
-    .vs-bob {
-        animation: vs-bob 4.5s ease-in-out infinite;
-        transform-box: fill-box;
-        transform-origin: 50% 80%;
-    }
-
-    @@media (prefers-reduced-motion: reduce) {
-        .vs-bob {
-            animation: none;
         }
     }
 </style>

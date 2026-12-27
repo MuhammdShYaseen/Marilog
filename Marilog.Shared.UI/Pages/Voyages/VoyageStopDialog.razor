@@ -52,22 +52,22 @@
                 </MudItem>
             }
 
-            <MudItem xs="12" sm="6">
+            <MudItem xs="12">
                 <DateTimeField @bind-Value="_eta" Label="Estimated arrival (ETA)" />
             </MudItem>
-            <MudItem xs="12" sm="6">
+            <MudItem xs="12">
                 <DateTimeField @bind-Value="_arrival" Label="Arrival" />
             </MudItem>
-            <MudItem xs="12" sm="6">
+            <MudItem xs="12">
                 <DateTimeField @bind-Value="_operationStart" Label="Operation start" />
             </MudItem>
-            <MudItem xs="12" sm="6">
+            <MudItem xs="12">
                 <DateTimeField @bind-Value="_operationEnd"
                                Label="Operation end"
                                Error="OperationEndBeforeStart"
                                ErrorText="Operation end cannot be before operation start." />
             </MudItem>
-            <MudItem xs="12" sm="6">
+            <MudItem xs="12">
                 <DateTimeField @bind-Value="_departure"
                                Label="Departure"
                                Error="DepartureBeforeArrival"

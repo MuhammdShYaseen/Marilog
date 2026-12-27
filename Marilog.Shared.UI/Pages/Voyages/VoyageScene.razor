@@ -1,0 +1,491 @@
+@using System.Diagnostics
+@using System.Globalization
+@using MudBlazor
+@using global::Marilog.Contracts.DTOs.Responses
+@using global::Marilog.Kernel.Enums
+@implements IDisposable
+@namespace Marilog.Shared.UI.Pages.Voyages
+
+@* One voyage as an animated ship at the viewed moment: now, or any moment on the slider.
+   Everything shown comes from VoyageProgress. Not for CANCELLED voyages. *@
+@{
+    var viewed = _at ?? _now;
+    var progress = VoyageProgress.At(Voyage, viewed);
+    var cargoStop = progress.Stop?.Cargo.Count > 0;
+    var working = cargoStop && progress.State == VoyageState.Operating;
+    var alongside = cargoStop && progress.State is VoyageState.Operating or VoyageState.Ready;
+    var sailing = progress.State is VoyageState.Sailing or VoyageState.Departed;
+    var holdHeight = 72 * progress.Fill;
+}
+
+<MudText Typo="Typo.h6">@progress.Text</MudText>
+@if (progress.State != VoyageState.NoStops)
+{
+    <div class="vs-facts">
+        <span>@OnBoard(progress)</span>
+        @if (progress.Duration is TimeSpan duration)
+        {
+            <span>@VoyageProgress.Format(duration) in this state</span>
+        }
+        @if (progress.Note is not null)
+        {
+            <span>@progress.Note</span>
+        }
+    </div>
+
+    <svg class="vs-scene @(sailing ? "vs-sailing" : null)" viewBox="0 0 1000 300" role="img" aria-label="@progress.Text">
+        <g class="vs-w3"><path class="vs-sea-back" d="M0 196Q50 188 100 196T200 196T300 196T400 196T500 196T600 196T700 196T800 196T900 196T1000 196T1100 196T1200 196V300H0z" /></g>
+
+        @if (alongside)
+        {
+            <path class="vs-quay" d="M908 168h92v132h-92z" />
+            <path class="vs-line" d="M930 168V92M974 168V92M922 92h78M952 92V66" />
+        }
+
+        <g transform="translate(0 @Svg(20 * progress.Fill - 12))">
+            <g class="vs-bob">
+                <path class="vs-house" d="M196 62h62v84h-62z" />
+                <path class="vs-hull" d="M188 62h78v14h-78z" />
+                <path class="vs-windows" d="M206 88h42M206 104h42M206 120h42" />
+                <path class="vs-funnel" d="M206 40h20v22h-20z" />
+                <path class="vs-line" d="M377 150V88h34M481 150V88h34M585 150V88h34M689 150V88h34" />
+
+                @if (working)
+                {
+                    <g class="vs-hook"><path class="vs-wire" d="M411 90v34M619 90v34" /><path class="vs-cargo" d="M402 124h18l-4 12h-10zM610 124h18l-4 12h-10z" /></g>
+                    <g class="vs-hook vs-hook-b"><path class="vs-wire" d="M515 90v34M723 90v34" /><path class="vs-cargo" d="M506 124h18l-4 12h-10zM714 124h18l-4 12h-10z" /></g>
+                }
+
+                <path class="vs-hull" d="M168 146H812L884 128L846 246H206Q172 246 168 146z" />
+                <path class="vs-bottom" d="M176 206H859L846 246H206Q184 246 176 206z" />
+                <path class="vs-hold" d="M280 156h94v76h-94zM384 156h94v76h-94zM488 156h94v76h-94zM592 156h94v76h-94zM696 156h94v76h-94z" />
+                @foreach (var x in HoldX)
+                {
+                    <rect class="vs-cargo" x="@x" y="@Svg(232 - holdHeight)" width="94" height="@Svg(holdHeight)" />
+                }
+                <path class="vs-hatch" d="M280 146h94M384 146h94M488 146h94M592 146h94M696 146h94" />
+            </g>
+        </g>
+
+        <g class="vs-w2"><path class="vs-sea-mid" d="M-200 226Q-150 217 -100 226T0 226T100 226T200 226T300 226T400 226T500 226T600 226T700 226T800 226T900 226T1000 226T1100 226T1200 226V300H-200z" /></g>
+        <g class="vs-w1"><path class="vs-sea-front" d="M0 252Q50 242 100 252T200 252T300 252T400 252T500 252T600 252T700 252T800 252T900 252T1000 252T1100 252T1200 252V300H0z" /></g>
+    </svg>
+
+    @* ── Time ── *@
+    <div class="d-flex flex-wrap align-center gap-2 mt-2">
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   Size="Size.Small"
+                   StartIcon="@(_playing is null ? Icons.Material.Outlined.PlayArrow : Icons.Material.Outlined.Pause)"
+                   Disabled="@(_from == _to)"
+                   OnClick="TogglePlay">
+            @(_playing is null ? "Play voyage" : "Pause")
+        </MudButton>
+        <MudButton Variant="Variant.Text"
+                   Size="Size.Small"
+                   StartIcon="@Icons.Material.Outlined.Restore"
+                   Disabled="@(_at is null)"
+                   OnClick="BackToNow">
+            Back to now
+        </MudButton>
+        <MudSpacer />
+        <span class="vs-date">@Fmt(viewed)</span>
+        @if (_at is null)
+        {
+            <span class="vs-badge">now</span>
+        }
+        else if (progress.IsEstimate)
+        {
+            <span class="vs-badge vs-estimate">estimate</span>
+        }
+    </div>
+    <input type="range" class="vs-slider" min="0" max="@SliderSteps" step="1"
+           value="@SliderValue(viewed)"
+           disabled="@(_from == _to)"
+           aria-label="Time in the voyage"
+           aria-valuetext="@Fmt(viewed)"
+           @oninput="OnSlide" />
+    <div class="vs-range">
+        <span>@Fmt(_from)</span>
+        <span>@Fmt(_to)</span>
+    </div>
+
+    @* ── Stops ── *@
+    <div class="vs-stops">
+        @foreach (var item in Voyage.Stops.OrderBy(s => s.StopOrder))
+        {
+            var stop = item;
+            var current = stop.StopOrder == progress.Stop?.StopOrder;
+            <button type="button" @key="stop.StopId"
+                    class="vs-stop @(current ? "vs-current" : null)"
+                    aria-current="@(current ? "step" : null)"
+                    disabled="@(FirstDate(stop) is null)"
+                    @onclick="@(() => GoTo(FirstDate(stop)))">
+                <span class="vs-port">@stop.StopOrder. @stop.PortName</span>
+                @foreach (var job in Jobs(stop))
+                {
+                    <span>@job</span>
+                }
+                <span class="vs-muted">@Arrival(stop)</span>
+                @if (stop.OperationStart is not null || stop.OperationEnd is not null)
+                {
+                    <span class="vs-muted">Operation @Fmt(stop.OperationStart) – @Fmt(stop.OperationEnd)</span>
+                }
+                @if (stop.DepartureDate is not null)
+                {
+                    <span class="vs-muted">Departure @Fmt(stop.DepartureDate)</span>
+                }
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public VoyageResponse Voyage { get; set; } = default!;
+
+    private const int SliderSteps = 1000;
+    private static readonly int[] HoldX = [280, 384, 488, 592, 696];
+    private static readonly TimeSpan PlayTime = TimeSpan.FromSeconds(15);   // the whole voyage
+    private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(100);
+
+    private VoyageResponse? _shown;
+    private DateTime _now;
+    private DateTime _from;
+    private DateTime _to;
+    private DateTime? _at;                       // the moment chosen by the user; null = now
+    private CancellationTokenSource? _playing;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Voyage, _shown)) return;   // the page rendered again, same data
+
+        Stop();
+        if (Voyage.VoyageId != _shown?.VoyageId) _at = null;
+        _shown = Voyage;
+        SetRange();
+    }
+
+    public void Dispose() => Stop();
+
+    // From the first known date to the last one, and always including now.
+    private void SetRange()
+    {
+        _now = DateTime.Now;
+        var dates = KnownDates().Append(_now).ToList();
+        _from = dates.Min();
+        _to = dates.Max();
+        if (_at < _from || _at > _to) _at = null;
+    }
+
+    private IEnumerable<DateTime> KnownDates() =>
+        Voyage.Stops
+            .SelectMany(s => new[] { s.ArrivalDate, s.DepartureDate, s.EstimatedArrival, s.OperationStart, s.OperationEnd })
+            .Append(Voyage.StartDate)
+            .Append(Voyage.EndDate)
+            .OfType<DateTime>();
+
+    // ── Playback ──────────────────────────────────────────────────────────────
+    private void TogglePlay()
+    {
+        if (_playing is not null)
+        {
+            Stop();
+            return;
+        }
+
+        // A completed voyage ends at its last date: the months since then are not part of it.
+        var end = Voyage.Status == VoyageStatus.COMPLETED ? KnownDates().DefaultIfEmpty(_to).Max() : _to;
+        var start = _at is DateTime at && at < end ? at : _from;
+
+        _playing = new CancellationTokenSource();
+        _ = PlayAsync(start, end, _playing.Token);
+    }
+
+    private async Task PlayAsync(DateTime start, DateTime end, CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(Frame);
+        var clock = Stopwatch.StartNew();
+        _at = start;
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct) && !ct.IsCancellationRequested)
+            {
+                var at = start + (end - _from) * (clock.Elapsed / PlayTime);
+                if (at >= end)
+                {
+                    _at = end == _now ? null : end;
+                    Stop();
+                }
+                else
+                {
+                    _at = at;
+                }
+
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void Stop()
+    {
+        _playing?.Cancel();
+        _playing?.Dispose();
+        _playing = null;
+    }
+
+    // ── Time ──────────────────────────────────────────────────────────────────
+    private void BackToNow()
+    {
+        Stop();
+        _at = null;
+        SetRange();
+    }
+
+    private void GoTo(DateTime? at)
+    {
+        Stop();
+        _at = at;
+    }
+
+    private void OnSlide(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), CultureInfo.InvariantCulture, out var step))
+            GoTo(_from + (_to - _from) * (step / (double)SliderSteps));
+    }
+
+    private string SliderValue(DateTime at) =>
+        _from == _to ? "0" : Svg(Math.Round((at - _from) / (_to - _from) * SliderSteps));
+
+    // ── Text ──────────────────────────────────────────────────────────────────
+    private static string Svg(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Fmt(DateTime? value) => value?.ToString("dd MMM yyyy HH:mm") ?? "not entered";
+
+    private static string OnBoard(VoyageProgress progress) =>
+        progress.WeightMissing
+            ? $"{progress.OnBoardMt:N0} MT on board, some cargo has no weight"
+            : $"{progress.OnBoardMt:N0} MT on board";
+
+    private static string Arrival(VoyageStopResponse stop) =>
+        (stop.ArrivalDate, stop.EstimatedArrival) switch
+        {
+            (not null, _) => $"Arrival {Fmt(stop.ArrivalDate)}",
+            (null, not null) => $"ETA {Fmt(stop.EstimatedArrival)}",
+            _ => "ETA not entered"
+        };
+
+    // The cargo lines; the purpose of call only when there are none (e.g. "Bunkering").
+    private static IEnumerable<string> Jobs(VoyageStopResponse stop) =>
+        stop.Cargo.Count == 0
+            ? [string.IsNullOrWhiteSpace(stop.PurposeOfCall) ? "No cargo entered" : stop.PurposeOfCall]
+            : stop.Cargo.Select(c =>
+                $"{c.Operation} {(c.WeightMt is decimal mt ? $"{mt:N0} MT" : $"{c.Quantity:N0} {c.Unit}")} · {c.CargoTypeName}");
+
+    // Where a click on the stop's card goes.
+    private static DateTime? FirstDate(VoyageStopResponse stop) =>
+        stop.ArrivalDate ?? stop.EstimatedArrival ?? stop.OperationStart ?? stop.OperationEnd ?? stop.DepartureDate;
+}
+
+<style>
+    .vs-facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 16px;
+        margin-bottom: 8px;
+        font-size: .875rem;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .vs-scene {
+        display: block;
+        width: 100%;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 2px;
+        background: color-mix(in srgb, var(--mud-palette-info) 10%, var(--mud-palette-surface));
+    }
+
+    /* ── Ship (also the small ship of the lanes) ── */
+    .vs-hull {
+        fill: var(--mud-palette-primary-darken);
+    }
+
+    .vs-funnel {
+        fill: var(--mud-palette-primary);
+    }
+
+    .vs-bottom {
+        fill: var(--mud-palette-error);
+    }
+
+    .vs-cargo {
+        fill: var(--mud-palette-warning);
+    }
+
+    .vs-house {
+        fill: var(--mud-palette-surface);
+        stroke: var(--mud-palette-lines-default);
+        stroke-width: 2;
+    }
+
+    .vs-hold {
+        fill: var(--mud-palette-background);
+    }
+
+    .vs-windows,
+    .vs-hatch {
+        fill: none;
+        stroke: var(--mud-palette-primary);
+        stroke-width: 6;
+    }
+
+    .vs-line,
+    .vs-wire {
+        fill: none;
+        stroke: var(--mud-palette-text-secondary);
+        stroke-width: 5;
+    }
+
+    .vs-wire {
+        stroke-width: 2;
+    }
+
+    .vs-quay {
+        fill: var(--mud-palette-text-secondary);
+    }
+
+    /* ── Sea ── */
+    .vs-sea-back {
+        fill: color-mix(in srgb, var(--mud-palette-info) 35%, var(--mud-palette-surface));
+    }
+
+    .vs-sea-mid {
+        fill: color-mix(in srgb, var(--mud-palette-info) 55%, var(--mud-palette-surface));
+        opacity: .5;
+    }
+
+    .vs-sea-front {
+        fill: color-mix(in srgb, var(--mud-palette-info) 75%, var(--mud-palette-surface));
+    }
+
+    /* ── Movement ── */
+    @@keyframes vs-drift {
+        to { transform: translateX(-200px); }
+    }
+
+    @@keyframes vs-bob {
+        0%, 100% { transform: translateY(0) rotate(-.6deg); }
+        50% { transform: translateY(4px) rotate(.6deg); }
+    }
+
+    @@keyframes vs-hook {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(34px); }
+    }
+
+    .vs-w1 { animation: vs-drift 5s linear infinite; }
+    .vs-w2 { animation: vs-drift 9s linear infinite reverse; }
+    .vs-w3 { animation: vs-drift 14s linear infinite; }
+    .vs-sailing .vs-w1 { animation-duration: 2.2s; }
+    .vs-sailing .vs-w3 { animation-duration: 6s; }
+
+    .vs-bob {
+        animation: vs-bob 4.5s ease-in-out infinite;
+        transform-box: fill-box;
+        transform-origin: 50% 80%;
+    }
+
+    .vs-hook { animation: vs-hook 2.4s ease-in-out infinite; }
+    .vs-hook-b { animation-delay: -1.2s; }
+
+    /* ── Time ── */
+    .vs-date {
+        font-size: .875rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .vs-badge {
+        padding: 0 8px;
+        border: 1px solid var(--mud-palette-primary);
+        border-radius: 2px;
+        font-size: .75rem;
+        color: var(--mud-palette-primary);
+    }
+
+        .vs-badge.vs-estimate {
+            border-color: var(--mud-palette-warning);
+            color: var(--mud-palette-text-primary);
+        }
+
+    .vs-slider {
+        display: block;
+        width: 100%;
+        height: 24px;
+        margin: 4px 0 0;
+        accent-color: var(--mud-palette-primary);
+        cursor: pointer;
+    }
+
+    .vs-range {
+        display: flex;
+        justify-content: space-between;
+        font-size: .75rem;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    /* ── Stops ── */
+    .vs-stops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .vs-stop {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;   /* MudBlazor centres every button */
+        justify-content: flex-start;
+        gap: 2px;
+        min-width: 0;
+        padding: 8px 12px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 2px;
+        background: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        font: inherit;
+        font-size: .8125rem;
+        text-align: start;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+    }
+
+        .vs-stop:hover:enabled {
+            background: var(--mud-palette-action-default-hover);
+        }
+
+        .vs-stop:focus-visible {
+            outline: 2px solid var(--mud-palette-primary);
+            outline-offset: -2px;
+        }
+
+        .vs-stop:disabled {
+            cursor: default;
+        }
+
+        .vs-stop.vs-current {
+            border-color: var(--mud-palette-primary);
+        }
+
+    .vs-port {
+        font-weight: 600;
+    }
+
+    .vs-muted {
+        font-size: .75rem;
+        color: var(--mud-palette-text-secondary);
+    }
+</style>

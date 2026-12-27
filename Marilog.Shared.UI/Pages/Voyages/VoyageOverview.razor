@@ -12,6 +12,13 @@
 }
 else
 {
+    @* In its own div: the panel is height:100% and would fill the whole column. *@
+    <div class="mb-3">
+        <VoyagePanel Title="Voyage">
+            <VoyageScene Voyage="Voyage" />
+        </VoyagePanel>
+    </div>
+
     @* ── Lifecycle ── *@
     <div class="d-flex align-center flex-wrap gap-2 mb-3">
         @for (var i = 0; i < Lifecycle.Length; i++)

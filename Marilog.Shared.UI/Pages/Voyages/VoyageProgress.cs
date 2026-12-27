@@ -140,7 +140,7 @@ namespace Marilog.Shared.UI.Pages.Voyages
             var (part, note) = (from, to) switch
             {
                 (_, null) => (0.5, "ETA not entered"),
-                _ when next.ArrivalDate is null && to <= at => (NotArrivedLimit, "ETA passed, arrival not recorded"),
+                _ when next.ArrivalDate is null && to < at => (NotArrivedLimit, "ETA passed, arrival not recorded"),
                 (null, _) => (0.5, "Voyage start not entered"),
                 _ => (Part(from.Value, to.Value, at), (string?)null)
             };
