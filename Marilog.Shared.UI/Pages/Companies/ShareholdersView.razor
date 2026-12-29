@@ -30,7 +30,7 @@
 
     @if (Shareholders.Count == 0)
     {
-        <div class="az-muted mb-4">No shareholders recorded.</div>
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">No shareholders recorded.</MudText>
     }
     else
     {
@@ -50,7 +50,7 @@
 <MudText Typo="Typo.subtitle2" Class="mb-2">Holdings in other companies</MudText>
 @if (Holdings.Count == 0)
 {
-    <div class="az-muted">Owns no shares.</div>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">Owns no shares.</MudText>
 }
 else
 {

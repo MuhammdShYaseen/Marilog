@@ -16,6 +16,7 @@ namespace Marilog.Contracts.DTOs.Responses
         public string CurrencyCode { get; set; } = null!;
         public decimal PeriodResult { get; set; }
         public decimal RetainedBefore { get; set; }
+        public decimal UncollectedRevenue { get; set; }   // held back: the customers have not paid it yet
         public decimal ProposedAmount { get; set; }
         public decimal Amount { get; set; }
         public string? Notes { get; set; }
@@ -24,6 +25,9 @@ namespace Marilog.Contracts.DTOs.Responses
         // Approved period results, details only: the same period worked out again today.
         // Different from PeriodResult = documents or exchange rates changed after approval.
         public decimal? PeriodResultNow { get; set; }
+
+        // What the user decided to keep in the company out of what could be distributed.
+        public decimal Reserve => Kind == DistributionKind.Profit ? ProposedAmount - Amount : 0m;
 
         public decimal Paid => Lines.Sum(l => l.Paid);
     }
@@ -45,6 +49,9 @@ namespace Marilog.Contracts.DTOs.Responses
     {
         public CompanyResultResponse Result { get; set; } = null!;
         public decimal RetainedBefore { get; set; }
+        public decimal UncollectedRevenue { get; set; }   // taken off the proposed amount
+        public decimal UnpaidExpenses { get; set; }       // already deducted in the result: to keep in the bank
+        public decimal UnpaidAssets { get; set; }         // not deducted anywhere: for the user to think of
         public DistributionKind Kind { get; set; }
         public decimal ProposedAmount { get; set; }
         public List<DistributionHolderResponse> Holders { get; set; } = [];

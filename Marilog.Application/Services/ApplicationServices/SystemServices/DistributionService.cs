@@ -22,18 +22,20 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
         private readonly IRepository<Distribution> _repo;
         private readonly IRepository<Company> _companyRepo;
+        private readonly IRepository<Vessel> _vesselRepo;
         private readonly IRepository<Currency> _currencyRepo;
         private readonly IRepository<Document> _documentRepo;
         private readonly IRepository<DocumentType> _documentTypeRepo;
         private readonly IShareholdingService _shareholdings;
         private readonly ICompanyResultService _results;
 
-        public DistributionService(IRepository<Distribution> repo, IRepository<Company> companyRepo, IRepository<Currency> currencyRepo,
+        public DistributionService(IRepository<Distribution> repo, IRepository<Company> companyRepo, IRepository<Vessel> vesselRepo, IRepository<Currency> currencyRepo,
             IRepository<Document> documentRepo, IRepository<DocumentType> documentTypeRepo,
             IShareholdingService shareholdings, ICompanyResultService results)
         {
             _repo = repo;
             _companyRepo = companyRepo;
+            _vesselRepo = vesselRepo;
             _currencyRepo = currencyRepo;
             _documentRepo = documentRepo;
             _documentTypeRepo = documentTypeRepo;
@@ -41,7 +43,10 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             _results = results;
         }
 
-        private sealed record Figures(CompanyResultResponse Result, decimal RetainedBefore, DistributionKind Kind, decimal Proposed);
+        private sealed record Figures(CompanyResultResponse Result, decimal RetainedBefore, OpenAmounts Open, DistributionKind Kind, decimal Proposed);
+
+        // What is still to be collected and to be paid today, in the run's currency.
+        private sealed record OpenAmounts(decimal Revenue, decimal Expenses, decimal Assets);
 
         // ── Queries ───────────────────────────────────────────────────────────────
 
@@ -71,6 +76,9 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             {
                 Result = figures.Result,
                 RetainedBefore = figures.RetainedBefore,
+                UncollectedRevenue = figures.Open.Revenue,
+                UnpaidExpenses = figures.Open.Expenses,
+                UnpaidAssets = figures.Open.Assets,
                 Kind = figures.Kind,
                 ProposedAmount = figures.Proposed,
                 Holders = (await _shareholdings.GetByCompanyAsync(companyId, recordDate, ct))
@@ -169,7 +177,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
                 var figures = await GetFiguresAsync(distribution.CompanyId, from, to, request.CurrencyId, ct);
                 distribution.SetResult(figures.Kind, from, to, request.RecordDate, request.CurrencyId,
-                    figures.Result.Total, figures.RetainedBefore, figures.Proposed, request.Amount, request.Notes);
+                    figures.Result.Total, figures.RetainedBefore, figures.Open.Revenue, figures.Proposed, request.Amount, request.Notes);
             }
 
             distribution.SplitAmong(distribution.Amount == 0 ? [] : await GetHoldersAsync(distribution, ct));
@@ -184,6 +192,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 .Select(x => new
                 {
                     x.LegalForm,
+                    x.IsOwnCompany,
                     x.OpeningRetainedBalance,
                     x.OpeningRetainedDate,
                     OpeningRate = x.OpeningRetainedCurrency != null ? x.OpeningRetainedCurrency.ExchangeRate : 0m
@@ -211,11 +220,47 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 company.OpeningRetainedBalance * company.OpeningRate / targetRate
                 + runs.Sum(x => DistributionRules.RetainedAfter(x.Kind, 0m, x.PeriodResult, x.Amount) * x.ExchangeRate / targetRate));
 
-            var proposal = DistributionRules.Propose(company.LegalForm, retained, result.Total)
+            // Only revenue that is in the balance: this period and the periods of the approved runs.
+            var periods = runs.Select(x => (x.PeriodFrom!.Value, x.PeriodTo!.Value)).Append((from, to)).ToList();
+            var open = await GetOpenAmountsAsync(companyId, company.IsOwnCompany, periods, targetRate, ct);
+
+            var proposal = DistributionRules.Propose(company.LegalForm, retained, result.Total, open.Revenue)
                 ?? throw new InvalidOperationException(
                     "The period is a loss. Set the company's legal form first: it decides who carries it.");
 
-            return new Figures(result, retained, proposal.Kind, proposal.Amount);
+            return new Figures(result, retained, open, proposal.Kind, proposal.Amount);
+        }
+
+        // The same documents as the company result: its vessels, and the office for the own company.
+        private async Task<OpenAmounts> GetOpenAmountsAsync(int companyId, bool withOffice,
+            IReadOnlyList<(DateOnly From, DateOnly To)> periods, decimal targetRate, CancellationToken ct)
+        {
+            var vesselIds = await _vesselRepo.Query().Where(x => x.CompanyID == companyId).Select(x => x.Id).ToListAsync(ct);
+
+            var documents = await _documentRepo.Query()
+                .AsNoTracking()
+                .Where(x => x.IsActive
+                            && (x.Side == FinancialSide.Revenue || x.Side == FinancialSide.Expense || x.Side == FinancialSide.AssetPurchase)
+                            && ((x.VesselId != null && vesselIds.Contains(x.VesselId.Value))
+                                || (withOffice && x.VesselId == null)))
+                .Select(x => new
+                {
+                    x.Side,
+                    x.DocDate,
+                    x.Currency.ExchangeRate,
+                    Open = x.TotalAmount + (x.Adjustments.Sum(a => (decimal?)a.Amount) ?? 0m)
+                           - (x.Payments.Sum(p => (decimal?)p.PaidAmount) ?? 0m)
+                })
+                .Where(x => x.Open > 0)
+                .ToListAsync(ct);
+
+            // An unpaid asset is a debt whatever its date.
+            decimal Sum(FinancialSide side) => DistributionRules.Round(documents
+                .Where(x => x.Side == side
+                            && (side == FinancialSide.AssetPurchase || periods.Any(p => x.DocDate >= p.From && x.DocDate <= p.To)))
+                .Sum(x => x.Open * x.ExchangeRate / targetRate));
+
+            return new OpenAmounts(Sum(FinancialSide.Revenue), Sum(FinancialSide.Expense), Sum(FinancialSide.AssetPurchase));
         }
 
         private async Task<List<(int HolderId, decimal Percentage)>> GetHoldersAsync(Distribution distribution, CancellationToken ct)
@@ -275,8 +320,9 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             if (distribution is { PeriodFrom: { } from, PeriodTo: { } to })
             {
                 var now = await GetFiguresAsync(distribution.CompanyId, from, to, distribution.CurrencyId, ct);
+                // Money collected since then only raises the limit, so the decided amount still stands.
                 isCurrent = now.Result.Total == distribution.PeriodResult && now.RetainedBefore == distribution.RetainedBefore
-                    && now.Kind == distribution.Kind && now.Proposed == distribution.ProposedAmount;
+                    && now.Kind == distribution.Kind && now.Proposed >= distribution.Amount;
             }
 
             if (isCurrent && distribution.Lines.Count > 0)
@@ -358,6 +404,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 CurrencyCode = x.Currency.CurrencyCode,
                 PeriodResult = x.PeriodResult,
                 RetainedBefore = x.RetainedBefore,
+                UncollectedRevenue = x.UncollectedRevenue,
                 ProposedAmount = x.ProposedAmount,
                 Amount = x.Amount,
                 Notes = x.Notes,

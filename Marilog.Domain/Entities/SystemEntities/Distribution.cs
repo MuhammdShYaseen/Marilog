@@ -24,6 +24,7 @@ namespace Marilog.Domain.Entities.SystemEntities
 
         public decimal PeriodResult { get; private set; }
         public decimal RetainedBefore { get; private set; }
+        public decimal UncollectedRevenue { get; private set; }   // counted in the balance but not paid by the customers yet
         public decimal ProposedAmount { get; private set; }
         public decimal Amount { get; private set; }
 
@@ -42,7 +43,7 @@ namespace Marilog.Domain.Entities.SystemEntities
         }
 
         public void SetResult(DistributionKind kind, DateOnly periodFrom, DateOnly periodTo, DateOnly recordDate, int currencyId,
-            decimal periodResult, decimal retainedBefore, decimal proposedAmount, decimal amount, string? notes)
+            decimal periodResult, decimal retainedBefore, decimal uncollectedRevenue, decimal proposedAmount, decimal amount, string? notes)
         {
             if (kind is not (DistributionKind.Profit or DistributionKind.LossAllocation))
                 throw new ArgumentException("Invalid kind.");
@@ -51,13 +52,13 @@ namespace Marilog.Domain.Entities.SystemEntities
             if (amount > proposedAmount)
                 throw new ArgumentException($"The amount can't be more than the proposed {proposedAmount:N2}.");
 
-            Set(kind, periodFrom, periodTo, recordDate, currencyId, periodResult, retainedBefore, proposedAmount, amount, notes);
+            Set(kind, periodFrom, periodTo, recordDate, currencyId, periodResult, retainedBefore, uncollectedRevenue, proposedAmount, amount, notes);
         }
 
         public void SetCashCall(DateOnly recordDate, int currencyId, decimal amount, string? notes)
         {
             if (amount <= 0) throw new ArgumentException("The amount must be more than 0.");
-            Set(DistributionKind.CashCall, null, null, recordDate, currencyId, 0m, 0m, amount, amount, notes);
+            Set(DistributionKind.CashCall, null, null, recordDate, currencyId, 0m, 0m, 0m, amount, amount, notes);
         }
 
         /// <summary>The lines follow the amount: nothing to share out = no lines.</summary>
@@ -88,7 +89,7 @@ namespace Marilog.Domain.Entities.SystemEntities
         }
 
         private void Set(DistributionKind kind, DateOnly? periodFrom, DateOnly? periodTo, DateOnly recordDate, int currencyId,
-            decimal periodResult, decimal retainedBefore, decimal proposedAmount, decimal amount, string? notes)
+            decimal periodResult, decimal retainedBefore, decimal uncollectedRevenue, decimal proposedAmount, decimal amount, string? notes)
         {
             EnsureDraft();
             if (currencyId <= 0) throw new ArgumentException("Choose the currency.");
@@ -105,6 +106,7 @@ namespace Marilog.Domain.Entities.SystemEntities
             CurrencyId = currencyId;
             PeriodResult = periodResult;
             RetainedBefore = retainedBefore;
+            UncollectedRevenue = uncollectedRevenue;
             ProposedAmount = proposedAmount;
             Amount = amount;
             Notes = notes;

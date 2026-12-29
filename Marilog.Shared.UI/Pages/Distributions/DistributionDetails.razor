@@ -70,7 +70,15 @@
             {
                 <MudItem xs="6">@Field("Retained before", Money(Item.RetainedBefore))</MudItem>
                 <MudItem xs="6">@Field("Result of the period", Money(Item.PeriodResult))</MudItem>
-                <MudItem xs="6">@Field("Proposed", Money(Item.ProposedAmount))</MudItem>
+                @if (Item.Kind == DistributionKind.Profit)
+                {
+                    <MudItem xs="6">@Field("Not collected yet", Money(Item.UncollectedRevenue))</MudItem>
+                }
+                <MudItem xs="6">@Field(Item.Kind == DistributionKind.Profit ? "Could be distributed" : "Proposed", Money(Item.ProposedAmount))</MudItem>
+                @if (Item.Kind == DistributionKind.Profit)
+                {
+                    <MudItem xs="6">@Field("Reserve kept", Money(Item.Reserve))</MudItem>
+                }
             }
             <MudItem xs="6">@Field(AmountLabel, Money(Item.Amount))</MudItem>
             @if (Item.Kind != DistributionKind.CashCall)

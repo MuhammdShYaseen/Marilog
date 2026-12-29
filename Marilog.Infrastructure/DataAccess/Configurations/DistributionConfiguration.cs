@@ -13,6 +13,7 @@ namespace Marilog.Infrastructure.DataAccess.Configurations
             builder.Property(x => x.Id).UseIdentityColumn();
             builder.Property(x => x.PeriodResult).HasColumnType("decimal(18,2)");
             builder.Property(x => x.RetainedBefore).HasColumnType("decimal(18,2)");
+            builder.Property(x => x.UncollectedRevenue).HasColumnType("decimal(18,2)");
             builder.Property(x => x.ProposedAmount).HasColumnType("decimal(18,2)");
             builder.Property(x => x.Amount).HasColumnType("decimal(18,2)");
             builder.Property(x => x.Notes).HasMaxLength(Distribution.NotesMaxLength);

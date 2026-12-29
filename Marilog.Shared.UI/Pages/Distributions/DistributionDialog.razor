@@ -76,24 +76,70 @@
                     }
                     @Line("Result of the period", null, preview.Result.Total, true)
                     @Line("Retained before", "opening balance and earlier distributions", preview.RetainedBefore)
+                    @if (IsProfit && preview.UncollectedRevenue > 0)
+                    {
+                        @Line("Revenue not collected yet", "the customers still owe it", -preview.UncollectedRevenue)
+                    }
                     @Line(preview.Kind == DistributionKind.LossAllocation ? "Loss to allocate" : "Can be distributed", null, preview.ProposedAmount, true)
                 </tbody>
             </MudSimpleTable>
 
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3" Icon="@Icons.Material.Outlined.Info">
+                <div><b>How this is worked out</b></div>
+                <div>• Expenses are deducted in full, paid or not.
+                    @if (preview.UnpaidExpenses > 0)
+                    {
+                        <text>@Amount(preview.UnpaidExpenses) of them is still owed to suppliers: keep that money in the bank.</text>
+                    }
+                </div>
+                @if (IsProfit)
+                {
+                    <div>• Only revenue that was collected is distributed. What customers have not paid yet stays in the company and joins the next distribution once it is collected.</div>
+                    @if (preview.Result.FeesEarned.Count > 0)
+                    {
+                        <div>• Management fees are counted as collected: check that the vessel owners have paid them.</div>
+                    }
+                    <div>• Marilog does not know the bank balance: compare it before you approve.</div>
+                }
+            </MudAlert>
+
+            @if (preview.UnpaidAssets > 0)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">
+                    @Amount(preview.UnpaidAssets) is still owed for assets (such as a vessel purchase). It is not an expense, so it is not deducted above. Think of it when you set the reserve.
+                </MudAlert>
+            }
+
             <MudText Typo="Typo.body2" Class="mt-3">@DistributionDisplay.Explain(preview.Kind, preview.ProposedAmount)</MudText>
 
-            @if (preview.ProposedAmount > 0)
+            @if (IsProfit && preview.ProposedAmount > 0)
+            {
+                <MudNumericField T="decimal?" @bind-Value="_reserve" Label="Reserve to keep in the company" Required="true" Immediate="true"
+                                 Format="N2" HideSpinButtons="true"
+                                 HelperText="For drydock, debts or cash needs. Enter 0 to keep nothing. It can be distributed in a later run."
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" Style="max-width:420px" />
+                @if (_reserve is not null && Problem is null)
+                {
+                    <MudText Typo="Typo.subtitle1" Class="mt-2">
+                        @preview.ProposedAmount.ToString("N2") − @_reserve.Value.ToString("N2") = <b>@Amount(Decided)</b> to distribute
+                    </MudText>
+                }
+            }
+            else if (preview.ProposedAmount > 0)
             {
                 <MudNumericField T="decimal" @bind-Value="_amount" Label="Amount" Immediate="true" Format="N2" HideSpinButtons="true"
                                  HelperText="@($"At most {preview.ProposedAmount:N2}. What you leave stays in the company.")"
                                  Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" Style="max-width:320px" />
+            }
 
-                @if (preview.Holders.Count > 0 && _amount > 0)
+            @if (IsDecided)
+            {
+                @if (preview.Holders.Count > 0 && Decided > 0)
                 {
                     <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Square="true" Class="mt-3">
                         <thead><tr><th>Shareholder</th><th style="@Right">Share</th><th style="@Right">Amount</th></tr></thead>
                         <tbody>
-                            @foreach (var part in DistributionRules.Split(_amount, preview.Holders.Select(h => (h.HolderId, h.Percentage))))
+                            @foreach (var part in DistributionRules.Split(Decided, preview.Holders.Select(h => (h.HolderId, h.Percentage))))
                             {
                                 <tr @key="part.HolderId">
                                     <td>@preview.Holders.First(h => h.HolderId == part.HolderId).HolderName</td>
@@ -104,11 +150,15 @@
                         </tbody>
                     </MudSimpleTable>
                 }
-            }
 
-            <MudText Typo="Typo.body2" Class="mt-3">
-                Retained after: <b>@DistributionRules.RetainedAfter(preview.Kind, preview.RetainedBefore, preview.Result.Total, _amount).ToString("N2") @preview.Result.CurrencyCode</b>
-            </MudText>
+                <MudText Typo="Typo.body2" Class="mt-3">
+                    Stays in the company: <b>@Amount(DistributionRules.RetainedAfter(preview.Kind, preview.RetainedBefore, preview.Result.Total, Decided))</b>
+                    @if (IsProfit && preview.ProposedAmount > 0)
+                    {
+                        <text>&nbsp;(reserve @((_reserve ?? 0).ToString("N2")) + not collected @preview.UncollectedRevenue.ToString("N2"))</text>
+                    }
+                </MudText>
+            }
 
             <MudTextField @bind-Value="_notes" Label="Notes" Lines="2" MaxLength="1000" Placeholder="e.g. the resolution reference"
                           Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" />
@@ -141,7 +191,8 @@
     private DateTime? _to;
     private DateTime? _recordDate;
     private int _currencyId;
-    private decimal _amount;
+    private decimal? _reserve;   // a profit: what the user keeps. Empty until decided, so it is never skipped by mistake
+    private decimal _amount;     // a loss: what is allocated
     private string? _notes;
 
     private DistributionPreviewResponse? _preview;
@@ -155,10 +206,19 @@
 
     private bool CanCalculate => _companyId > 0 && _currencyId > 0 && _recordDate is not null && _from is not null && _to >= _from;
 
+    private bool IsProfit => _preview?.Kind == DistributionKind.Profit;
+
+    // The amount to share out: for a profit, what is left after the reserve.
+    private decimal Decided => _preview is null ? 0 : IsProfit ? _preview.ProposedAmount - (_reserve ?? 0) : _amount;
+    private bool IsDecided => Problem is null;
+
+    private string Amount(decimal amount) => $"{amount:N2} {_preview!.Result.CurrencyCode}";
+
     private string? Problem => _preview is null ? null
-        : _amount < 0 || _amount > _preview.ProposedAmount ? $"The amount must be between 0 and {_preview.ProposedAmount:N2}."
-        : DistributionRules.Round(_amount) != _amount ? "The amount can have 2 decimals at most."
-        : _amount > 0 && _preview.Holders.Count == 0 ? "The company has no shareholders on the record date. Add them on its Shareholders tab."
+        : IsProfit && _preview.ProposedAmount > 0 && _reserve is null ? "Enter the reserve to keep in the company (0 to keep nothing)."
+        : Decided < 0 || Decided > _preview.ProposedAmount ? $"{(IsProfit ? "The reserve" : "The amount")} must be between 0 and {_preview.ProposedAmount:N2}."
+        : DistributionRules.Round(Decided) != Decided ? "Amounts can have 2 decimals at most."
+        : Decided > 0 && _preview.Holders.Count == 0 ? "The company has no shareholders on the record date. Add them on its Shareholders tab."
         : null;
 
     protected override async Task OnInitializedAsync()
@@ -181,8 +241,11 @@
         _notes = Draft.Notes;
 
         await CalculateAsync();
-        if (_preview is not null && _preview.ProposedAmount == Draft.ProposedAmount)
-            _amount = Draft.Amount;   // the figures did not change: keep what was decided
+        if (_preview is null || _preview.Kind != Draft.Kind) return;
+
+        // Keep what was decided, as far as today's figures still allow it.
+        if (IsProfit) _reserve = Math.Min(Draft.Reserve, _preview.ProposedAmount);
+        else _amount = Math.Min(Draft.Amount, _preview.ProposedAmount);
     }
 
     // Any change makes the calculated figures old.
@@ -208,6 +271,7 @@
         {
             var preview = await LoadPreview((_companyId, Day(_from), Day(_to), Day(_recordDate), _currencyId));
             _amount = preview.ProposedAmount;
+            _reserve = null;
             _preview = preview;
         }
         catch (Exception ex)
@@ -231,7 +295,7 @@
         PeriodTo = Day(_to),
         RecordDate = Day(_recordDate),
         CurrencyId = _currencyId,
-        Amount = _amount,
+        Amount = Decided,
         Notes = _notes
     }));
 

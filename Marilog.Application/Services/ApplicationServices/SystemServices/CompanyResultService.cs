@@ -32,7 +32,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         }
 
         // Money in or out on one day, already in the result's currency. VesselId null = office.
-        private sealed record Movement(int? VesselId, DateOnly Date, bool IsRevenue, decimal Amount);
+        // Open: the part not collected, or not paid, yet.
+        private sealed record Movement(int? VesselId, DateOnly Date, bool IsRevenue, decimal Amount, decimal Open);
 
         public async Task<CompanyResultResponse> GetAsync(int companyId, DateOnly from, DateOnly to, int currencyId,
             CancellationToken ct = default)
@@ -76,8 +77,14 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             decimal Fee(IEnumerable<ManagementAgreement> list) =>
                 Round(list.Sum(x => FeeOf(x, from, to, byVessel[x.VesselId], currency.ExchangeRate)));
 
+            // Vessels managed for others are in the movements only for their fee.
+            var own = movements.Where(x => x.VesselId is not int id || ownedIds.Contains(id)).ToList();
+
             return new CompanyResultResponse
             {
+                UncollectedRevenue = Round(own.Where(x => x.IsRevenue).Sum(x => x.Open)),
+                UnpaidExpenses = Round(own.Where(x => !x.IsRevenue).Sum(x => x.Open)),
+
                 CompanyId = companyId,
                 CompanyName = company.CompanyName,
                 From = from,
@@ -139,13 +146,15 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                     x.DocDate,
                     x.Side,
                     NetAmount = x.TotalAmount + (x.Adjustments.Sum(a => (decimal?)a.Amount) ?? 0m),
+                    Paid = x.Payments.Sum(p => (decimal?)p.PaidAmount) ?? 0m,
                     x.Currency.ExchangeRate
                 })
                 .ToListAsync(ct);
 
             return documents
                 .Select(x => new Movement(x.VesselId, x.DocDate, x.Side == FinancialSide.Revenue,
-                    Convert(x.NetAmount, x.ExchangeRate, targetRate)))
+                    Convert(x.NetAmount, x.ExchangeRate, targetRate),
+                    Convert(x.NetAmount - x.Paid, x.ExchangeRate, targetRate)))
                 .ToList();
         }
 

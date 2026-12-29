@@ -16,6 +16,10 @@ namespace Marilog.Contracts.DTOs.Responses
         public List<CompanyResultFeeResponse> FeesEarned { get; set; } = [];     // the vessels it manages for others
         public CompanyResultOfficeResponse? Office { get; set; }                 // own company only
 
+        // The part of the lines above still open today. Management fees have no document, so they are never here.
+        public decimal UncollectedRevenue { get; set; }
+        public decimal UnpaidExpenses { get; set; }
+
         public decimal Total => Vessels.Sum(v => v.Result) + FeesEarned.Sum(f => f.Fee) + (Office?.Result ?? 0m);
     }
 

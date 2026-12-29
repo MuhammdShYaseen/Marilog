@@ -7,14 +7,19 @@ namespace Marilog.Kernel.Rules
     {
         /// <summary>
         /// What a period leads to. Null = it can't be decided until the company's legal form is set.
-        ///   something left after earlier losses → a profit of all of it
+        ///   something left after earlier losses → a profit of it, less the revenue customers have not paid yet
         ///   a loss of a partnership             → its shareholders carry what earlier profits don't cover
         ///   anything else                       → a run of 0: the balance stays in the company
         /// </summary>
-        public static (DistributionKind Kind, decimal Amount)? Propose(LegalForm legalForm, decimal retainedBefore, decimal periodResult)
+        /// <remarks>
+        /// Expenses are in the result in full, paid or not. Uncollected revenue is only held back: it stays in
+        /// the retained balance, so it is proposed by itself in the first run after it is collected.
+        /// </remarks>
+        public static (DistributionKind Kind, decimal Amount)? Propose(LegalForm legalForm, decimal retainedBefore,
+            decimal periodResult, decimal uncollectedRevenue)
         {
             var available = retainedBefore + periodResult;
-            if (available > 0) return (DistributionKind.Profit, available);
+            if (available > 0) return (DistributionKind.Profit, Math.Max(available - uncollectedRevenue, 0m));
             if (periodResult >= 0) return (DistributionKind.Profit, 0m);   // a profit that doesn't cover the earlier loss
 
             if (legalForm == LegalForm.Unknown) return null;

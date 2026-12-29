@@ -3,22 +3,37 @@
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.Companies
 
+@* One company: used inside the list drawer and on /companies/{id}. *@
 <div class="d-flex flex-column" style="height:100%;">
 
-    @* ── Title ──────────────────────────────────────────────── *@
-    <div class="d-flex align-start justify-space-between px-4 pt-4">
-        <div>
-            <MudText Typo="Typo.h6">@Company.Name</MudText>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">
-                @CompanyDisplay.Label(Company.PartyKind)@(Company.IsOwn ? " · Own company" : "")
-            </MudText>
+    @* ── Header ── *@
+    <div class="d-flex align-center gap-3 px-5 pt-4 pb-3">
+        <MudAvatar Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Large">
+            <MudIcon Icon="@(IsPerson ? Icons.Material.Filled.Person : Icons.Material.Filled.Business)" />
+        </MudAvatar>
+        <div style="min-width:0; flex:1;">
+            <MudText Typo="Typo.h6" Style="overflow-wrap:anywhere;">@Company.Name</MudText>
+            <div class="d-flex flex-wrap align-center gap-2 mt-1">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0"
+                         Color="@(Company.IsActive ? Color.Success : Color.Default)">
+                    @(Company.IsActive ? "Active" : "Inactive")
+                </MudChip>
+                @if (Company.IsOwn)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" Color="Color.Primary"
+                             Icon="@Icons.Material.Filled.Verified">
+                        Own company
+                    </MudChip>
+                }
+                <MudText Typo="Typo.body2" Color="Color.Secondary">@Subtitle</MudText>
+            </div>
         </div>
-        <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
+        <MudIconButton Icon="@Icons.Material.Filled.Close" title="Close" Class="align-self-start"
                        OnClick="@(() => OnClose.InvokeAsync())" />
     </div>
 
-    @* ── Command bar ────────────────────────────────────────── *@
-    <div class="d-flex flex-wrap align-center gap-1 px-2 py-1 mt-2"
+    @* ── Command bar: daily actions first, the ones that change the company's state at the end ── *@
+    <div class="d-flex flex-wrap align-center gap-1 px-4 py-1"
          style="border-top:1px solid var(--mud-palette-lines-default); border-bottom:1px solid var(--mud-palette-lines-default);">
 
         <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Style="text-transform:none"
@@ -39,6 +54,17 @@
             Comments
         </MudButton>
         <FollowButton EntityType="EntityType.Company" EntityId="Company.Id" Title="@($"Company : {Company.Name}")" />
+
+        <MudSpacer />
+
+        <MudTooltip Text="The company that runs this Marilog installation (shown on the login page)">
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Style="text-transform:none"
+                       StartIcon="@(Company.IsOwn ? Icons.Material.Filled.RemoveCircleOutline : Icons.Material.Filled.Verified)"
+                       OnClick="@(() => OnSetOwnClicked.InvokeAsync(Company))">
+                @(Company.IsOwn ? "Unset own" : "Set as own")
+            </MudButton>
+        </MudTooltip>
+
         @if (Company.IsActive)
         {
             <MudButton Variant="Variant.Text" Color="Color.Warning" Size="Size.Small" Style="text-transform:none"
@@ -56,14 +82,6 @@
             </MudButton>
         }
 
-        <MudTooltip Text="The company that runs this Marilog installation (shown on the login page)">
-            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Style="text-transform:none"
-                       StartIcon="@(Company.IsOwn ? Icons.Material.Filled.RemoveCircleOutline : Icons.Material.Filled.Verified)"
-                       OnClick="@(() => OnSetOwnClicked.InvokeAsync(Company))">
-                @(Company.IsOwn ? "Unset own" : "Set as own")
-            </MudButton>
-        </MudTooltip>
-
         <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" Style="text-transform:none"
                    StartIcon="@Icons.Material.Filled.Delete"
                    OnClick="@(() => OnDeleteClicked.InvokeAsync(Company))">
@@ -76,227 +94,182 @@
         <MudProgressLinear Indeterminate="true" Size="Size.Small" />
     }
 
-    <div class="pa-4" style="overflow-y:auto; flex:1;">
-        <div class="az-detail">
-            <MudTabs Elevation="0" Rounded="false" PanelClass="pt-3" MinimumTabWidth="0px">
+    <div class="px-5 pt-2 pb-5" style="overflow-y:auto; flex:1; min-height:0;">
+        <MudTabs @bind-ActivePanelIndex="_activeTab" Elevation="0" Rounded="false" TabPanelsClass="pt-4" MinimumTabWidth="0px">
 
-                <MudTabPanel Text="Essentials">
-                    <MudGrid Spacing="2">
-                        <MudItem xs="6">@Field("Registration no.", Company.RegistrationNumber)</MudItem>
-                        <MudItem xs="6">@Field("Contact", Company.ContactName)</MudItem>
-                        <MudItem xs="6">@Field("Website", Company.WebSite)</MudItem>
-                        <MudItem xs="6">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">Status</MudText>
-                            <div class="d-flex align-center gap-3">
-                                <span class="d-flex align-center gap-1">
-                                    <MudIcon Icon="@Icons.Material.Filled.Circle"
-                                             Color="@(Company.IsActive ? Color.Success : Color.Default)"
-                                             Style="font-size:10px" />
-                                    <MudText Typo="Typo.body2">@(Company.IsActive ? "Active" : "Inactive")</MudText>
-                                </span>
-                                @if (Company.IsOwn)
-                                {
-                                    <span class="d-flex align-center gap-1">
-                                        <MudIcon Icon="@Icons.Material.Filled.Verified" Color="Color.Primary" Style="font-size:14px" />
-                                        <MudText Typo="Typo.body2">Own company</MudText>
-                                    </span>
-                                }
-                            </div>
-                        </MudItem>
+            <MudTabPanel Text="Overview" Icon="@Icons.Material.Filled.Info">
+
+                @* What the company has, each opening its own tab. *@
+                <MudGrid Spacing="3" Class="mb-4">
+                    <MudItem xs="12" sm="4">@Tile(Icons.Material.Filled.Contacts, "Contacts", ContactsCount, 1)</MudItem>
+                    <MudItem xs="12" sm="4">@Tile(Icons.Material.Filled.AccountBalance, "Bank accounts", Company.BankAccounts.Count, 2)</MudItem>
+                    <MudItem xs="12" sm="4">@Tile(Icons.Material.Filled.DirectionsBoat, "Vessels", Company.Vessels.Count, 3)</MudItem>
+                </MudGrid>
+
+                <MudPaper Outlined="true" Elevation="0" Class="pa-4 mb-4">
+                    <MudText Typo="Typo.subtitle1" Class="mb-3"><b>Contact</b></MudText>
+                    <MudGrid Spacing="4">
+                        <MudItem xs="12" sm="6">@Field("Contact person", Company.ContactName)</MudItem>
+                        <MudItem xs="12" sm="6">@LinkField("Website", Company.WebSite, WebSiteUrl)</MudItem>
+                        <MudItem xs="12" sm="6">@LinkField("Email", MainEmail, $"mailto:{MainEmail}")</MudItem>
+                        <MudItem xs="12" sm="6">@LinkField("Phone", MainPhone, $"tel:{MainPhone}")</MudItem>
                         <MudItem xs="12">@Field("Address", Company.Address)</MudItem>
-                        <MudItem xs="6">@Field("Kind", CompanyDisplay.Label(Company.PartyKind))</MudItem>
+                    </MudGrid>
+                </MudPaper>
+
+                <MudPaper Outlined="true" Elevation="0" Class="pa-4">
+                    <MudText Typo="Typo.subtitle1" Class="mb-3"><b>Legal and finance</b></MudText>
+                    <MudGrid Spacing="4">
+                        <MudItem xs="12" sm="6">@Field("Kind", CompanyDisplay.Label(Company.PartyKind))</MudItem>
+                        <MudItem xs="12" sm="6">@Field("Registration no.", Company.RegistrationNumber)</MudItem>
                         @if (Company.PartyKind == PartyKind.Company)
                         {
-                            <MudItem xs="6">@Field("Legal form", CompanyDisplay.Label(Company.LegalForm))</MudItem>
+                            <MudItem xs="12" sm="6">@Field("Legal form", CompanyDisplay.Label(Company.LegalForm))</MudItem>
                         }
-                        <MudItem xs="6">@Field(CompanyDisplay.DateLabel(Company.PartyKind), Company.FoundedOrBornOn?.ToString("dd MMM yyyy"))</MudItem>
-                        <MudItem xs="6">@Field("Opening balance", OpeningBalance)</MudItem>
+                        <MudItem xs="12" sm="6">@Field(CompanyDisplay.DateLabel(Company.PartyKind), Company.FoundedOrBornOn?.ToString("dd MMM yyyy"))</MudItem>
+                        <MudItem xs="12" sm="6">@Field("Opening balance", OpeningBalance)</MudItem>
                     </MudGrid>
-                </MudTabPanel>
+                </MudPaper>
+            </MudTabPanel>
 
-                @* ── Contacts ── *@
-                <MudTabPanel Text="@($"Contacts ({Company.Emails.Count + Company.Phones.Count})")">
-                    <div class="d-flex flex-wrap gap-1 mb-3">
-                        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary"
-                                   StartIcon="@Icons.Material.Filled.Add"
-                                   OnClick="() => OnAddEmailClicked.InvokeAsync(Company)">
-                            Add email
-                        </MudButton>
-                        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary"
-                                   StartIcon="@Icons.Material.Filled.Add"
-                                   OnClick="() => OnAddPhoneClicked.InvokeAsync(Company)">
-                            Add phone
-                        </MudButton>
-                    </div>
-
-                    <MudText Typo="Typo.subtitle2" Class="mb-2">Emails</MudText>
-                    @if (Company.Emails.Count == 0)
-                    {
-                        <div class="az-muted mb-4">No emails added.</div>
-                    }
-                    else
-                    {
-                        <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true" Class="mb-4">
-                            <thead>
-                                <tr>
-                                    <th>Address</th>
-                                    <th>Role</th>
-                                    <th>Label</th>
-                                    <th>Primary</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var email in Company.Emails)
-                                {
-                                    <tr>
-                                        <td>@email.Address</td>
-                                        <td>@email.Role</td>
-                                        <td>@Dash(email.Label)</td>
-                                        <td>@PrimaryMark(email.IsPrimary)</td>
-                                        <td style="white-space:nowrap; text-align:right;">
-                                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                                           Size="Size.Small"
-                                                           title="Edit"
-                                                           OnClick="() => OnEditEmailClicked.InvokeAsync((Company, email))" />
-                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                                           Size="Size.Small"
-                                                           Color="Color.Error"
-                                                           title="Delete"
-                                                           OnClick="() => OnDeleteEmailClicked.InvokeAsync((Company, email))" />
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </MudSimpleTable>
-                    }
-
-                    <MudText Typo="Typo.subtitle2" Class="mb-2">Phones</MudText>
-                    @if (Company.Phones.Count == 0)
-                    {
-                        <div class="az-muted">No phones added.</div>
-                    }
-                    else
-                    {
-                        <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true">
-                            <thead>
-                                <tr>
-                                    <th>Number</th>
-                                    <th>Type</th>
-                                    <th>Label</th>
-                                    <th>Primary</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var phone in Company.Phones)
-                                {
-                                    <tr>
-                                        <td>@phone.Number</td>
-                                        <td>@phone.Type</td>
-                                        <td>@Dash(phone.Label)</td>
-                                        <td>@PrimaryMark(phone.IsPrimary)</td>
-                                        <td style="white-space:nowrap; text-align:right;">
-                                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                                           Size="Size.Small"
-                                                           title="Edit"
-                                                           OnClick="() => OnEditPhoneClicked.InvokeAsync((Company, phone))" />
-                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                                           Size="Size.Small"
-                                                           Color="Color.Error"
-                                                           title="Delete"
-                                                           OnClick="() => OnDeletePhoneClicked.InvokeAsync((Company, phone))" />
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </MudSimpleTable>
-                    }
-                </MudTabPanel>
-
-                @* ── Bank accounts ── *@
-                <MudTabPanel Text="@($"Bank accounts ({Company.BankAccounts.Count})")">
-                    <div class="d-flex flex-wrap gap-1 mb-3">
-                        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary"
-                                   StartIcon="@Icons.Material.Filled.Add"
-                                   OnClick="() => OnAddBankAccountClicked.InvokeAsync(Company)">
-                            Add bank account
-                        </MudButton>
-                    </div>
-
-                    @if (Company.BankAccounts.Count == 0)
-                    {
-                        <div class="az-muted">No bank accounts added.</div>
-                    }
-                    else
-                    {
-                        <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true">
-                            <thead>
-                                <tr>
-                                    <th>IBAN</th>
-                                    <th>Bank</th>
-                                    <th>SWIFT</th>
-                                    <th>Primary</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var bank in Company.BankAccounts)
-                                {
-                                    <tr>
-                                        <td>@bank.IBAN</td>
-                                        <td>@Dash(bank.BankName)</td>
-                                        <td>@Dash(bank.SwiftCode)</td>
-                                        <td>@PrimaryMark(bank.IsPrimary)</td>
-                                        <td style="white-space:nowrap; text-align:right;">
-                                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                                           Size="Size.Small"
-                                                           title="Edit"
-                                                           OnClick="() => OnEditBankAccountClicked.InvokeAsync((Company, bank))" />
-                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                                           Size="Size.Small"
-                                                           Color="Color.Error"
-                                                           title="Delete"
-                                                           OnClick="() => OnDeleteBankAccountClicked.InvokeAsync((Company, bank))" />
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </MudSimpleTable>
-                    }
-                </MudTabPanel>
-
-                @* ── Vessels ── *@
-                <MudTabPanel Text="@($"Vessels ({Company.Vessels.Count})")">
-                    @if (Company.Vessels.Count == 0)
-                    {
-                        <div class="az-muted">No vessels assigned.</div>
-                    }
-                    else
-                    {
-                        foreach (var vessel in Company.Vessels)
-                        {
-                            <MudChip T="string"
-                                     Icon="@Icons.Material.Filled.DirectionsBoat"
-                                     Color="Color.Primary"
-                                     Size="Size.Small"
-                                     Class="mr-1 mb-1"
-                                     OnClick="() => OnVesselClick.InvokeAsync(vessel.Id)">
-                                @vessel.Name
-                            </MudChip>
-                        }
-                    }
-                </MudTabPanel>
-
-                @if (ShareholdersContent is not null)
+            @* ── Contacts ── *@
+            <MudTabPanel Text="@($"Contacts ({ContactsCount})")" Icon="@Icons.Material.Filled.Contacts">
+                @SectionHeader("Emails", "Add email", OnAddEmailClicked)
+                @if (Company.Emails.Count == 0)
                 {
-                    <MudTabPanel Text="Shareholders">
-                        @ShareholdersContent(Company)
-                    </MudTabPanel>
+                    @Empty(Icons.Material.Outlined.Email, "No emails added.")
+                }
+                else
+                {
+                    <MudSimpleTable Hover="true" Outlined="true" Elevation="0" Class="mb-5">
+                        <thead><tr><th>Address</th><th>Role</th><th>Label</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var email in Company.Emails)
+                            {
+                                <tr>
+                                    <td>
+                                        <MudLink Typo="Typo.body2" Href="@($"mailto:{email.Address}")">@email.Address</MudLink>
+                                        @PrimaryMark(email.IsPrimary)
+                                    </td>
+                                    <td>@email.Role</td>
+                                    <td>@Dash(email.Label)</td>
+                                    <td style="@Actions">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
+                                                       OnClick="() => OnEditEmailClicked.InvokeAsync((Company, email))" />
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Delete"
+                                                       OnClick="() => OnDeleteEmailClicked.InvokeAsync((Company, email))" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
                 }
 
-            </MudTabs>
-        </div>
+                @SectionHeader("Phones", "Add phone", OnAddPhoneClicked)
+                @if (Company.Phones.Count == 0)
+                {
+                    @Empty(Icons.Material.Outlined.Phone, "No phones added.")
+                }
+                else
+                {
+                    <MudSimpleTable Hover="true" Outlined="true" Elevation="0">
+                        <thead><tr><th>Number</th><th>Type</th><th>Label</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var phone in Company.Phones)
+                            {
+                                <tr>
+                                    <td>
+                                        <MudLink Typo="Typo.body2" Href="@($"tel:{phone.Number}")">@phone.Number</MudLink>
+                                        @PrimaryMark(phone.IsPrimary)
+                                    </td>
+                                    <td>@phone.Type</td>
+                                    <td>@Dash(phone.Label)</td>
+                                    <td style="@Actions">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
+                                                       OnClick="() => OnEditPhoneClicked.InvokeAsync((Company, phone))" />
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Delete"
+                                                       OnClick="() => OnDeletePhoneClicked.InvokeAsync((Company, phone))" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudTabPanel>
+
+            @* ── Bank accounts ── *@
+            <MudTabPanel Text="@($"Bank accounts ({Company.BankAccounts.Count})")" Icon="@Icons.Material.Filled.AccountBalance">
+                @SectionHeader("Bank accounts", "Add bank account", OnAddBankAccountClicked)
+                @if (Company.BankAccounts.Count == 0)
+                {
+                    @Empty(Icons.Material.Outlined.AccountBalance, "No bank accounts added.")
+                }
+                else
+                {
+                    <MudSimpleTable Hover="true" Outlined="true" Elevation="0">
+                        <thead><tr><th>IBAN</th><th>Bank</th><th>SWIFT</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var bank in Company.BankAccounts)
+                            {
+                                <tr>
+                                    <td>
+                                        <span style="white-space:nowrap;">@bank.IBAN</span>
+                                        @PrimaryMark(bank.IsPrimary)
+                                        @if (!string.IsNullOrWhiteSpace(bank.AccountHolderName))
+                                        {
+                                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">@bank.AccountHolderName</MudText>
+                                        }
+                                    </td>
+                                    <td>@Dash(bank.BankName)</td>
+                                    <td>@Dash(bank.SwiftCode)</td>
+                                    <td style="@Actions">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
+                                                       OnClick="() => OnEditBankAccountClicked.InvokeAsync((Company, bank))" />
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Delete"
+                                                       OnClick="() => OnDeleteBankAccountClicked.InvokeAsync((Company, bank))" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudTabPanel>
+
+            @* ── Vessels ── *@
+            <MudTabPanel Text="@($"Vessels ({Company.Vessels.Count})")" Icon="@Icons.Material.Filled.DirectionsBoat">
+                @if (Company.Vessels.Count == 0)
+                {
+                    @Empty(Icons.Material.Filled.DirectionsBoat, "No vessels assigned.")
+                }
+                else
+                {
+                    <MudSimpleTable Hover="true" Outlined="true" Elevation="0">
+                        <thead><tr><th>Vessel</th><th>IMO</th><th>Flag</th></tr></thead>
+                        <tbody>
+                            @foreach (var vessel in Company.Vessels)
+                            {
+                                <tr>
+                                    <td>
+                                        <MudLink Typo="Typo.body2" Style="cursor:pointer" title="Open the vessel"
+                                                 OnClick="() => OnVesselClick.InvokeAsync(vessel.Id)">@vessel.Name</MudLink>
+                                    </td>
+                                    <td>@Dash(vessel.IMONumber)</td>
+                                    <td>@Dash(vessel.FlagCountryName)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudTabPanel>
+
+            @if (ShareholdersContent is not null)
+            {
+                <MudTabPanel Text="Shareholders" Icon="@Icons.Material.Filled.PieChart">
+                    @ShareholdersContent(Company)
+                </MudTabPanel>
+            }
+
+        </MudTabs>
     </div>
 </div>
 
@@ -328,10 +301,71 @@
     [Parameter] public EventCallback<(CompanyResponse, BankAccountResponse)> OnEditBankAccountClicked { get; set; }
     [Parameter] public EventCallback<(CompanyResponse, BankAccountResponse)> OnDeleteBankAccountClicked { get; set; }
 
+    private const string Actions = "white-space:nowrap; text-align:right;";
+
+    private int _activeTab;
+    private int? _lastCompanyId;
+
+    // Another company starts on its overview.
+    protected override void OnParametersSet()
+    {
+        if (Company.Id == _lastCompanyId) return;
+        _activeTab = 0;
+        _lastCompanyId = Company.Id;
+    }
+
+    private bool IsPerson => Company.PartyKind == PartyKind.Individual;
+    private int ContactsCount => Company.Emails.Count + Company.Phones.Count;
+    private string? MainEmail => (Company.Emails.FirstOrDefault(x => x.IsPrimary) ?? Company.Emails.FirstOrDefault())?.Address;
+    private string? MainPhone => (Company.Phones.FirstOrDefault(x => x.IsPrimary) ?? Company.Phones.FirstOrDefault())?.Number;
+
+    private string Subtitle => CompanyDisplay.Label(Company.PartyKind)
+        + (string.IsNullOrWhiteSpace(Company.RegistrationNumber) ? "" : $" · Reg. no. {Company.RegistrationNumber}");
+
+    // Websites are often saved without https://.
+    private string? WebSiteUrl =>
+        Company.WebSite?.StartsWith("http://", StringComparison.OrdinalIgnoreCase) == true
+        || Company.WebSite?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true
+            ? Company.WebSite
+            : $"https://{Company.WebSite}";
+
+    private RenderFragment Tile(string icon, string label, int count, int tab) => @<MudPaper Outlined="true" Elevation="0" Class="pa-3 cursor-pointer" @onclick="() => _activeTab = tab">
+        <div class="d-flex align-center gap-3">
+            <MudIcon Icon="@icon" Color="Color.Primary" />
+            <div>
+                <MudText Typo="Typo.h6" Style="line-height:1.2">@count</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">@label</MudText>
+            </div>
+            <MudSpacer />
+            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Color="Color.Default" />
+        </div>
+    </MudPaper>;
+
+    private RenderFragment SectionHeader(string title, string addText, EventCallback<CompanyResponse> onAdd) => @<div class="d-flex align-center justify-space-between mb-2">
+        <MudText Typo="Typo.subtitle1"><b>@title</b></MudText>
+        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" Style="text-transform:none"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="() => onAdd.InvokeAsync(Company)">
+            @addText
+        </MudButton>
+    </div>;
+
+    private static RenderFragment Empty(string icon, string text) => @<MudPaper Outlined="true" Elevation="0" Class="pa-6 mb-5 d-flex flex-column align-center">
+        <MudIcon Icon="@icon" Color="Color.Secondary" />
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">@text</MudText>
+    </MudPaper>;
+
     private static RenderFragment Field(string label, string? value) => @<div>
         <MudText Typo="Typo.caption" Color="Color.Secondary">@label</MudText>
-        <MudText Typo="Typo.body2">@Dash(value)</MudText>
+        <MudText Typo="Typo.body1" Style="overflow-wrap:anywhere;">@Dash(value)</MudText>
     </div>;
+
+    private static RenderFragment LinkField(string label, string? value, string? href) => string.IsNullOrWhiteSpace(value)
+        ? Field(label, null)
+        : @<div>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">@label</MudText>
+            <div><MudLink Typo="Typo.body1" Href="@href" Target="_blank" rel="noopener" Style="overflow-wrap:anywhere;">@value</MudLink></div>
+        </div>;
 
     private string? OpeningBalance =>
         Company.OpeningRetainedBalance == 0 && Company.OpeningRetainedDate is null
@@ -345,7 +379,7 @@
     private static RenderFragment PrimaryMark(bool isPrimary) => @<span>
         @if (isPrimary)
         {
-            <MudIcon Icon="@Icons.Material.Filled.Check" Color="Color.Success" Style="font-size:14px" />
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Success" Class="my-0">Primary</MudChip>
         }
     </span>;
 }

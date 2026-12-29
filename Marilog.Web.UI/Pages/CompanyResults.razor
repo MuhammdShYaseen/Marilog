@@ -14,14 +14,17 @@
 <SharedCompanyResultsPage Companies="_companies"
                           Currencies="_currencies"
                           Result="_result"
+                          Before="_before"
                           IsLoading="_loading"
                           OnRun="RunAsync"
-                          OnVesselClick="OpenVesselDocuments" />
+                          OnVesselClick="OpenVesselDocuments"
+                          OnDistributionsClick="@(() => Nav.NavigateTo("/distributions"))" />
 
 @code {
     private IReadOnlyList<CompanyResponse> _companies = [];
     private IReadOnlyList<CurrencyResponse> _currencies = [];
     private CompanyResultResponse? _result;
+    private CompanyResultResponse? _before;
     private bool _loading = true;
 
     protected override async Task OnInitializedAsync()
@@ -46,7 +49,14 @@
         _loading = true;
         try
         {
-            _result = await ResultService.GetAsync(args.CompanyId, args.From, args.To, args.CurrencyId);
+            // Both before showing anything: the second one explains the first.
+            // Once the opening balance is set, it settles the past and the older documents need no note.
+            var hasOpening = _companies.Any(c => c.Id == args.CompanyId && c.OpeningRetainedDate is not null);
+            var result = await ResultService.GetAsync(args.CompanyId, args.From, args.To, args.CurrencyId);
+            var before = hasOpening ? null
+                : await ResultService.GetAsync(args.CompanyId, new DateOnly(1900, 1, 1), args.From.AddDays(-1), args.CurrencyId);
+            _result = result;
+            _before = before;
         }
         catch (Exception ex)
         {

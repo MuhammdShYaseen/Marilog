@@ -38,7 +38,7 @@
     {
         <MudText Typo="Typo.subtitle1">@result.CompanyName</MudText>
         <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-3">
-            @result.From.ToString("dd MMM yyyy") – @result.To.ToString("dd MMM yyyy") · amounts in @result.CurrencyCode
+            @Period(result) · amounts in @result.CurrencyCode
         </MudText>
 
         <MudText Typo="Typo.subtitle2" Class="mb-1">Vessels owned</MudText>
@@ -112,10 +112,51 @@
             </MudSimpleTable>
         }
 
-        <MudPaper Outlined="true" Elevation="0" Square="true" Class="pa-3 d-flex align-center justify-space-between">
-            <MudText Typo="Typo.subtitle1">Result for the period</MudText>
-            <MudText Typo="Typo.h6" Color="@SignColor(result.Total)">@Money(result.Total) @result.CurrencyCode</MudText>
+        <MudPaper Outlined="true" Elevation="0" Square="true" Class="pa-3">
+            <div class="d-flex align-center justify-space-between">
+                <MudText Typo="Typo.subtitle1">@(result.Total < 0 ? "Net loss" : "Net profit") on documents</MudText>
+                <MudText Typo="Typo.h6" Color="@SignColor(result.Total)">@Money(result.Total) @result.CurrencyCode</MudText>
+            </div>
+            @if (result.UncollectedRevenue > 0)
+            {
+                <div class="d-flex align-center justify-space-between mt-1">
+                    <MudText Typo="Typo.body2">Revenue not collected yet</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Error">@Money(-result.UncollectedRevenue)</MudText>
+                </div>
+                <MudDivider Class="my-2" />
+                <div class="d-flex align-center justify-space-between">
+                    <MudText Typo="Typo.body1"><b>Result on collected revenue</b></MudText>
+                    <MudText Typo="Typo.body1" Color="@SignColor(result.Total - result.UncollectedRevenue)"><b>@Money(result.Total - result.UncollectedRevenue) @result.CurrencyCode</b></MudText>
+                </div>
+            }
         </MudPaper>
+
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3" Icon="@Icons.Material.Outlined.Info">
+            <div><b>What this number means</b></div>
+            <div>• It is revenue − expenses of the documents dated @Period(result), after their adjustments, <b>paid or not</b>. Management fees in the tables above are counted too.</div>
+            <div>• It is not the money in the bank.
+                @if (result.UncollectedRevenue > 0)
+                {
+                    <text>Customers still owe @Money(result.UncollectedRevenue) @result.CurrencyCode of this revenue.</text>
+                }
+                @if (result.UnpaidExpenses > 0)
+                {
+                    <text>&nbsp;@Money(result.UnpaidExpenses) @result.CurrencyCode of these expenses is still owed to suppliers: it is already deducted, but the money must stay in the bank.</text>
+                }
+            </div>
+            <div>• It is not the amount to distribute. A distribution also counts the opening balance and earlier runs, holds back what was not collected, and asks for a reserve.
+                <MudLink Typo="Typo.body2" Style="cursor:pointer" OnClick="@(() => OnDistributionsClick.InvokeAsync())">Open Distributions</MudLink>
+            </div>
+        </MudAlert>
+
+        @if (Before is { Total: not 0 } before)
+        {
+            <MudAlert Severity="Severity.Normal" Dense="true" Class="mt-3">
+                <div><b>Before @result.From.ToString("dd MMM yyyy") (not included above)</b></div>
+                <div>Entered in Marilog: revenue @Money(RevenueOf(before)), expenses @Money(ExpensesOf(before)), difference <b>@Money(before.Total) @result.CurrencyCode</b>.</div>
+                <div>This shows only what was entered. If older revenue or expenses were never entered, it is not a real profit or loss: ignore it. For distributions, set the company's opening balance from your own accounts (0 is fine, with its currency and date). This note then disappears.</div>
+            </MudAlert>
+        }
     }
 </MudPaper>
 
@@ -123,10 +164,12 @@
     [Parameter] public IReadOnlyList<CompanyResponse> Companies { get; set; } = [];
     [Parameter] public IReadOnlyList<CurrencyResponse> Currencies { get; set; } = [];
     [Parameter] public CompanyResultResponse? Result { get; set; }
+    [Parameter] public CompanyResultResponse? Before { get; set; }   // everything dated before the period; null = no note
     [Parameter] public bool IsLoading { get; set; }
 
     [Parameter] public EventCallback<(int CompanyId, DateOnly From, DateOnly To, int CurrencyId)> OnRun { get; set; }
     [Parameter] public EventCallback<int> OnVesselClick { get; set; }
+    [Parameter] public EventCallback OnDistributionsClick { get; set; }
 
     private const string Right = "text-align:right; white-space:nowrap;";
 
@@ -148,6 +191,10 @@
     private Task RunAsync() => OnRun.InvokeAsync((_companyId!.Value,
         DateOnly.FromDateTime(_from!.Value), DateOnly.FromDateTime(_to!.Value), _currencyId!.Value));
 
+    private static string Period(CompanyResultResponse x) => $"{x.From:dd MMM yyyy} – {x.To:dd MMM yyyy}";
+    // With the management fees, so that the two always give the total.
+    private static decimal RevenueOf(CompanyResultResponse x) => x.Vessels.Sum(v => v.Revenue) + x.FeesEarned.Sum(f => f.Fee) + (x.Office?.Revenue ?? 0);
+    private static decimal ExpensesOf(CompanyResultResponse x) => x.Vessels.Sum(v => v.Expense + v.Fee) + (x.Office?.Expense ?? 0);
     private static string Money(decimal amount) => amount.ToString("N2");
     private static Color SignColor(decimal amount) => amount < 0 ? Color.Error : amount > 0 ? Color.Success : Color.Default;
 
