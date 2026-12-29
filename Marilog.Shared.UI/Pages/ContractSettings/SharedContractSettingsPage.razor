@@ -8,7 +8,7 @@
 <MudPaper Class="pa-4" Elevation="0">
     <MudText Typo="Typo.h5" Class="mb-2">Contract types &amp; roles</MudText>
 
-    <MudTabs Elevation="0" Rounded="false" PanelClass="pt-2">
+    <MudTabs Elevation="0" Rounded="false" TabPanelsClass="pt-2">
         <MudTabPanel Text="@($"Contract types ({Types.Count})")">
             <ContractLookupTable Items="@Types"
                                  ItemLabel="type"
