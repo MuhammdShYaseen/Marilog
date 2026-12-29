@@ -157,6 +157,13 @@
             }
         </MudTabPanel>
 
+        @if (ManagementContent is not null)
+        {
+            <MudTabPanel Text="Management" Icon="@Icons.Material.Filled.Handshake">
+                @ManagementContent(Vessel)
+            </MudTabPanel>
+        }
+
     </MudTabs>
 </div>
 
@@ -173,6 +180,8 @@
     [Parameter] public RenderFragment<VesselResponse>? CertificatesContent { get; set; }
     [Parameter] public RenderFragment<VesselResponse>? PositionContent { get; set; }
     [Parameter] public RenderFragment<VesselResponse>? WeatherContent { get; set; }
+    // Null = the user may not see it: no tab.
+    [Parameter] public RenderFragment<VesselResponse>? ManagementContent { get; set; }
 
     private int _activeTab;
     private int? _lastVesselId;

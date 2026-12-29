@@ -1,0 +1,120 @@
+@using Marilog.Contracts.DTOs.Requests.ManagementAgreementDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using Marilog.Kernel.Rules
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Vessels
+
+@* New or edit. Returns a ManagementAgreementRequest. *@
+<MudDialog>
+    <DialogContent>
+        <MudGrid Spacing="2">
+            <MudItem xs="12">
+                <SearchSelect TItem="CompanyResponse" TValue="int" @bind-Value="_managerId"
+                              Items="ManagerOptions" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Manager" Required="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudSelect T="FeeBasis" @bind-Value="_basis" Label="Fee"
+                           Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var basis in Enum.GetValues<FeeBasis>())
+                    {
+                        <MudSelectItem T="FeeBasis" Value="@basis">@ManagementDisplay.Label(basis)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudNumericField T="decimal?" @bind-Value="_amount" Label="@(IsPercentage ? "Percentage" : "Amount")"
+                                 Immediate="true" HideSpinButtons="true" Format="@(IsPercentage ? "0.####" : "N2")"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            @if (!IsPercentage)
+            {
+                <MudItem xs="12" sm="6">
+                    <SearchSelect TItem="CurrencyResponse" TValue="int?" @bind-Value="_currencyId"
+                                  Items="CurrencyOptions" ItemValue="c => c.Id" ItemText="c => c.Code"
+                                  Label="Currency" Required="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+            }
+            <MudItem xs="12" sm="6">
+                <MudDatePicker @bind-Date="_from" Label="From" DateFormat="dd MMM yyyy"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudDatePicker @bind-Date="_to" Label="To" DateFormat="dd MMM yyyy" Clearable="true" Placeholder="Still running"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_notes" Label="Notes" MaxLength="500" Lines="2"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
+        @if (_managerId != 0 && _managerId == OwnerId)
+        {
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">The manager is the vessel's owner, so no fee is counted.</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit" Disabled="@(!IsValid)">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public ManagementAgreementResponse? Agreement { get; set; }
+    [Parameter] public int VesselId { get; set; }
+    [Parameter] public int OwnerId { get; set; }
+    [Parameter] public IReadOnlyList<CompanyResponse> Companies { get; set; } = [];
+    [Parameter] public IReadOnlyList<CurrencyResponse> Currencies { get; set; } = [];
+
+    private int _managerId;
+    private FeeBasis _basis = FeeBasis.PerMonth;
+    private decimal? _amount;
+    private int? _currencyId;
+    private DateTime? _from;
+    private DateTime? _to;
+    private string? _notes;
+
+    private bool IsPercentage => ManagementFeeRules.IsPercentage(_basis);
+
+    private bool IsValid => _managerId > 0 && _amount > 0 && (IsPercentage ? _amount <= 100 : _currencyId is not null)
+        && _from is not null && (_to is null || _to >= _from);
+
+    // A saved manager or currency may be inactive since: keep it in the list.
+    private IEnumerable<CompanyResponse> ManagerOptions => Agreement is not null && Companies.All(c => c.Id != Agreement.ManagerId)
+        ? Companies.Prepend(new CompanyResponse { Id = Agreement.ManagerId, Name = Agreement.ManagerName })
+        : Companies;
+
+    private IEnumerable<CurrencyResponse> CurrencyOptions => Agreement?.CurrencyId is int id && Currencies.All(c => c.Id != id)
+        ? Currencies.Prepend(new CurrencyResponse { Id = id, Code = Agreement.CurrencyCode ?? "—" })
+        : Currencies;
+
+    protected override void OnInitialized()
+    {
+        if (Agreement is null) return;
+        _managerId = Agreement.ManagerId;
+        _basis = Agreement.FeeBasis;
+        _amount = Agreement.Amount;
+        _currencyId = Agreement.CurrencyId;
+        _from = Agreement.FromDate.ToDateTime(TimeOnly.MinValue);
+        _to = Agreement.ToDate?.ToDateTime(TimeOnly.MinValue);
+        _notes = Agreement.Notes;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(new ManagementAgreementRequest
+    {
+        VesselId = VesselId,
+        ManagerId = _managerId,
+        FeeBasis = _basis,
+        Amount = _amount!.Value,
+        CurrencyId = IsPercentage ? null : _currencyId,
+        FromDate = DateOnly.FromDateTime(_from!.Value),
+        ToDate = _to is { } to ? DateOnly.FromDateTime(to) : null,
+        Notes = _notes
+    }));
+}

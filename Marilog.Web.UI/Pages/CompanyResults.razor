@@ -1,0 +1,65 @@
+@attribute [RequirePage(AppScreen.CompanyResults)]
+@page "/company-results"
+<PageTitle>Company Results</PageTitle>
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enums
+@using Marilog.Shared.UI.Pages.CompanyResults
+@inject ICompanyResultService ResultService
+@inject ICompanyService CompanyService
+@inject ICurrencyService CurrencyService
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<SharedCompanyResultsPage Companies="_companies"
+                          Currencies="_currencies"
+                          Result="_result"
+                          IsLoading="_loading"
+                          OnRun="RunAsync"
+                          OnVesselClick="OpenVesselDocuments" />
+
+@code {
+    private IReadOnlyList<CompanyResponse> _companies = [];
+    private IReadOnlyList<CurrencyResponse> _currencies = [];
+    private CompanyResultResponse? _result;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _currencies = await CurrencyService.GetActiveAsync();
+            _companies = await CompanyService.GetActiveAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task RunAsync((int CompanyId, DateOnly From, DateOnly To, int CurrencyId) args)
+    {
+        _loading = true;
+        try
+        {
+            _result = await ResultService.GetAsync(args.CompanyId, args.From, args.To, args.CurrencyId);
+        }
+        catch (Exception ex)
+        {
+            _result = null;
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // The documents report, already run for this vessel and period.
+    private void OpenVesselDocuments(int vesselId) =>
+        Nav.NavigateTo($"/financial-reports?vesselId={vesselId}&from={_result!.From:O}&to={_result.To:O}");
+}

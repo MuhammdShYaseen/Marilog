@@ -288,6 +288,13 @@
                     }
                 </MudTabPanel>
 
+                @if (ShareholdersContent is not null)
+                {
+                    <MudTabPanel Text="Shareholders">
+                        @ShareholdersContent(Company)
+                    </MudTabPanel>
+                }
+
             </MudTabs>
         </div>
     </div>
@@ -296,6 +303,8 @@
 @code {
     [Parameter, EditorRequired] public CompanyResponse Company { get; set; } = default!;
     [Parameter] public bool IsLoading { get; set; }
+    // Null = the user may not see shareholders: no tab.
+    [Parameter] public RenderFragment<CompanyResponse>? ShareholdersContent { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback<CompanyResponse> OnEditClicked { get; set; }

@@ -98,7 +98,8 @@
         OperationalDashboard = 2,
         DataBackup = 3,
         DataRestore = 4,
-        OwnerDashboard = 5
+        OwnerDashboard = 5,
+        CompanyResults = 6
     }
 
     // Lines of "Needs attention" on the owner page, in the order they are shown.
@@ -269,6 +270,16 @@
         Association = 5
     }
 
+    // How a vessel's management fee is worked out.
+    public enum FeeBasis
+    {
+        PerDay = 1,
+        PerMonth = 2,
+        PerYear = 3,
+        PercentOfRevenue = 4,
+        PercentOfCosts = 5
+    }
+
     // Decides who carries a loss: the company itself, or its shareholders.
     public enum LegalForm
     {
@@ -378,6 +389,8 @@
         DocumentTemplate = 53,
         DocumentGroup = 54,
         Reminder = 55,
+        Shareholding = 56,
+        ManagementAgreement = 57,
         NONE = 0
     }
     

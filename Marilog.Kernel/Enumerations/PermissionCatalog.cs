@@ -150,11 +150,13 @@ namespace Marilog.Kernel.Enumerations
             ("Fleet", new EntityType[]
             {
                 EntityType.Vessel,
-                EntityType.VesselCertificate
+                EntityType.VesselCertificate,
+                EntityType.ManagementAgreement
             }),
             ("Master data", new EntityType[]
             {
                 EntityType.Company,
+                EntityType.Shareholding,
                 EntityType.Bank,
                 EntityType.Port,
                 EntityType.Country,

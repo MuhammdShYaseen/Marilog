@@ -1,0 +1,156 @@
+@using Marilog.Contracts.DTOs.Responses
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.CompanyResults
+
+@* What a company earned in a period: its vessels, the fees it earns, and its office. *@
+<MudPaper Class="pa-4" Elevation="0">
+    <MudText Typo="Typo.h5" Class="mb-3">Company results</MudText>
+
+    <div class="d-flex align-center gap-3 mb-3 flex-wrap">
+        <SearchSelect TItem="CompanyResponse" TValue="int?" @bind-Value="_companyId"
+                      Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                      Label="Company" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Style="min-width:260px; max-width:320px" />
+        <MudDatePicker @bind-Date="_from" Label="From" DateFormat="dd MMM yyyy"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:180px" />
+        <MudDatePicker @bind-Date="_to" Label="To" DateFormat="dd MMM yyyy"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:180px" />
+        <MudSelect T="int?" @bind-Value="_currencyId" Label="Currency"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:120px">
+            @foreach (var currency in Currencies)
+            {
+                <MudSelectItem T="int?" Value="@((int?)currency.Id)">@currency.Code</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Filled.PlayArrow"
+                   Disabled="@(IsLoading || !IsValid)" OnClick="RunAsync">
+            Show
+        </MudButton>
+    </div>
+
+    @if (IsLoading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-3" />
+    }
+
+    @if (Result is { } result)
+    {
+        <MudText Typo="Typo.subtitle1">@result.CompanyName</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-3">
+            @result.From.ToString("dd MMM yyyy") – @result.To.ToString("dd MMM yyyy") · amounts in @result.CurrencyCode
+        </MudText>
+
+        <MudText Typo="Typo.subtitle2" Class="mb-1">Vessels owned</MudText>
+        @if (result.Vessels.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">This company is not the registered owner of any vessel.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true" Class="mb-4">
+                <thead>
+                    <tr>
+                        <th>Vessel</th>
+                        <th style="@Right">Revenue</th>
+                        <th style="@Right">Expenses</th>
+                        <th style="@Right">Management fee</th>
+                        <th style="@Right">Result</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var vessel in result.Vessels)
+                    {
+                        <tr @key="vessel.VesselId">
+                            <td><MudLink Typo="Typo.body2" Style="cursor:pointer" title="Show its documents" OnClick="() => OnVesselClick.InvokeAsync(vessel.VesselId)">@vessel.VesselName</MudLink></td>
+                            <td style="@Right">@Money(vessel.Revenue)</td>
+                            <td style="@Right">@Money(vessel.Expense)</td>
+                            <td style="@Right">
+                                @Money(vessel.Fee)
+                                @if (vessel.ManagerName is not null)
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">@vessel.ManagerName</MudText>
+                                }
+                            </td>
+                            <td style="@Right">@Signed(vessel.Result)</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+
+        @if (result.FeesEarned.Count > 0)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mb-1">Management fees earned</MudText>
+            <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true" Class="mb-4">
+                <thead><tr><th>Vessel</th><th>Owner</th><th style="@Right">Fee</th></tr></thead>
+                <tbody>
+                    @foreach (var fee in result.FeesEarned)
+                    {
+                        <tr @key="fee.VesselId">
+                            <td>@fee.VesselName</td>
+                            <td>@fee.OwnerName</td>
+                            <td style="@Right">@Signed(fee.Fee)</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+
+        @if (result.Office is { } office)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mb-1">Office (documents with no vessel)</MudText>
+            <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Square="true" Class="mb-4">
+                <thead><tr><th style="@Right">Revenue</th><th style="@Right">Expenses</th><th style="@Right">Result</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td style="@Right">@Money(office.Revenue)</td>
+                        <td style="@Right">@Money(office.Expense)</td>
+                        <td style="@Right">@Signed(office.Result)</td>
+                    </tr>
+                </tbody>
+            </MudSimpleTable>
+        }
+
+        <MudPaper Outlined="true" Elevation="0" Square="true" Class="pa-3 d-flex align-center justify-space-between">
+            <MudText Typo="Typo.subtitle1">Result for the period</MudText>
+            <MudText Typo="Typo.h6" Color="@SignColor(result.Total)">@Money(result.Total) @result.CurrencyCode</MudText>
+        </MudPaper>
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public IReadOnlyList<CompanyResponse> Companies { get; set; } = [];
+    [Parameter] public IReadOnlyList<CurrencyResponse> Currencies { get; set; } = [];
+    [Parameter] public CompanyResultResponse? Result { get; set; }
+    [Parameter] public bool IsLoading { get; set; }
+
+    [Parameter] public EventCallback<(int CompanyId, DateOnly From, DateOnly To, int CurrencyId)> OnRun { get; set; }
+    [Parameter] public EventCallback<int> OnVesselClick { get; set; }
+
+    private const string Right = "text-align:right; white-space:nowrap;";
+
+    private int? _companyId;
+    private int? _currencyId;
+    // This quarter so far.
+    private DateTime? _from = new DateTime(DateTime.Today.Year, (DateTime.Today.Month - 1) / 3 * 3 + 1, 1);
+    private DateTime? _to = DateTime.Today;
+
+    private bool IsValid => _companyId is not null && _currencyId is not null && _from is not null && _to >= _from;
+
+    // The lists arrive after the first render: start with the own company and the base currency.
+    protected override void OnParametersSet()
+    {
+        _companyId ??= Companies.FirstOrDefault(c => c.IsOwn)?.Id;
+        _currencyId ??= Currencies.FirstOrDefault(c => c.IsBaseCurrency)?.Id;
+    }
+
+    private Task RunAsync() => OnRun.InvokeAsync((_companyId!.Value,
+        DateOnly.FromDateTime(_from!.Value), DateOnly.FromDateTime(_to!.Value), _currencyId!.Value));
+
+    private static string Money(decimal amount) => amount.ToString("N2");
+    private static Color SignColor(decimal amount) => amount < 0 ? Color.Error : amount > 0 ? Color.Success : Color.Default;
+
+    private static RenderFragment Signed(decimal amount) =>
+        @<MudText Typo="Typo.body2" Inline="true" Color="@SignColor(amount)">@Money(amount)</MudText>;
+}

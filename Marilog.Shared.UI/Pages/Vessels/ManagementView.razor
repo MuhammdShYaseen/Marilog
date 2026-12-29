@@ -1,0 +1,88 @@
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Vessels
+
+@* The vessel's management agreements, newest first. The host loads and saves. *@
+
+<div class="d-flex flex-wrap align-center gap-1 my-2">
+    <MudText Typo="Typo.subtitle2">Management agreements</MudText>
+    <MudSpacer />
+    @if (CanCreate)
+    {
+        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@(() => OnAddClicked.InvokeAsync())">
+            Add agreement
+        </MudButton>
+    }
+</div>
+
+@if (Agreements.Count == 0)
+{
+    <MudText Typo="Typo.body2" Color="Color.Secondary">No agreement recorded: no management fee is charged to the owner.</MudText>
+}
+else
+{
+    <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true">
+        <thead>
+            <tr>
+                <th>Manager</th>
+                <th>Fee</th>
+                <th>From</th>
+                <th>To</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Agreements)
+            {
+                <tr @key="item.Id" style="@(item.ToDate < _today ? "opacity:.6" : null)">
+                    <td>
+                        <MudLink Typo="Typo.body2" Style="cursor:pointer" OnClick="() => OnCompanyClick.InvokeAsync(item.ManagerId)">@item.ManagerName</MudLink>
+                        <CommentBadge EntityType="EntityType.ManagementAgreement" EntityId="item.Id" />
+                        @if (!string.IsNullOrWhiteSpace(item.Notes))
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">@item.Notes</MudText>
+                        }
+                    </td>
+                    <td>@ManagementDisplay.Fee(item)</td>
+                    <td style="white-space:nowrap;">@item.FromDate.ToString("dd MMM yyyy")</td>
+                    <td style="white-space:nowrap;">@(item.ToDate?.ToString("dd MMM yyyy") ?? "—")</td>
+                    <td style="white-space:nowrap; text-align:right;">
+                        @if (CanUpdate)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
+                                           OnClick="() => OnEditClicked.InvokeAsync(item)" />
+                        }
+                        <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" title="Files"
+                                       OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((item.Id, EntityType.ManagementAgreement))" />
+                        <MudIconButton Icon="@Icons.Material.Outlined.Comment" Size="Size.Small" title="Comments"
+                                       OnClick="() => OnCommentsClicked.InvokeAsync((item.Id, EntityType.ManagementAgreement))" />
+                        @if (CanDelete)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Delete"
+                                           OnClick="() => OnDeleteClicked.InvokeAsync(item)" />
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<ManagementAgreementResponse> Agreements { get; set; } = [];
+    [Parameter] public bool CanCreate { get; set; }
+    [Parameter] public bool CanUpdate { get; set; }
+    [Parameter] public bool CanDelete { get; set; }
+
+    [Parameter] public EventCallback OnAddClicked { get; set; }
+    [Parameter] public EventCallback<ManagementAgreementResponse> OnEditClicked { get; set; }
+    [Parameter] public EventCallback<ManagementAgreementResponse> OnDeleteClicked { get; set; }
+    [Parameter] public EventCallback<int> OnCompanyClick { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnCommentsClicked { get; set; }
+
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+}

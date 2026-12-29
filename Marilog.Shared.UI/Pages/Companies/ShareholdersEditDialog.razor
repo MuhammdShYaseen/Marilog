@@ -1,0 +1,148 @@
+@using Marilog.Contracts.DTOs.Requests.ShareholdingDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Rules
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Companies
+
+@* All the rows of one company in one save, because the total must stay 100%.
+   Returns a SaveShareholdingsRequest. *@
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-3">
+            On every date the shares must total exactly 100%. For a sale from one shareholder to another, use Transfer.
+        </MudText>
+
+        @foreach (var row in _rows)
+        {
+            <MudGrid Spacing="2" Class="mb-2" @key="row">
+                <MudItem xs="12" sm="4">
+                    <SearchSelect TItem="CompanyResponse" TValue="int" @bind-Value="row.HolderId"
+                                  Items="HolderOptions" ItemValue="c => c.Id" ItemText="c => c.Name"
+                                  Label="Shareholder" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="6" sm="2">
+                    <MudNumericField T="decimal?" @bind-Value="row.Percentage" Label="Share %" Immediate="true"
+                                     HideSpinButtons="true" Format="0.######"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="6" sm="3">
+                    <MudDatePicker @bind-Date="row.From" Label="From" DateFormat="dd MMM yyyy"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="6" sm="3">
+                    <MudDatePicker @bind-Date="row.To" Label="To" DateFormat="dd MMM yyyy" Clearable="true"
+                                   Placeholder="Still holding"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" Class="d-flex align-center gap-1">
+                    <MudTextField @bind-Value="row.Notes" Label="Notes" MaxLength="500"
+                                  Placeholder="e.g. the deed or resolution reference"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                                   title="Delete this row" OnClick="() => Remove(row)" />
+                </MudItem>
+            </MudGrid>
+            <MudDivider Class="mb-3" />
+        }
+
+        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add" OnClick="Add">
+            Add shareholder
+        </MudButton>
+
+        @if (Problem is { } problem)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Error" Class="mt-2">@problem</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit" Disabled="@(Problem is not null)">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public IReadOnlyList<ShareholdingResponse> Shareholders { get; set; } = [];
+    [Parameter] public IReadOnlyList<CompanyResponse> Companies { get; set; } = [];   // who can be a shareholder
+
+    private readonly List<Row> _rows = [];
+    private readonly List<int> _deletedIds = [];
+
+    private sealed class Row
+    {
+        public int? Id { get; init; }
+        public int HolderId { get; set; }
+        public decimal? Percentage { get; set; }
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+        public string? Notes { get; set; }
+    }
+
+    // A holder may be inactive since (not in Companies): keep it in the list.
+    private IEnumerable<CompanyResponse> HolderOptions => Shareholders
+        .DistinctBy(s => s.HolderId)
+        .Where(s => Companies.All(c => c.Id != s.HolderId))
+        .Select(s => new CompanyResponse { Id = s.HolderId, Name = s.HolderName })
+        .Concat(Companies);
+
+    protected override void OnInitialized()
+    {
+        _rows.AddRange(Shareholders.Select(s => new Row
+        {
+            Id = s.Id,
+            HolderId = s.HolderId,
+            Percentage = s.Percentage,
+            From = s.FromDate.ToDateTime(TimeOnly.MinValue),
+            To = s.ToDate?.ToDateTime(TimeOnly.MinValue),
+            Notes = s.Notes
+        }));
+
+        if (_rows.Count == 0) Add();
+    }
+
+    // Shareholders usually start together: a new row starts with the last one.
+    private void Add() => _rows.Add(new Row { From = _rows.LastOrDefault()?.From });
+
+    private void Remove(Row row)
+    {
+        _rows.Remove(row);
+        if (row.Id is int id) _deletedIds.Add(id);
+    }
+
+    // The same checks as the server, so the reason shows while typing.
+    private string? Problem
+    {
+        get
+        {
+            if (_rows.Any(r => r.HolderId == 0)) return "Choose the shareholder.";
+            if (_rows.Any(r => r.Percentage is null)) return "Enter the share.";
+            if (_rows.Any(r => r.From is null)) return "Enter the start date.";
+
+            var holdings = _rows
+                .Select(r => new ShareholdingRules.Holding(r.HolderId, r.Percentage!.Value, ToDateOnly(r.From)!.Value, ToDateOnly(r.To)))
+                .ToList();
+
+            return holdings.Select(h => ShareholdingRules.FindRowProblem(h.Percentage, h.From, h.To)).FirstOrDefault(p => p is not null)
+                   ?? ShareholdingRules.FindProblem(holdings, id => HolderOptions.FirstOrDefault(c => c.Id == id)?.Name);
+        }
+    }
+
+    private static DateOnly? ToDateOnly(DateTime? date) => date is { } value ? DateOnly.FromDateTime(value) : null;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(new SaveShareholdingsRequest
+    {
+        DeletedIds = _deletedIds,
+        Rows = _rows.Select(r => new ShareholdingRowRequest
+        {
+            Id = r.Id,
+            HolderId = r.HolderId,
+            Percentage = r.Percentage!.Value,
+            FromDate = ToDateOnly(r.From)!.Value,
+            ToDate = ToDateOnly(r.To),
+            Notes = r.Notes
+        }).ToList()
+    }));
+}

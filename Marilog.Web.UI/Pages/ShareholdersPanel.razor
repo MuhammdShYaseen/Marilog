@@ -1,0 +1,119 @@
+@* The Shareholders tab of a company: loads, saves, and opens the dialogs. *@
+@using Marilog.Contracts.DTOs.Requests.ShareholdingDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enumerations
+@using Marilog.Kernel.Enums
+@using Marilog.Shared.UI.Pages.Companies
+@using Marilog.Web.UI.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IShareholdingService ShareholdingService
+@inject ICompanyService CompanyService
+@inject IManageComments ManageComments
+@inject IManageStoredFiles ManageStoredFiles
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+}
+
+<ShareholdersView Shareholders="_shareholders"
+                  Holdings="_holdings"
+                  ShowShareholders="@(Company.PartyKind != PartyKind.Individual || _shareholders.Count > 0)"
+                  CanEdit="_canEdit"
+                  OnEditClicked="EditAsync"
+                  OnTransferClicked="TransferAsync"
+                  OnCompanyClick="OnCompanyClick"
+                  OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, Label(arg.entityId)))"
+                  OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, Label(arg.entityId)))" />
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [Parameter, EditorRequired] public CompanyResponse Company { get; set; } = default!;
+    [Parameter] public EventCallback<int> OnCompanyClick { get; set; }
+
+    private IReadOnlyList<ShareholdingResponse> _shareholders = [];
+    private IReadOnlyList<ShareholdingResponse> _holdings = [];
+    private bool _canEdit;
+    private bool _loading;
+    private int? _loadedId;
+
+    private string? Label(int id) => _shareholders.Concat(_holdings).FirstOrDefault(x => x.Id == id) is { } x
+        ? $"Shareholding : {x.HolderName} in {x.CompanyName}"
+        : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The server checks it again; here it only hides the buttons.
+        if (AuthState is not null)
+            _canEdit = (await AuthState).User.Can(EntityType.Shareholding, PermissionCatalog.WriteActions);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == Company.Id) return;
+        _loadedId = Company.Id;
+        _shareholders = [];
+        _holdings = [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var id = Company.Id;
+        _loading = true;
+        try
+        {
+            var shareholders = ShareholdingService.GetByCompanyAsync(id);
+            var holdings = ShareholdingService.GetByHolderAsync(id);
+            await Task.WhenAll(shareholders, holdings);
+            if (id != Company.Id) return;   // another company was opened meanwhile
+
+            _shareholders = shareholders.Result;
+            _holdings = holdings.Result;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            if (id == Company.Id) _loading = false;
+        }
+    }
+
+    private Task EditAsync() => OpenAsync<ShareholdersEditDialog>($"Shareholders of {Company.Name}", MaxWidth.Medium,
+        async (id, data) => await ShareholdingService.SaveAsync(id, (SaveShareholdingsRequest)data), "Shareholders saved.");
+
+    private Task TransferAsync() => OpenAsync<ShareTransferDialog>($"Transfer shares of {Company.Name}", MaxWidth.ExtraSmall,
+        async (id, data) => await ShareholdingService.TransferAsync(id, (TransferSharesRequest)data), "Shares transferred.");
+
+    private async Task OpenAsync<TDialog>(string title, MaxWidth width, Func<int, object, Task> save, string done)
+        where TDialog : IComponent
+    {
+        var id = Company.Id;
+        try
+        {
+            var companies = await CompanyService.GetActiveAsync();
+            var parameters = new DialogParameters
+            {
+                ["Shareholders"] = _shareholders,
+                ["Companies"] = (IReadOnlyList<CompanyResponse>)companies.Where(c => c.Id != id).ToList()
+            };
+            var dialog = await DialogService.ShowAsync<TDialog>(title, parameters, new DialogOptions { MaxWidth = width, FullWidth = true });
+            var result = await dialog.Result;
+            if (result is null || result.Canceled) return;
+
+            await save(id, result.Data!);
+            Snackbar.Add(done, Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+
+        await LoadAsync();
+    }
+}

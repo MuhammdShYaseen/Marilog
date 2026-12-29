@@ -1,0 +1,85 @@
+@using Marilog.Contracts.DTOs.Requests.ShareholdingDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Companies
+
+@* A sale from one shareholder to another. Returns a TransferSharesRequest. *@
+<MudDialog>
+    <DialogContent>
+        <MudGrid Spacing="2">
+            <MudItem xs="12">
+                <MudDatePicker @bind-Date="_date" Label="Date" DateFormat="dd MMM yyyy"
+                               HelperText="The first day the buyer holds the shares"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudSelect T="int?" @bind-Value="_sellerId" Label="Seller"
+                           Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var holder in HoldersOnDate)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)holder.HolderId)">@holder.HolderName (@CompanyDisplay.Percent(holder.Percentage))</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12">
+                <SearchSelect TItem="CompanyResponse" TValue="int?" @bind-Value="_buyerId"
+                              Items="@(Companies.Where(c => c.Id != _sellerId))" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Buyer" Clearable="true"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudNumericField T="decimal?" @bind-Value="_percentage" Label="Share of the company %" Immediate="true"
+                                 HideSpinButtons="true" Format="0.######" HelperText="@Result"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_notes" Label="Notes" MaxLength="500"
+                              Placeholder="e.g. the deed or resolution reference"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit" Disabled="@(!IsValid)">Transfer</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public IReadOnlyList<ShareholdingResponse> Shareholders { get; set; } = [];
+    [Parameter] public IReadOnlyList<CompanyResponse> Companies { get; set; } = [];   // who can be a shareholder
+
+    private DateTime? _date = DateTime.Today;
+    private int? _sellerId;
+    private int? _buyerId;
+    private decimal? _percentage;
+    private string? _notes;
+
+    private IEnumerable<ShareholdingResponse> HoldersOnDate => _date is { } value
+        ? Shareholders.Where(s => s.FromDate <= DateOnly.FromDateTime(value) && (s.ToDate is null || s.ToDate >= DateOnly.FromDateTime(value)))
+        : [];
+
+    private ShareholdingResponse? Seller => HoldersOnDate.FirstOrDefault(s => s.HolderId == _sellerId);
+
+    private bool IsValid => Seller is { } seller && _buyerId is not null && _buyerId != _sellerId
+        && _percentage > 0 && _percentage <= seller.Percentage;
+
+    // "Seller keeps 50%", so 10 is not mistaken for 10% of the seller's own share.
+    private string? Result => Seller is { } seller && _percentage > 0
+        ? _percentage > seller.Percentage
+            ? $"{seller.HolderName} holds {CompanyDisplay.Percent(seller.Percentage)} only"
+            : $"{seller.HolderName} keeps {CompanyDisplay.Percent(seller.Percentage - _percentage.Value)}"
+        : null;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(new TransferSharesRequest
+    {
+        FromHolderId = _sellerId!.Value,
+        ToHolderId = _buyerId!.Value,
+        Percentage = _percentage!.Value,
+        Date = DateOnly.FromDateTime(_date!.Value),
+        Notes = _notes
+    }));
+}

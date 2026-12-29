@@ -35,6 +35,9 @@ namespace Marilog.Client.Extensions
            
             //===system============================================================
             services.AddScoped<ICompanyService, CompanyService>();
+            services.AddScoped<IShareholdingService, ShareholdingService>();
+            services.AddScoped<IManagementAgreementService, ManagementAgreementService>();
+            services.AddScoped<ICompanyResultService, CompanyResultService>();
             services.AddScoped<IContractService, ContractService>();
             services.AddScoped<IContractTypeService, ContractTypeService>();
             services.AddScoped<IDocumentGroupService, DocumentGroupService>();

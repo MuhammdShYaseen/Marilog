@@ -51,6 +51,9 @@ namespace Marilog.Application
             services.AddScoped<ILicenseService>(sp => sp.GetRequiredService<LicenseService>());
             // ── Core ──────────────────────────────────────────────────────────────
             services.AddScoped<ICompanyService, CompanyService>();
+            services.AddScoped<IShareholdingService, ShareholdingService>();
+            services.AddScoped<IManagementAgreementService, ManagementAgreementService>();
+            services.AddScoped<ICompanyResultService, CompanyResultService>();
             services.AddScoped<IPersonService, PersonService>();
             services.AddScoped<IVesselService, VesselService>();
 

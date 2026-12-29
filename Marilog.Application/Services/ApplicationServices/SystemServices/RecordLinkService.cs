@@ -28,6 +28,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         private readonly IRepository<LaytimeException> _laytimeExceptions;
         private readonly IRepository<Comment> _comments;
         private readonly IRepository<StoredFile> _files;
+        private readonly IRepository<Shareholding> _shareholdings;
+        private readonly IRepository<ManagementAgreement> _agreements;
 
         public RecordLinkService(
             IRepository<Vessel> vessels,
@@ -42,7 +44,9 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             IRepository<SofEvent> sofEvents,
             IRepository<LaytimeException> laytimeExceptions,
             IRepository<Comment> comments,
-            IRepository<StoredFile> files)
+            IRepository<StoredFile> files,
+            IRepository<Shareholding> shareholdings,
+            IRepository<ManagementAgreement> agreements)
         {
             _vessels = vessels;
             _persons = persons;
@@ -57,6 +61,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             _laytimeExceptions = laytimeExceptions;
             _comments = comments;
             _files = files;
+            _shareholdings = shareholdings;
+            _agreements = agreements;
         }
 
         //==== Public ==========================================================================================
@@ -109,6 +115,12 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
                 EntityType.LaytimeException => await ParentAsync(EntityType.LaytimeCalculation, _laytimeExceptions.Query()
                     .Where(x => x.Id == id).Select(x => x.LaytimeCalculationId), ct),
+
+                EntityType.Shareholding => await ParentAsync(EntityType.Company, _shareholdings.Query()
+                    .Where(x => x.Id == id).Select(x => x.CompanyId), ct),
+
+                EntityType.ManagementAgreement => await ParentAsync(EntityType.Vessel, _agreements.Query()
+                    .Where(x => x.Id == id).Select(x => x.VesselId), ct),
 
                 EntityType.Comment => await OwnerAsync(await _comments.Query()
                     .Where(x => x.Id == id)

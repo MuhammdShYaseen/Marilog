@@ -89,7 +89,8 @@
                          OnCommentsClicked="OnCommentsClicked"
                          CertificatesContent="CertificatesContent"
                          PositionContent="PositionContent"
-                         WeatherContent="WeatherContent" />
+                         WeatherContent="WeatherContent"
+                         ManagementContent="ManagementContent" />
 }
 
 @code {
@@ -105,6 +106,7 @@
     [Parameter] public RenderFragment<VesselResponse>? CertificatesContent { get; set; }
     [Parameter] public RenderFragment<VesselResponse>? PositionContent { get; set; }
     [Parameter] public RenderFragment<VesselResponse>? WeatherContent { get; set; }
+    [Parameter] public RenderFragment<VesselResponse>? ManagementContent { get; set; }
 
     private VesselResponse? _selected;
     private bool _drawerOpen;

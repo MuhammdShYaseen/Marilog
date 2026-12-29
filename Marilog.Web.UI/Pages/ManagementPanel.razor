@@ -1,0 +1,135 @@
+@* The Management tab of a vessel: loads, saves, and opens the dialog. *@
+@using Marilog.Contracts.DTOs.Requests.ManagementAgreementDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enumerations
+@using Marilog.Kernel.Enums
+@using Marilog.Shared.UI.Pages.Vessels
+@using Marilog.Web.UI.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IManagementAgreementService AgreementService
+@inject ICompanyService CompanyService
+@inject ICurrencyService CurrencyService
+@inject IManageComments ManageComments
+@inject IManageStoredFiles ManageStoredFiles
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+}
+
+<ManagementView Agreements="_agreements"
+                CanCreate="@Can(PermissionAction.Create)"
+                CanUpdate="@Can(PermissionAction.Update)"
+                CanDelete="@Can(PermissionAction.Delete)"
+                OnAddClicked="@(() => OpenDialogAsync(null))"
+                OnEditClicked="@(item => OpenDialogAsync(item))"
+                OnDeleteClicked="ConfirmDeleteAsync"
+                OnCompanyClick="OnCompanyClick"
+                OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, Label(arg.entityId)))"
+                OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, Label(arg.entityId)))" />
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [Parameter, EditorRequired] public VesselResponse Vessel { get; set; } = default!;
+    [Parameter] public EventCallback<int> OnCompanyClick { get; set; }
+
+    private IReadOnlyList<ManagementAgreementResponse> _agreements = [];
+    private EffectivePermissions _permissions = EffectivePermissions.None;
+    private bool _loading;
+    private int? _loadedId;
+
+    // The server checks it again; here it only hides the buttons.
+    private bool Can(PermissionAction action) => _permissions.Can(EntityType.ManagementAgreement, action);
+
+    private string? Label(int id) => _agreements.FirstOrDefault(x => x.Id == id) is { } x
+        ? $"Management agreement : {x.VesselName} — {x.ManagerName}"
+        : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+            _permissions = (await AuthState).User.GetPermissions();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == Vessel.Id) return;
+        _loadedId = Vessel.Id;
+        _agreements = [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var id = Vessel.Id;
+        _loading = true;
+        try
+        {
+            var agreements = await AgreementService.GetByVesselAsync(id);
+            if (id == Vessel.Id) _agreements = agreements;   // another vessel may be open by now
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            if (id == Vessel.Id) _loading = false;
+        }
+    }
+
+    private async Task OpenDialogAsync(ManagementAgreementResponse? agreement)
+    {
+        try
+        {
+            var parameters = new DialogParameters
+            {
+                ["Agreement"] = agreement,
+                ["VesselId"] = Vessel.Id,
+                ["OwnerId"] = Vessel.CompanyId,
+                ["Companies"] = await CompanyService.GetActiveAsync(),
+                ["Currencies"] = await CurrencyService.GetActiveAsync()
+            };
+            var dialog = await DialogService.ShowAsync<ManagementAgreementDialog>(
+                agreement is null ? $"New agreement — {Vessel.Name}" : $"Edit agreement — {Vessel.Name}", parameters,
+                new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+            var result = await dialog.Result;
+            if (result is null || result.Canceled) return;
+
+            var request = (ManagementAgreementRequest)result.Data!;
+            if (agreement is null) await AgreementService.CreateAsync(request);
+            else await AgreementService.UpdateAsync(agreement.Id, request);
+            Snackbar.Add("Agreement saved.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task ConfirmDeleteAsync(ManagementAgreementResponse agreement)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Delete agreement",
+            $"Delete the agreement with '{agreement.ManagerName}'? Its fee will no longer be counted, in past periods too. If it only ended, set its end date instead.",
+            yesText: "Delete", cancelText: "Cancel");
+        if (confirmed != true) return;
+
+        try
+        {
+            await AgreementService.DeleteAsync(agreement.Id);
+            Snackbar.Add("Agreement deleted.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+
+        await LoadAsync();
+    }
+}

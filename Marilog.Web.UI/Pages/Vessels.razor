@@ -4,8 +4,11 @@
 @using Marilog.Contracts.DTOs.Requests.VesselDTOs
 @using Marilog.Contracts.DTOs.Responses
 @using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enumerations
+@using Marilog.Kernel.Enums
 @using Marilog.Shared.UI.Pages.Vessels
 @using Marilog.Web.UI.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Authorization
 @using MudBlazor
 @inject IManageComments ManageComments
 @inject IVesselService  VesselService
@@ -41,7 +44,8 @@
                                OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, VesselLabel(arg.entityId)))"
                                CertificatesContent="CertificatesFragment"
                                PositionContent="PositionFragment"
-                               WeatherContent="WeatherFragment" />
+                               WeatherContent="WeatherFragment"
+                               ManagementContent="ManagementFragment" />
         </MudPaper>
     }
 }
@@ -56,11 +60,14 @@ else if (_initialized)
                       OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, VesselLabel(arg.entityId)))"
                       CertificatesContent="CertificatesFragment"
                       PositionContent="PositionFragment"
-                      WeatherContent="WeatherFragment" />
+                      WeatherContent="WeatherFragment"
+                      ManagementContent="ManagementFragment" />
 }
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
     [Parameter] public int? Id { get; set; }
+    private bool _canReadAgreements;
     private IReadOnlyList<VesselResponse> _vessels = [];
     private VesselResponse? _vessel;
     private IReadOnlyList<CompanyResponse> _companies = [];
@@ -82,6 +89,15 @@ else if (_initialized)
     private RenderFragment<VesselResponse> CertificatesFragment => vessel => @<VesselCertificatesPanel VesselId="vessel.Id" OnChanged="LoadAsync" />;
     private RenderFragment<VesselResponse> PositionFragment => vessel => @<VesselPositionPanel Vessel="vessel" />;
     private RenderFragment<VesselResponse> WeatherFragment => vessel => @<VesselWeatherPanel Vessel="vessel" />;
+    private RenderFragment<VesselResponse>? ManagementFragment => !_canReadAgreements ? null
+        : vessel => @<ManagementPanel Vessel="vessel" OnCompanyClick="@(id => Nav.NavigateTo($"/companies/{id}"))" />;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+            _canReadAgreements = (await AuthState).User.Can(EntityType.ManagementAgreement, PermissionAction.Read);
+    }
+
     private async Task LoadAsync()
     {
         _loading = true;

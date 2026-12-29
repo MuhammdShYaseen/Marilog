@@ -16,7 +16,7 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229062715_AddCompanyLegalDetails";
+    public override string LastMigrationId => "20261229071410_AddManagementAgreements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2221,6 +2221,72 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                 b.ToTable("InboxEntryLinks");
             });
 
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.ManagementAgreement", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<decimal>("Amount")
+                    .HasColumnType("decimal(18,4)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.Property<int?>("CurrencyId")
+                    .HasColumnType("int");
+
+                b.Property<int>("FeeBasis")
+                    .HasColumnType("int");
+
+                b.Property<DateOnly>("FromDate")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("Guid")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<int>("ManagerId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateOnly?>("ToDate")
+                    .HasColumnType("date");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("VesselId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CurrencyId");
+
+                b.HasIndex("Guid")
+                    .IsUnique();
+
+                b.HasIndex("ManagerId");
+
+                b.HasIndex("VesselId");
+
+                b.ToTable("ManagementAgreements");
+            });
+
         modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Office", b =>
             {
                 var id = b.Property<int>("Id")
@@ -2633,6 +2699,64 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("Reminders");
+            });
+
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Shareholding", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("CompanyId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.Property<DateOnly>("FromDate")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("Guid")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("HolderId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<decimal>("Percentage")
+                    .HasColumnType("decimal(9,6)");
+
+                b.Property<DateOnly?>("ToDate")
+                    .HasColumnType("date");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CompanyId");
+
+                b.HasIndex("Guid")
+                    .IsUnique();
+
+                b.HasIndex("HolderId");
+
+                b.ToTable("Shareholdings");
             });
 
         modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.StoredFile", b =>
@@ -4681,6 +4805,32 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.ManagementAgreement", b =>
+            {
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Currency", "Currency")
+                    .WithMany()
+                    .HasForeignKey("CurrencyId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Company", "Manager")
+                    .WithMany()
+                    .HasForeignKey("ManagerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Vessel", "Vessel")
+                    .WithMany()
+                    .HasForeignKey("VesselId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Currency");
+
+                b.Navigation("Manager");
+
+                b.Navigation("Vessel");
+            });
+
         modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Office", b =>
             {
                 b.HasOne("Marilog.Domain.Entities.SystemEntities.Country", "Country")
@@ -4758,6 +4908,25 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("Country");
+            });
+
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Shareholding", b =>
+            {
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Company", "Company")
+                    .WithMany()
+                    .HasForeignKey("CompanyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Company", "Holder")
+                    .WithMany()
+                    .HasForeignKey("HolderId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Company");
+
+                b.Navigation("Holder");
             });
 
         modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.StoredFile", b =>

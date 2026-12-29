@@ -4,11 +4,14 @@
 @using Marilog.Contracts.DTOs.Requests.ContactsRequestDTOs
 @using Marilog.Contracts.DTOs.Responses
 @using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enumerations
+@using Marilog.Kernel.Enums
 @using Marilog.Shared.UI.Components.SharedDialogs
 @using Marilog.Shared.UI.Pages.Companies
 @using Marilog.Shared.UI.Pages.ContactForms
 @using Marilog.Web.UI.Common
 @using Marilog.Web.UI.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Authorization
 @using MudBlazor
 @inject IManageComments ManageComments
 @inject ICompanyService CompanyService
@@ -31,6 +34,7 @@
         <MudPaper Outlined="true" Elevation="0">
             <CompanyDetails Company="_company"
                             IsLoading="_loading"
+                            ShareholdersContent="ShareholdersFragment"
                             OnClose="@(() => Nav.NavigateTo("/companies"))"
                             OnEditClicked="OpenEditDialog"
                             OnDeleteClicked="ConfirmDelete"
@@ -70,6 +74,7 @@ else
                          OnVesselClick="OnVesselClicked"
                          OnImportClicked="OpenImportDialog"
                          GetCompanyWithVessels="RowSelectedHandler"
+                         ShareholdersContent="ShareholdersFragment"
                          OnAddBankAccountClicked="OpenAddBankAccountDialog"
                          OnAddEmailClicked="OpenAddEmailDialog"
                          OnAddPhoneClicked="OpenAddPhoneDialog"
@@ -85,7 +90,20 @@ else
                          OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, CompanyLabel(arg.entityId)))" />
 }
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
     [Parameter] public int? Id { get; set; }
+    private bool _canReadShareholders;
+
+    // Shared by the list drawer and the details page.
+    private RenderFragment<CompanyResponse>? ShareholdersFragment => !_canReadShareholders ? null
+        : company => @<ShareholdersPanel Company="company" OnCompanyClick="@(id => Nav.NavigateTo($"/companies/{id}"))" />;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+            _canReadShareholders = (await AuthState).User.Can(EntityType.Shareholding, PermissionAction.Read);
+    }
+
     private CompanyResponse? _company;
     private bool _initialized;
     private int? _shownId;

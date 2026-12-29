@@ -23,7 +23,8 @@
                            OnCommentsClicked="OnCommentsClicked"
                            CertificatesContent="CertificatesContent"
                            PositionContent="PositionContent"
-                           WeatherContent="WeatherContent" />
+                           WeatherContent="WeatherContent"
+                         ManagementContent="ManagementContent" />
     }
 </MudDrawer>
 
@@ -41,4 +42,5 @@
     [Parameter] public RenderFragment<VesselResponse>? CertificatesContent { get; set; }
     [Parameter] public RenderFragment<VesselResponse>? PositionContent { get; set; }
     [Parameter] public RenderFragment<VesselResponse>? WeatherContent { get; set; }
+    [Parameter] public RenderFragment<VesselResponse>? ManagementContent { get; set; }
 }

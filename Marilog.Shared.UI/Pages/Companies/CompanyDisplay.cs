@@ -14,6 +14,8 @@ namespace Marilog.Shared.UI.Pages.Companies
             _ => "Unknown"
         };
 
+        public static string Percent(decimal value) => $"{value:0.######}%";
+
         public static string DateLabel(PartyKind kind) =>
             kind == PartyKind.Individual ? "Born on" : "Founded on";
     }

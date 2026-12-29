@@ -1,0 +1,124 @@
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Companies
+
+@* Who owns the company and what the company owns. The host loads and saves. *@
+
+@if (ShowShareholders)
+{
+    <div class="d-flex flex-wrap align-center gap-1 mb-2">
+        <MudText Typo="Typo.subtitle2">Shareholders</MudText>
+        <MudSpacer />
+        @if (CanEdit)
+        {
+            <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Edit"
+                       OnClick="@(() => OnEditClicked.InvokeAsync())">
+                @(Shareholders.Count == 0 ? "Add shareholders" : "Edit")
+            </MudButton>
+            @if (Current(Shareholders).Any())
+            {
+                <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.SwapHoriz"
+                           OnClick="@(() => OnTransferClicked.InvokeAsync())">
+                    Transfer
+                </MudButton>
+            }
+        }
+    </div>
+
+    @if (Shareholders.Count == 0)
+    {
+        <div class="az-muted mb-4">No shareholders recorded.</div>
+    }
+    else
+    {
+        @Rows(Visible(Shareholders), true)
+        <div class="d-flex align-center justify-space-between mt-1 mb-4">
+            <MudText Typo="Typo.body2" Color="@(Total == 100 ? Color.Default : Color.Error)">
+                Total today: @CompanyDisplay.Percent(Total)
+            </MudText>
+            @if (Shareholders.Any(IsEnded))
+            {
+                <MudSwitch T="bool" @bind-Value="_history" Label="History" Size="Size.Small" Color="Color.Primary" />
+            }
+        </div>
+    }
+}
+
+<MudText Typo="Typo.subtitle2" Class="mb-2">Holdings in other companies</MudText>
+@if (Holdings.Count == 0)
+{
+    <div class="az-muted">Owns no shares.</div>
+}
+else
+{
+    @Rows(Holdings, false)
+}
+
+@code {
+    [Parameter] public IReadOnlyList<ShareholdingResponse> Shareholders { get; set; } = [];
+    [Parameter] public IReadOnlyList<ShareholdingResponse> Holdings { get; set; } = [];
+    [Parameter] public bool ShowShareholders { get; set; } = true;   // a person has none
+    [Parameter] public bool CanEdit { get; set; }
+
+    [Parameter] public EventCallback OnEditClicked { get; set; }
+    [Parameter] public EventCallback OnTransferClicked { get; set; }
+    [Parameter] public EventCallback<int> OnCompanyClick { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnCommentsClicked { get; set; }
+
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+    private bool _history;
+
+    private decimal Total => Current(Shareholders).Sum(x => x.Percentage);
+
+    private bool IsEnded(ShareholdingResponse x) => x.ToDate < _today;
+
+    private IEnumerable<ShareholdingResponse> Current(IEnumerable<ShareholdingResponse> rows) =>
+        rows.Where(x => x.FromDate <= _today && !IsEnded(x));
+
+    // Rows that start later are always shown: they are not history.
+    private IEnumerable<ShareholdingResponse> Visible(IEnumerable<ShareholdingResponse> rows) =>
+        _history ? rows : rows.Where(x => !IsEnded(x));
+
+    private RenderFragment Rows(IEnumerable<ShareholdingResponse> rows, bool showHolder) => @<MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true">
+        <thead>
+            <tr>
+                <th>@(showHolder ? "Shareholder" : "Company")</th>
+                <th style="text-align:right;">Share</th>
+                <th>From</th>
+                <th>To</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in rows)
+            {
+                var otherId = showHolder ? row.HolderId : row.CompanyId;
+                <tr @key="row.Id" style="@(IsEnded(row) ? "opacity:.6" : null)">
+                    <td>
+                        <MudLink Typo="Typo.body2" Style="cursor:pointer" OnClick="() => OnCompanyClick.InvokeAsync(otherId)">
+                            @(showHolder ? row.HolderName : row.CompanyName)
+                        </MudLink>
+                        <CommentBadge EntityType="EntityType.Shareholding" EntityId="row.Id" />
+                        @if (!string.IsNullOrWhiteSpace(row.Notes))
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">@row.Notes</MudText>
+                        }
+                    </td>
+                    <td style="text-align:right; white-space:nowrap;">@CompanyDisplay.Percent(row.Percentage)</td>
+                    <td style="white-space:nowrap;">@row.FromDate.ToString("dd MMM yyyy")</td>
+                    <td style="white-space:nowrap;">@(row.ToDate?.ToString("dd MMM yyyy") ?? "—")</td>
+                    <td style="white-space:nowrap; text-align:right;">
+                        <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" title="Files"
+                                       OnClick="() => OnManageAttachedFilesClicked.InvokeAsync((row.Id, EntityType.Shareholding))" />
+                        <MudIconButton Icon="@Icons.Material.Outlined.Comment" Size="Size.Small" title="Comments"
+                                       OnClick="() => OnCommentsClicked.InvokeAsync((row.Id, EntityType.Shareholding))" />
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>;
+}

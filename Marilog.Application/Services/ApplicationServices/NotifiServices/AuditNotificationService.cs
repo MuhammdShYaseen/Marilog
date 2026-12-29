@@ -41,6 +41,8 @@ namespace Marilog.Application.Services.ApplicationServices.NotifiServices
         private readonly IRepository<Person> _persons;
         private readonly IRepository<Comment> _comments;
         private readonly IRepository<StoredFile> _files;
+        private readonly IRepository<Shareholding> _shareholdings;
+        private readonly IRepository<ManagementAgreement> _agreements;
 
         public AuditNotificationService(
             IAuditLogRepository audit,
@@ -56,7 +58,9 @@ namespace Marilog.Application.Services.ApplicationServices.NotifiServices
             IRepository<Vessel> vessels,
             IRepository<Person> persons,
             IRepository<Comment> comments,
-            IRepository<StoredFile> files)
+            IRepository<StoredFile> files,
+            IRepository<Shareholding> shareholdings,
+            IRepository<ManagementAgreement> agreements)
         {
             _audit = audit;
             _notifications = notifications;
@@ -72,6 +76,8 @@ namespace Marilog.Application.Services.ApplicationServices.NotifiServices
             _persons = persons;
             _comments = comments;
             _files = files;
+            _shareholdings = shareholdings;
+            _agreements = agreements;
         }
 
         // ==== Public ==========================================================================
@@ -240,6 +246,21 @@ namespace Marilog.Application.Services.ApplicationServices.NotifiServices
                     await AddAsync(parents, EntityType.Person, _persons.Query().IgnoreQueryFilters()
                         .SelectMany(p => p.Certificates, (p, c) => new { p.Id, c.Guid })
                         .Where(x => x.Guid == g).Select(x => (int?)x.Id), ct);
+                    break;
+
+                case EntityType.Shareholding:   // both sides: the company owned and its shareholder
+                    var share = await _shareholdings.Query().IgnoreQueryFilters()
+                        .Where(x => x.Guid == g)
+                        .Select(x => new { x.CompanyId, x.HolderId })
+                        .FirstOrDefaultAsync(ct);
+                    if (share is null) break;
+                    parents.Add((EntityType.Company, share.CompanyId));
+                    parents.Add((EntityType.Company, share.HolderId));
+                    break;
+
+                case EntityType.ManagementAgreement:
+                    await AddAsync(parents, EntityType.Vessel, _agreements.Query().IgnoreQueryFilters()
+                        .Where(x => x.Guid == g).Select(x => (int?)x.VesselId), ct);
                     break;
 
                 case EntityType.Comment:

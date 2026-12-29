@@ -54,6 +54,10 @@
     [SupplyParameterFromQuery] public string? Side { get; set; }
     [SupplyParameterFromQuery] public string? Due { get; set; }
     [SupplyParameterFromQuery] public int? CompanyId { get; set; }
+    // /financial-reports?vesselId=4&from=2026-10-01&to=2026-12-31: one vessel in a period.
+    [SupplyParameterFromQuery] public int? VesselId { get; set; }
+    [SupplyParameterFromQuery] public DateOnly? From { get; set; }
+    [SupplyParameterFromQuery] public DateOnly? To { get; set; }
 
     private DocumentFilterOptions? _initialFilter;
     private IReadOnlyList<CompanyResponse> _companies = [];
@@ -67,9 +71,11 @@
     {
         var side = ParseOrNull<FinancialSide>(Side);
         var due = ParseOrNull<DueStatus>(Due);
-        if (side is not null || due is not null)
+        if (side is not null || due is not null || VesselId is not null)
         {
-            _initialFilter = new DocumentFilterOptions { Side = side, DueStatus = due };
+            _initialFilter = new DocumentFilterOptions { Side = side, DueStatus = due, FromDate = From, ToDate = To };
+            if (VesselId is int vesselId)
+                _initialFilter.VesselIds.Add(vesselId);
 
             if (CompanyId is int companyId)
                 (side == FinancialSide.Revenue ? _initialFilter.BuyerIds : _initialFilter.SupplierIds).Add(companyId);

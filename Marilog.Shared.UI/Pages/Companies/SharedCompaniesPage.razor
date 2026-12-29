@@ -54,6 +54,7 @@
         {
             <CompanyDetails Company="@_selectedDetail"
                             IsLoading="@_isLoadingDetail"
+                            ShareholdersContent="@ShareholdersContent"
                             OnClose="@CloseDetail"
                             OnEditClicked="@OnEditClicked"
                             OnDeleteClicked="@OnDeleteClicked"
@@ -80,6 +81,7 @@
 @code {
     [Parameter] public IReadOnlyList<CompanyResponse> Companies { get; set; } = [];
     [Parameter] public Func<int, Task<CompanyResponse?>>? GetCompanyWithVessels { get; set; }
+    [Parameter] public RenderFragment<CompanyResponse>? ShareholdersContent { get; set; }
     [Parameter] public EventCallback OnImportClicked { get; set; }
     [Parameter] public EventCallback OnAddClicked { get; set; }
     [Parameter] public EventCallback OnRefreshClicked { get; set; }

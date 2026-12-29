@@ -61,6 +61,13 @@
         "children": []
       },
       {
+        "title": "Company Results",
+        "route": "/company-results",
+        "icon": "Assessment",
+        "isActive": true,
+        "children": []
+      },
+      {
         "title": "Swift Transfers",
         "route": "/swift-transfers",
         "icon": "SwapHoriz",
