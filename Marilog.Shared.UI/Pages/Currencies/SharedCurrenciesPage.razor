@@ -39,7 +39,7 @@
                     <MudTh>Code</MudTh>
                     <MudTh>Name</MudTh>
                     <MudTh>Symbol</MudTh>
-                    <MudTh>Rate</MudTh>
+                    <MudTh>Rate (per 1 USD)</MudTh>
                     <MudTh>Base</MudTh>
                     <MudTh>Status</MudTh>
                     <MudTh></MudTh>
@@ -48,7 +48,7 @@
                     <MudTd>@context.Code</MudTd>
                     <MudTd>@context.Name</MudTd>
                     <MudTd>@(context.Symbol ?? "—")</MudTd>
-                    <MudTd>@context.ExchangeRate.ToString("N4")</MudTd>
+                    <MudTd>@UnitsPerUsd(context)</MudTd>
                     <MudTd>
                         @if (context.IsBaseCurrency)
                         {
@@ -108,8 +108,8 @@
                         <MudText Typo="Typo.body2">@(_selected.Symbol ?? "—")</MudText>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">Exchange Rate</MudText>
-                        <MudText Typo="Typo.body2">@_selected.ExchangeRate.ToString("N4")</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Rate (per 1 USD)</MudText>
+                        <MudText Typo="Typo.body2">@UnitsPerUsd(_selected)</MudText>
                     </MudItem>
                     <MudItem xs="6">
                         <MudText Typo="Typo.caption" Color="Color.Secondary">Base Currency</MudText>
@@ -200,6 +200,10 @@
             : Currencies.Where(c =>
                 c.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
                 c.Code.Contains(_search, StringComparison.OrdinalIgnoreCase));
+
+    // Stored as USD per 1 unit; shown as units per 1 USD, like the dialogs.
+    private static string UnitsPerUsd(CurrencyResponse currency) =>
+        currency.ExchangeRate > 0 ? (1m / currency.ExchangeRate).ToString("N4") : "—";
 
     private void OnRowSelected(CurrencyResponse currency) => _selected = currency;
     private void ClosePanel() => _selected = null;

@@ -4,9 +4,10 @@
 
 <MudDialog>
     <DialogContent>
-        <MudNumericField @bind-Value="_newRate"
-                         Label="New Exchange Rate"
+        <MudNumericField @bind-Value="_unitsPerUsd"
+                         Label="Units per 1 USD"
                          Required="true"
+                         HelperText="@StoredRateText"
                          Variant="Variant.Outlined"
                          Margin="Margin.Dense" />
     </DialogContent>
@@ -15,7 +16,7 @@
         <MudButton Variant="Variant.Filled"
                    Color="Color.Primary"
                    OnClick="Submit"
-                   Disabled="@(_newRate <= 0)">
+                   Disabled="@(_unitsPerUsd <= 0)">
             Update
         </MudButton>
     </DialogActions>
@@ -25,14 +26,25 @@
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter] public CurrencyResponse? Currency { get; set; }
 
-    private decimal _newRate;
+    // Typed as units per 1 USD; stored as USD per 1 unit.
+    private decimal _unitsPerUsd;
+    private decimal _openedUnitsPerUsd;
+
+    // An unchanged field keeps the stored rate exactly: converting the rounded number back would shift it.
+    private decimal StoredRate => Currency is not null && _unitsPerUsd == _openedUnitsPerUsd
+        ? Currency.ExchangeRate
+        : Math.Round(1m / _unitsPerUsd, 8, MidpointRounding.AwayFromZero);
+
+    private string? StoredRateText => _unitsPerUsd > 0
+        ? $"Stored as {StoredRate:0.00000000} USD per 1 {Currency?.Code}"
+        : null;
 
     protected override void OnParametersSet()
     {
-        if (Currency is not null)
-            _newRate = Currency.ExchangeRate;
+        if (Currency is { ExchangeRate: > 0 })
+            _unitsPerUsd = _openedUnitsPerUsd = Math.Round(1m / Currency.ExchangeRate, 6, MidpointRounding.AwayFromZero);
     }
 
     private void Cancel() => MudDialog.Cancel();
-    private void Submit() => MudDialog.Close(DialogResult.Ok(_newRate));
+    private void Submit() => MudDialog.Close(DialogResult.Ok(StoredRate));
 }

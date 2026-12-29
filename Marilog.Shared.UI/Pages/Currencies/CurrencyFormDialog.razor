@@ -27,9 +27,10 @@
                               Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="6">
-                <MudNumericField @bind-Value="_exchangeRate"
-                                 Label="Exchange Rate"
+                <MudNumericField @bind-Value="_unitsPerUsd"
+                                 Label="Units per 1 USD"
                                  Required="true"
+                                 HelperText="@StoredRateText"
                                  Variant="Variant.Outlined"
                                  Margin="Margin.Dense" />
             </MudItem>
@@ -40,7 +41,7 @@
         <MudButton Variant="Variant.Filled"
                    Color="Color.Primary"
                    OnClick="Submit"
-                   Disabled="@(string.IsNullOrWhiteSpace(_code) || string.IsNullOrWhiteSpace(_name) || _exchangeRate <= 0)">
+                   Disabled="@(string.IsNullOrWhiteSpace(_code) || string.IsNullOrWhiteSpace(_name) || _unitsPerUsd <= 0)">
             Save
         </MudButton>
     </DialogActions>
@@ -53,7 +54,19 @@
     private string _code = string.Empty;
     private string _name = string.Empty;
     private string? _symbol;
-    private decimal _exchangeRate;
+
+    // Typed as units per 1 USD; stored as USD per 1 unit.
+    private decimal _unitsPerUsd;
+    private decimal _openedUnitsPerUsd;
+
+    // An unchanged field keeps the stored rate exactly: converting the rounded number back would shift it.
+    private decimal StoredRate => Currency is not null && _unitsPerUsd == _openedUnitsPerUsd
+        ? Currency.ExchangeRate
+        : Math.Round(1m / _unitsPerUsd, 8, MidpointRounding.AwayFromZero);
+
+    private string? StoredRateText => _unitsPerUsd > 0
+        ? $"Stored as {StoredRate:0.00000000} USD per 1 {_code}"
+        : null;
 
     protected override void OnParametersSet()
     {
@@ -61,12 +74,13 @@
         _code = Currency.Code;
         _name = Currency.Name;
         _symbol = Currency.Symbol;
-        _exchangeRate = Currency.ExchangeRate;
+        if (Currency.ExchangeRate > 0)
+            _unitsPerUsd = _openedUnitsPerUsd = Math.Round(1m / Currency.ExchangeRate, 6, MidpointRounding.AwayFromZero);
     }
 
     private void Cancel() => MudDialog.Cancel();
 
     private void Submit() => MudDialog.Close(DialogResult.Ok(
-        (_code, _name, _exchangeRate, _symbol)
+        (_code, _name, StoredRate, _symbol)
     ));
 }
