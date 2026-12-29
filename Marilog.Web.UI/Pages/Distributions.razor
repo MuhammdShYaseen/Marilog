@@ -1,0 +1,221 @@
+@attribute [RequirePage(EntityType.Distribution)]
+@page "/distributions"
+@page "/distributions/{Id:int}"
+<PageTitle>Distributions</PageTitle>
+@using Marilog.Contracts.DTOs.Requests.DistributionDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enumerations
+@using Marilog.Kernel.Enums
+@using Marilog.Shared.UI.Pages.Distributions
+@using Marilog.Web.UI.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IDistributionService DistributionService
+@inject ICompanyService CompanyService
+@inject ICurrencyService CurrencyService
+@inject IManageComments ManageComments
+@inject IManageStoredFiles ManageStoredFiles
+@inject NavigationManager Nav
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+
+<SharedDistributionsPage Items="_items"
+                         Selected="_selected"
+                         IsLoading="_loading"
+                         CanCreate="@Can(PermissionAction.Create)"
+                         CanUpdate="@Can(PermissionAction.Update)"
+                         CanDelete="@Can(PermissionAction.Delete)"
+                         OnAddClicked="@(() => OpenResultDialogAsync(null))"
+                         OnCashCallClicked="@(() => OpenCashCallDialogAsync(null))"
+                         OnRefreshClicked="@(() => LoadAsync(_selected?.Id))"
+                         OnRowClicked="@(item => ShowAsync(item.Id))"
+                         OnClose="Close"
+                         OnApproveClicked="ApproveAsync"
+                         OnEditClicked="@(item => item.Kind == DistributionKind.CashCall ? OpenCashCallDialogAsync(item) : OpenResultDialogAsync(item))"
+                         OnDeleteClicked="DeleteAsync"
+                         OnCancelClicked="CancelAsync"
+                         OnDocumentClick="@(id => Nav.NavigateTo($"/documents/{id}"))"
+                         OnManageAttachedFilesClicked="@(arg => ManageStoredFiles.OpenManageStoredFilesDialogAsync(arg, Label(arg.entityId)))"
+                         OnCommentsClicked="@(arg => ManageComments.OpenCommentsDialogAsync(arg, Label(arg.entityId)))" />
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [Parameter] public int? Id { get; set; }   // /distributions/5 opens the list with that one in the drawer
+
+    private IReadOnlyList<DistributionResponse> _items = [];
+    private DistributionResponse? _selected;
+    private EffectivePermissions _permissions = EffectivePermissions.None;
+    private bool _loading;
+    private int? _routeId;
+
+    // The server checks it again; here it only hides the buttons.
+    private bool Can(PermissionAction action) => _permissions.Can(EntityType.Distribution, action);
+
+    private string? Label(int id) => _items.FirstOrDefault(x => x.Id == id) is { } x ? $"Distribution {x.Id} : {x.CompanyName}" : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+            _permissions = (await AuthState).User.GetPermissions();
+        _routeId = Id;
+        await LoadAsync(Id);
+    }
+
+    // A link to another run while the page is already open: the same component, only the route changes.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_routeId == Id) return;
+        _routeId = Id;
+        if (Id is int id) await ShowAsync(id);
+    }
+
+    private async Task LoadAsync(int? showId)
+    {
+        _loading = true;
+        try
+        {
+            _items = await DistributionService.GetAllAsync();
+            _selected = showId is int id && _items.Any(x => x.Id == id) ? await DistributionService.GetByIdAsync(id) : null;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ShowAsync(int id)
+    {
+        _selected = _items.FirstOrDefault(x => x.Id == id);   // at once from the list, then with its details
+        _loading = true;
+        try
+        {
+            var detail = await DistributionService.GetByIdAsync(id);
+            if (_selected?.Id == id) _selected = detail;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Close() => _selected = null;
+
+    // ── Drafts ────────────────────────────────────────────────────────────────
+
+    private async Task OpenResultDialogAsync(DistributionResponse? draft)
+    {
+        var parameters = await DialogParametersAsync(draft);
+        if (parameters is null) return;
+
+        parameters["LoadPreview"] = (Func<(int CompanyId, DateOnly From, DateOnly To, DateOnly RecordDate, int CurrencyId), Task<DistributionPreviewResponse>>)
+            (p => DistributionService.PreviewAsync(p.CompanyId, p.From, p.To, p.RecordDate, p.CurrencyId));
+
+        await SaveFromAsync(draft, await DialogService.ShowAsync<DistributionDialog>(
+            draft is null ? "New distribution" : "Edit distribution", parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true }));
+    }
+
+    private async Task OpenCashCallDialogAsync(DistributionResponse? draft)
+    {
+        var parameters = await DialogParametersAsync(draft);
+        if (parameters is null) return;
+
+        await SaveFromAsync(draft, await DialogService.ShowAsync<CashCallDialog>(
+            draft is null ? "New cash call" : "Edit cash call", parameters,
+            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true }));
+    }
+
+    private async Task<DialogParameters?> DialogParametersAsync(DistributionResponse? draft)
+    {
+        try
+        {
+            return new DialogParameters
+            {
+                ["Draft"] = draft,
+                ["Companies"] = await CompanyService.GetActiveAsync(),
+                ["Currencies"] = await CurrencyService.GetActiveAsync()
+            };
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            return null;
+        }
+    }
+
+    private async Task SaveFromAsync(DistributionResponse? draft, IDialogReference dialog)
+    {
+        var result = await dialog.Result;
+        if (result is null || result.Canceled) return;
+
+        var request = (DistributionRequest)result.Data!;
+        await RunAsync(async () =>
+        {
+            if (draft is null) return await DistributionService.CreateAsync(request);
+            await DistributionService.UpdateAsync(draft.Id, request);
+            return draft.Id;
+        }, "Draft saved.");
+    }
+
+    // ── Actions ───────────────────────────────────────────────────────────────
+
+    private async Task ApproveAsync(DistributionResponse item)
+    {
+        if (!await ConfirmAsync("Approve distribution", item.Lines.Count == 0
+                ? "Approve this run? Nothing is distributed; the result is added to the company's retained balance."
+                : $"Approve this run? {item.Lines.Count} document(s) are made for {item.Amount:N2} {item.CurrencyCode}, one per shareholder.",
+                "Approve")) return;
+
+        await RunAsync(async () => { await DistributionService.ApproveAsync(item.Id); return item.Id; }, "Distribution approved.");
+    }
+
+    private async Task CancelAsync(DistributionResponse item)
+    {
+        if (!await ConfirmAsync("Cancel distribution",
+                "Cancel this approved run? Its documents are removed. Later runs of the company were worked out with it: check them after.",
+                "Cancel distribution")) return;
+
+        await RunAsync(async () => { await DistributionService.CancelAsync(item.Id); return item.Id; }, "Distribution cancelled.");
+    }
+
+    private async Task DeleteAsync(DistributionResponse item)
+    {
+        if (!await ConfirmAsync("Delete draft", "Delete this draft?", "Delete")) return;
+
+        await RunAsync(async () => { await DistributionService.DeleteAsync(item.Id); return null; }, "Draft deleted.");
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string text, string yes)
+        => await DialogService.ShowMessageBoxAsync(title, text, yesText: yes, cancelText: "Back") == true;
+
+    // action returns the run to show afterwards
+    private async Task RunAsync(Func<Task<int?>> action, string done)
+    {
+        int? showId = _selected?.Id;
+        _loading = true;
+        try
+        {
+            showId = await action();
+            Snackbar.Add(done, Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+
+        await LoadAsync(showId);
+    }
+}

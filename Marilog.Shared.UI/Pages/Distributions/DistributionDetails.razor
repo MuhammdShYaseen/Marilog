@@ -1,0 +1,161 @@
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using Marilog.Kernel.Rules
+@using Marilog.Shared.UI.Pages.Companies
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Distributions
+
+<div class="d-flex flex-column" style="height:100%;">
+    <div class="d-flex align-start justify-space-between px-4 pt-4">
+        <div>
+            <div class="d-flex align-center gap-2">
+                <MudText Typo="Typo.h6">@Item.CompanyName</MudText>
+                <MudChip T="string" Size="Size.Small" Color="@DistributionDisplay.StatusColor(Item.Status)" Class="ma-0">@Item.Status</MudChip>
+            </div>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                @DistributionDisplay.Label(Item.Kind) · no. @Item.Id
+            </MudText>
+        </div>
+        <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="@(() => OnClose.InvokeAsync())" />
+    </div>
+
+    <div class="d-flex flex-wrap align-center gap-1 px-2 py-1 mt-2"
+         style="border-top:1px solid var(--mud-palette-lines-default); border-bottom:1px solid var(--mud-palette-lines-default);">
+        @if (Item.Status == DistributionStatus.Draft)
+        {
+            @if (CanUpdate)
+            {
+                @Command("Approve", Icons.Material.Filled.CheckCircle, Color.Success, OnApproveClicked)
+                @Command("Edit", Icons.Material.Filled.Edit, Color.Primary, OnEditClicked)
+            }
+            @if (CanDelete)
+            {
+                @Command("Delete", Icons.Material.Filled.Delete, Color.Error, OnDeleteClicked)
+            }
+        }
+        else if (Item.Status == DistributionStatus.Approved && CanUpdate)
+        {
+            @Command("Cancel distribution", Icons.Material.Filled.Undo, Color.Error, OnCancelClicked)
+        }
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Style="text-transform:none"
+                   StartIcon="@Icons.Material.Filled.Receipt"
+                   OnClick="@(() => OnManageAttachedFilesClicked.InvokeAsync((Item.Id, EntityType.Distribution)))">Files</MudButton>
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Style="text-transform:none"
+                   StartIcon="@Icons.Material.Outlined.Comment"
+                   OnClick="@(() => OnCommentsClicked.InvokeAsync((Item.Id, EntityType.Distribution)))">Comments</MudButton>
+        <FollowButton EntityType="EntityType.Distribution" EntityId="Item.Id" Title="@($"Distribution {Item.Id} : {Item.CompanyName}")" />
+    </div>
+
+    @if (IsLoading)
+    {
+        <MudProgressLinear Indeterminate="true" Size="Size.Small" />
+    }
+
+    <div class="pa-4" style="overflow-y:auto; flex:1;">
+        @if (Item.PeriodResultNow is { } now && Math.Abs(now - Item.PeriodResult) >= 1)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-4">
+                Documents or exchange rates changed after approval: the period's result is @Money(now) now, not @Money(Item.PeriodResult).
+                The difference of @Money(now - Item.PeriodResult) is not in any distribution.
+            </MudAlert>
+        }
+
+        <MudGrid Spacing="2" Class="mb-4">
+            @if (Item.Kind != DistributionKind.CashCall)
+            {
+                <MudItem xs="6">@Field("Period", DistributionDisplay.Period(Item))</MudItem>
+            }
+            <MudItem xs="6">@Field("Record date", DistributionDisplay.Date(Item.RecordDate))</MudItem>
+            @if (Item.Kind != DistributionKind.CashCall)
+            {
+                <MudItem xs="6">@Field("Retained before", Money(Item.RetainedBefore))</MudItem>
+                <MudItem xs="6">@Field("Result of the period", Money(Item.PeriodResult))</MudItem>
+                <MudItem xs="6">@Field("Proposed", Money(Item.ProposedAmount))</MudItem>
+            }
+            <MudItem xs="6">@Field(AmountLabel, Money(Item.Amount))</MudItem>
+            @if (Item.Kind != DistributionKind.CashCall)
+            {
+                <MudItem xs="6">@Field("Retained after", Money(DistributionRules.RetainedAfter(Item.Kind, Item.RetainedBefore, Item.PeriodResult, Item.Amount)))</MudItem>
+            }
+            @if (!string.IsNullOrWhiteSpace(Item.Notes))
+            {
+                <MudItem xs="12">@Field("Notes", Item.Notes)</MudItem>
+            }
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle2">Shareholders</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-2">@DistributionDisplay.Explain(Item.Kind, Item.Amount)</MudText>
+        @if (Item.Lines.Count > 0)
+        {
+            <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true">
+                <thead>
+                    <tr>
+                        <th>Shareholder</th>
+                        <th style="@Right">Share</th>
+                        <th style="@Right">Amount</th>
+                        <th style="@Right">Paid</th>
+                        <th>Document</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in Item.Lines)
+                    {
+                        <tr @key="line.Id">
+                            <td>@line.HolderName</td>
+                            <td style="@Right">@CompanyDisplay.Percent(line.Percentage)</td>
+                            <td style="@Right">@line.Amount.ToString("N2")</td>
+                            <td style="@Right">@line.Paid.ToString("N2")</td>
+                            <td>
+                                @if (line.DocumentId is int documentId)
+                                {
+                                    <MudLink Typo="Typo.body2" Style="cursor:pointer" title="Open it to add a payment or an offset"
+                                             OnClick="() => OnDocumentClick.InvokeAsync(documentId)">@line.DocNumber</MudLink>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DistributionResponse Item { get; set; } = default!;
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public bool CanUpdate { get; set; }
+    [Parameter] public bool CanDelete { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<DistributionResponse> OnApproveClicked { get; set; }
+    [Parameter] public EventCallback<DistributionResponse> OnEditClicked { get; set; }
+    [Parameter] public EventCallback<DistributionResponse> OnDeleteClicked { get; set; }
+    [Parameter] public EventCallback<DistributionResponse> OnCancelClicked { get; set; }
+    [Parameter] public EventCallback<int> OnDocumentClick { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnCommentsClicked { get; set; }
+
+    private const string Right = "text-align:right; white-space:nowrap;";
+
+    private string AmountLabel => Item.Kind switch
+    {
+        DistributionKind.CashCall => "Amount called",
+        DistributionKind.LossAllocation => "Allocated",
+        _ => "Distributed"
+    };
+
+    private string Money(decimal amount) => $"{amount:N2} {Item.CurrencyCode}";
+
+    private RenderFragment Command(string text, string icon, Color color, EventCallback<DistributionResponse> callback) =>
+        @<MudButton Variant="Variant.Text" Color="@color" Size="Size.Small" Style="text-transform:none"
+                    StartIcon="@icon" Disabled="@IsLoading" OnClick="@(() => callback.InvokeAsync(Item))">@text</MudButton>;
+
+    private static RenderFragment Field(string label, string? value) => @<div>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">@label</MudText>
+        <MudText Typo="Typo.body2" Style="white-space:pre-line">@value</MudText>
+    </div>;
+}

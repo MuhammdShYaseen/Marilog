@@ -54,6 +54,7 @@ namespace Marilog.Application
             services.AddScoped<IShareholdingService, ShareholdingService>();
             services.AddScoped<IManagementAgreementService, ManagementAgreementService>();
             services.AddScoped<ICompanyResultService, CompanyResultService>();
+            services.AddScoped<IDistributionService, DistributionService>();
             services.AddScoped<IPersonService, PersonService>();
             services.AddScoped<IVesselService, VesselService>();
 

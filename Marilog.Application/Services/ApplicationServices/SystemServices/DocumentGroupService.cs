@@ -5,6 +5,7 @@ using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Marilog.Domain.Entities.SystemEntities;
 using Marilog.Domain.Interfaces.Repositories;
 using Marilog.Kernel.Enums;
+using Marilog.Kernel.Rules;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 
@@ -335,7 +336,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         };
 
         // ── Balance ──────────────────────────────────────────────────────────────
-        private static bool IsCounted(MemberRow m) => m.IsActive && m.Side != FinancialSide.None;
+        private static bool IsCounted(MemberRow m) => m.IsActive && FinancialSideRules.IsOwn(m.Side);
 
         private static bool IsOwedToUs(FinancialSide side) => side is FinancialSide.Revenue or FinancialSide.AssetSale;
 

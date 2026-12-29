@@ -5,6 +5,7 @@ using Marilog.Contracts.DTOs.Responses;
 using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Marilog.Domain.Entities.SystemEntities;
 using Marilog.Kernel.Enums;
+using Marilog.Kernel.Rules;
 
 
 namespace Marilog.Application.Services.ApplicationServices.SystemServices
@@ -44,7 +45,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             var unpaidDocuments = await _documentService.GetUnpaidAsync(false, ct);
             if (unpaidDocuments == null)
                 unpaidDocuments = new List<DocumentResponse>();
-            unpaidDocuments = unpaidDocuments.Where(d => d.Side != FinancialSide.None).ToList();
+            unpaidDocuments = unpaidDocuments.Where(d => FinancialSideRules.IsOwn(d.Side)).ToList();
 
             // Date logic
 

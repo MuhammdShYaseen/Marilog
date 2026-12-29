@@ -391,6 +391,8 @@
         Reminder = 55,
         Shareholding = 56,
         ManagementAgreement = 57,
+        Distribution = 58,
+        DistributionLine = 59,
         NONE = 0
     }
     
@@ -542,7 +544,23 @@
         Revenue = 1,
         Expense = 2,
         AssetPurchase = 3,   // شراء أصل: المصاري طالعة (شراء باخرة، عربون، عمولة شراء)
-        AssetSale = 4        // بيع أصل: المصاري داخلة (بيع باخرة أو حصة منها)
+        AssetSale = 4,       // بيع أصل: المصاري داخلة (بيع باخرة أو حصة منها)
+        DistributionPayable = 5,     // الشركة عليها لمساهمها: حصته من الربح (من التوزيع فقط)
+        DistributionReceivable = 6   // المساهم عليه للشركة: حصته من خسارة أو طلب تمويل (من التوزيع فقط)
+    }
+
+    public enum DistributionKind
+    {
+        Profit = 1,
+        LossAllocation = 2,
+        CashCall = 3
+    }
+
+    public enum DistributionStatus
+    {
+        Draft = 1,
+        Approved = 2,
+        Cancelled = 3
     }
 
 

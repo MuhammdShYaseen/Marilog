@@ -1,0 +1,128 @@
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Distributions
+
+<MudPaper Class="pa-4" Elevation="0">
+    <MudText Typo="Typo.h5" Class="mb-2">Distributions</MudText>
+
+    <div class="d-flex align-center gap-1 mb-3 pb-1 az-commandbar"
+         style="border-bottom:1px solid var(--mud-palette-lines-default);">
+        @if (CanCreate)
+        {
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => OnAddClicked.InvokeAsync())">
+                New distribution
+            </MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.CallReceived" OnClick="@(() => OnCashCallClicked.InvokeAsync())">
+                Cash call
+            </MudButton>
+        }
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Filled.Refresh" OnClick="@(() => OnRefreshClicked.InvokeAsync())">
+            Refresh
+        </MudButton>
+    </div>
+
+    <div class="d-flex align-center gap-3 mb-3 flex-wrap">
+        <MudSelect T="int?" @bind-Value="_companyId" Label="Company" Clearable="true"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:280px">
+            @foreach (var company in Items.DistinctBy(x => x.CompanyId).OrderBy(x => x.CompanyName))
+            {
+                <MudSelectItem T="int?" Value="@((int?)company.CompanyId)">@company.CompanyName</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="DistributionStatus?" @bind-Value="_status" Label="Status" Clearable="true"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:180px">
+            @foreach (var status in Enum.GetValues<DistributionStatus>())
+            {
+                <MudSelectItem T="DistributionStatus?" Value="@((DistributionStatus?)status)">@status</MudSelectItem>
+            }
+        </MudSelect>
+    </div>
+
+    <MudDataGrid T="DistributionResponse" Items="Filtered" Dense="true" Hover="true" Elevation="0" Outlined="true" Square="true"
+                 Breakpoint="Breakpoint.Sm" RowClick="@(args => OnRowClicked.InvokeAsync(args.Item))"
+                 RowStyleFunc="@((item, _) => (item.Id == Selected?.Id ? "background-color:var(--mud-palette-action-default-hover);" : "") + "cursor:pointer;")">
+        <Columns>
+            <TemplateColumn Title="Company" SortBy="x => x.CompanyName">
+                <CellTemplate>
+                    @context.Item.CompanyName
+                    <CommentBadge EntityType="EntityType.Distribution" EntityId="@context.Item.Id" />
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Kind" SortBy="x => x.Kind">
+                <CellTemplate>@DistributionDisplay.Label(context.Item.Kind)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Period" SortBy="x => x.PeriodFrom">
+                <CellTemplate>@DistributionDisplay.Period(context.Item)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Record date" SortBy="x => x.RecordDate">
+                <CellTemplate>@DistributionDisplay.Date(context.Item.RecordDate)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Amount" SortBy="x => x.Amount" HeaderStyle="text-align:right" CellStyle="text-align:right; white-space:nowrap">
+                <CellTemplate>@($"{context.Item.Amount:N2} {context.Item.CurrencyCode}")</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Paid" SortBy="x => x.Paid" HeaderStyle="text-align:right" CellStyle="text-align:right; white-space:nowrap">
+                <CellTemplate>@context.Item.Paid.ToString("N2")</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Status" SortBy="x => x.Status">
+                <CellTemplate>
+                    <MudChip T="string" Size="Size.Small" Color="@DistributionDisplay.StatusColor(context.Item.Status)" Class="ma-0">@context.Item.Status</MudChip>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">No distributions yet.</MudText>
+        </NoRecordsContent>
+    </MudDataGrid>
+
+    <MudDrawer Open="@(Selected is not null)" OpenChanged="@(open => open ? Task.CompletedTask : OnClose.InvokeAsync())"
+               Anchor="Anchor.Right" Variant="DrawerVariant.Temporary" Elevation="0" Width="640px"
+               Style="border-left:1px solid var(--mud-palette-lines-default);">
+        @if (Selected is not null)
+        {
+            <DistributionDetails Item="Selected"
+                                 IsLoading="IsLoading"
+                                 CanUpdate="CanUpdate"
+                                 CanDelete="CanDelete"
+                                 OnClose="OnClose"
+                                 OnApproveClicked="OnApproveClicked"
+                                 OnEditClicked="OnEditClicked"
+                                 OnDeleteClicked="OnDeleteClicked"
+                                 OnCancelClicked="OnCancelClicked"
+                                 OnDocumentClick="OnDocumentClick"
+                                 OnManageAttachedFilesClicked="OnManageAttachedFilesClicked"
+                                 OnCommentsClicked="OnCommentsClicked" />
+        }
+    </MudDrawer>
+</MudPaper>
+
+@code {
+    [Parameter] public IReadOnlyList<DistributionResponse> Items { get; set; } = [];
+    [Parameter] public DistributionResponse? Selected { get; set; }   // shown in the drawer
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public bool CanCreate { get; set; }
+    [Parameter] public bool CanUpdate { get; set; }
+    [Parameter] public bool CanDelete { get; set; }
+
+    [Parameter] public EventCallback OnAddClicked { get; set; }
+    [Parameter] public EventCallback OnCashCallClicked { get; set; }
+    [Parameter] public EventCallback OnRefreshClicked { get; set; }
+    [Parameter] public EventCallback<DistributionResponse> OnRowClicked { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<DistributionResponse> OnApproveClicked { get; set; }
+    [Parameter] public EventCallback<DistributionResponse> OnEditClicked { get; set; }
+    [Parameter] public EventCallback<DistributionResponse> OnDeleteClicked { get; set; }
+    [Parameter] public EventCallback<DistributionResponse> OnCancelClicked { get; set; }
+    [Parameter] public EventCallback<int> OnDocumentClick { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnManageAttachedFilesClicked { get; set; }
+    [Parameter] public EventCallback<(int entityId, EntityType entityType)> OnCommentsClicked { get; set; }
+
+    private int? _companyId;
+    private DistributionStatus? _status;
+
+    private IEnumerable<DistributionResponse> Filtered => Items
+        .Where(x => (_companyId is null || x.CompanyId == _companyId) && (_status is null || x.Status == _status));
+}

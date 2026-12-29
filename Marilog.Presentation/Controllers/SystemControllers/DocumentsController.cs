@@ -76,6 +76,10 @@ namespace Marilog.Presentation.Controllers.SystemControllers
             return docs is null ? NotFound() : Ok(ApiResponse<IReadOnlyList<DocumentResponse>>.Ok(docs));
         }
 
+        [HttpGet("{id:int}/offset-candidates")]
+        public async Task<ActionResult<IReadOnlyList<DocumentResponse>>> GetOffsetCandidates(int id, CancellationToken ct)
+            => Ok(ApiResponse<IReadOnlyList<DocumentResponse>>.Ok(await _service.GetOffsetCandidatesAsync(id, ct)));
+
         [HttpGet("by-buyer/{buyerId:int}")]
         public async Task<ActionResult<IReadOnlyList<DocumentResponse>>> GetByBuyer(int buyerId,  CancellationToken ct, [FromQuery] bool treeView = false)
         {

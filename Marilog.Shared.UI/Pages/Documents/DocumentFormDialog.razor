@@ -430,6 +430,7 @@
 
     private Task<IEnumerable<FinancialSide?>> SearchFinancialSides(string value, CancellationToken token)
         => Task.FromResult(Enum.GetValues<FinancialSide>()
+            .Where(x => !Marilog.Kernel.Rules.FinancialSideRules.IsDistribution(x))
             .Where(x => string.IsNullOrEmpty(value) || x.ToString().Contains(value, StringComparison.OrdinalIgnoreCase))
             .Select(x => (FinancialSide?)x));
 

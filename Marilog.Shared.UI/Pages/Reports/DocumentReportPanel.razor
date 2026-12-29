@@ -39,7 +39,7 @@
                        Variant="Variant.Outlined"
                        Margin="Margin.Dense"
                        Clearable="true">
-                @foreach (var item in Enum.GetValues<FinancialSide>())
+                @foreach (var item in Enum.GetValues<FinancialSide>().Where(x => !Marilog.Kernel.Rules.FinancialSideRules.IsDistribution(x)))
                 {
                     <MudSelectItem T="FinancialSide?" Value="@item">@item.ToString()</MudSelectItem>
                 }

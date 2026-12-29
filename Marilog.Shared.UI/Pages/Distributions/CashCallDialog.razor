@@ -1,0 +1,88 @@
+@using Marilog.Contracts.DTOs.Requests.DistributionDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Rules
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Distributions
+
+@* Money asked from the shareholders. Returns a DistributionRequest (saved as a draft). *@
+<MudDialog>
+    <DialogContent>
+        <MudGrid Spacing="2">
+            <MudItem xs="12">
+                <SearchSelect TItem="CompanyResponse" TValue="int" @bind-Value="_companyId"
+                              Items="CompanyOptions" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Company" Disabled="@(Draft is not null)"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="7">
+                <MudNumericField T="decimal?" @bind-Value="_amount" Label="Amount" Immediate="true" Format="N2" HideSpinButtons="true"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="5">
+                <MudSelect T="int" @bind-Value="_currencyId" Label="Currency" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var currency in Currencies)
+                    {
+                        <MudSelectItem T="int" Value="@currency.Id">@currency.Code</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12">
+                <MudDatePicker @bind-Date="_date" Label="Date" DateFormat="dd MMM yyyy"
+                               HelperText="Split among the shareholders on this date"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_notes" Label="Reason" Lines="2" MaxLength="1000"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit" Disabled="@(!IsValid)">Save draft</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public DistributionResponse? Draft { get; set; }
+    [Parameter] public IReadOnlyList<CompanyResponse> Companies { get; set; } = [];
+    [Parameter] public IReadOnlyList<CurrencyResponse> Currencies { get; set; } = [];
+
+    private int _companyId;
+    private decimal? _amount;
+    private int _currencyId;
+    private DateTime? _date = DateTime.Today;
+    private string? _notes;
+
+    private bool IsValid => _companyId > 0 && _currencyId > 0 && _date is not null
+        && _amount > 0 && DistributionRules.Round(_amount.Value) == _amount;
+
+    // The draft's company may be inactive since: keep it in the list.
+    private IEnumerable<CompanyResponse> CompanyOptions => Draft is not null && Companies.All(c => c.Id != Draft.CompanyId)
+        ? Companies.Prepend(new CompanyResponse { Id = Draft.CompanyId, Name = Draft.CompanyName })
+        : Companies;
+
+    protected override void OnInitialized()
+    {
+        _currencyId = Draft?.CurrencyId ?? Currencies.FirstOrDefault(c => c.IsBaseCurrency)?.Id ?? 0;
+        if (Draft is null) return;
+
+        _companyId = Draft.CompanyId;
+        _amount = Draft.Amount;
+        _date = Draft.RecordDate.ToDateTime(TimeOnly.MinValue);
+        _notes = Draft.Notes;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(new DistributionRequest
+    {
+        CompanyId = _companyId,
+        IsCashCall = true,
+        RecordDate = DateOnly.FromDateTime(_date!.Value),
+        CurrencyId = _currencyId,
+        Amount = _amount!.Value,
+        Notes = _notes
+    }));
+}

@@ -158,6 +158,34 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             return BuildTree(await IncludeDescendantsAsync(result, ct));
         }
 
+        // Open documents the other way round between the same two companies, in the same currency.
+        // Every side counts: a cash call is offset against a later profit share.
+        public async Task<IReadOnlyList<DocumentResponse>> GetOffsetCandidatesAsync(int id, CancellationToken ct = default)
+        {
+            var document = await _repo.Query()
+                .AsNoTracking()
+                .Where(x => x.Id == id)
+                .Select(x => new { x.SupplierId, x.BuyerId, x.CurrencyId })
+                .FirstOrDefaultAsync(ct)
+                ?? throw new KeyNotFoundException($"Document {id} not found.");
+
+            if (document.SupplierId is null || document.BuyerId is null) return [];
+
+            var result = await _repo.Query()
+                .AsNoTracking()
+                .Where(x => x.IsActive && x.Id != id && x.Side != FinancialSide.None
+                            && x.SupplierId == document.BuyerId && x.BuyerId == document.SupplierId
+                            && x.CurrencyId == document.CurrencyId
+                            && (x.Payments.Sum(p => (decimal?)p.PaidAmount) ?? 0m)
+                               < x.TotalAmount + (x.Adjustments.Sum(a => (decimal?)a.Amount) ?? 0m))
+                .OrderByDescending(x => x.DocDate)
+                .Select(ToResponse())
+                .ToListAsync(ct);
+
+            await ApplyBaseRateAsync(result, ct);
+            return result;
+        }
+
         public async Task<IReadOnlyList<DocumentResponse>> GetByBuyerAsync(int buyerId, bool treeView = false, CancellationToken ct = default)
         {
             var result = await Operating()
@@ -409,10 +437,11 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
             // Every open document with a financial side, assets included: an unpaid asset purchase
             // is a real payable, an unpaid asset sale a real receivable (they stay out of P&L only).
+            // Distributions stay out: they are between a company and its shareholders.
             var open = await _repo.Query()
                 .AsNoTracking()
                 .Where(x => x.IsActive &&
-                            x.Side != FinancialSide.None &&
+                            FinancialSideRules.Own.Contains(x.Side) &&
                             (x.Payments.Sum(p => (decimal?)p.PaidAmount) ?? 0m)
                             < x.TotalAmount + (x.Adjustments.Sum(a => (decimal?)a.Amount) ?? 0m))
                 .Select(x => new
@@ -683,6 +712,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         public async Task<DocumentResponse> CreateAsync(
             CreateDocumentRequest createDto, CancellationToken ct = default)
         {
+            EnsureNotFromDistribution(createDto.Side);
             await EnsureUniqueDocNumberAsync(createDto.DocNumber, excludeId: null, ct);
 
             var document = Document.Create(
@@ -733,6 +763,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
             foreach (var c in commands)
             {
+                EnsureNotFromDistribution(c.Side);
                 await EnsureUniqueDocNumberAsync(c.DocNumber, excludeId: null, ct);
 
                 documents.Add(Document.Create(
@@ -783,6 +814,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             int id, UpdateDocumentRequest updateDto, CancellationToken ct = default)
         {
             var document = await GetWithPaymentsOrThrowAsync(id, ct);
+            EnsureNotFromDistribution(document.Side);
+            EnsureNotFromDistribution(updateDto.Side);
 
             if (document.Payments.Count > 0 && updateDto.TotalAmount != document.TotalAmount)
                 throw new InvalidOperationException(
@@ -829,6 +862,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             int id, int parentDocumentId, CancellationToken ct = default)
         {
             var document = await GetOrThrowAsync(id, ct);
+            EnsureNotFromDistribution(document.Side);
 
             var parentExists = await _repo.Query()
                 .AsNoTracking()
@@ -856,6 +890,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         public async Task ActivateAsync(int id, CancellationToken ct = default)
         {
             var document = await GetOrThrowAsync(id, ct);
+            EnsureNotFromDistribution(document.Side);
             document.Activate();
             _repo.Update(document);
             await _repo.SaveChangesAsync(ct);
@@ -864,6 +899,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         public async Task DeactivateAsync(int id, CancellationToken ct = default)
         {
             var document = await GetOrThrowAsync(id, ct);
+            EnsureNotFromDistribution(document.Side);
             document.Deactivate();
             _repo.Update(document);
             await _repo.SaveChangesAsync(ct);
@@ -875,6 +911,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 .Include(x => x.Payments)
                 .FirstOrDefaultAsync(x => x.Id == id, ct)
                 ?? throw new KeyNotFoundException($"Document {id} not found.");
+
+            EnsureNotFromDistribution(document.Side);
 
             // ── Guard 1: له مدفوعات ──────────────────────────────────────────────
             if (document.Payments.Any())
@@ -1033,6 +1071,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 $"Document {request.DocumentId} not found.",
                 ct);
 
+            EnsureNotFromDistribution(document.Side);
             var adjustment = document.AddAdjustment(
                 request.Amount,
                 request.AdjustmentDate,
@@ -1052,6 +1091,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 $"Adjustment {adjustmentId} not found.",
                 ct);
 
+            EnsureNotFromDistribution(document.Side);
             document.UpdateAdjustment(
                 adjustmentId,
                 request.Amount,
@@ -1073,6 +1113,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 $"Adjustment {adjustmentId} not found.",
                 ct);
 
+            EnsureNotFromDistribution(document.Side);
             document.RemoveAdjustment(adjustmentId);
 
             _repo.Update(document);
@@ -1558,9 +1599,20 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 .FirstOrDefaultAsync(ct);
 
 
-        // Lists, searches and reports show operating documents only; assets (vessel purchase/sale) are kept out.
+        // Lists, searches and reports show operating documents only; assets (vessel purchase/sale)
+        // and distributions to shareholders are kept out.
         private IQueryable<Document> Operating() =>
-            _repo.Query().Where(x => x.Side != FinancialSide.AssetPurchase && x.Side != FinancialSide.AssetSale);
+            _repo.Query().Where(x => x.Side != FinancialSide.AssetPurchase && x.Side != FinancialSide.AssetSale
+                                     && !FinancialSideRules.Distribution.Contains(x.Side));
+
+        // Its figures belong to the distribution: only payments and offsets are entered on the document itself.
+        private static void EnsureNotFromDistribution(FinancialSide side)
+        {
+            if (FinancialSideRules.IsDistribution(side))
+                throw new InvalidOperationException(
+                    "Documents between a company and its shareholders are made and removed only from the Distributions page.");
+        }
+
         // ══ Private — data access helpers ═════════════════════════════════════════
 
         private async Task<Document> GetOrThrowAsync(int id, CancellationToken ct)

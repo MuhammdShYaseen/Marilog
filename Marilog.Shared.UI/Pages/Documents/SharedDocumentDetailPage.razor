@@ -46,6 +46,13 @@ else
                     </MudTooltip>
                 }
 
+                @if (IsFromDistribution)
+                {
+                    <MudTooltip Text="Made by a distribution to shareholders: change it from the Distributions page">
+                        <MudChip T="string" Color="Color.Info" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0">Distribution</MudChip>
+                    </MudTooltip>
+                }
+
                 @if (!Document.IsActive)
                 {
                     <MudChip T="string" Color="Color.Error" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0">Inactive</MudChip>
@@ -72,6 +79,7 @@ else
                 }
                 <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
                            StartIcon="@Icons.Material.Filled.Edit"
+                           Disabled="@IsFromDistribution"
                            OnClick="() => OnEditClicked.InvokeAsync(Document)">
                     Edit
                 </MudButton>
@@ -134,6 +142,7 @@ else
                 <FollowButton EntityType="EntityType.Document" EntityId="Document.Id" Title="@($"{Document.DocTypeName} {Document.DocNumber}".Trim())" />
                 <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small"
                            StartIcon="@Icons.Material.Filled.Delete"
+                           Disabled="@IsFromDistribution"
                            OnClick="() => OnDeleteClicked.InvokeAsync(Document)">
                     Delete
                 </MudButton>
@@ -362,6 +371,7 @@ else
                     <MudSpacer />
                     <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
                                StartIcon="@Icons.Material.Filled.Add"
+                               Disabled="@IsFromDistribution"
                                OnClick="() => OnAddAdjustmentClicked.InvokeAsync(Document)">
                         Add adjustment
                     </MudButton>
@@ -726,6 +736,7 @@ else
     [Parameter] public EventCallback<DocumentResponse> OnRemoveFromGroupClicked { get; set; }
 
     private bool IsNonFinancial => Document?.Side == FinancialSide.None;
+    private bool IsFromDistribution => Document is not null && Marilog.Kernel.Rules.FinancialSideRules.IsDistribution(Document.Side);
 
     private IReadOnlyList<AdjustmentResponse> Adjustments => Document?.Adjustments ?? [];
 
@@ -777,6 +788,8 @@ else
         FinancialSide.Expense => "Expense",
         FinancialSide.AssetPurchase => "Asset Purchase",
         FinancialSide.AssetSale => "Asset Sale",
+        FinancialSide.DistributionPayable => "Owed to a shareholder",
+        FinancialSide.DistributionReceivable => "Owed by a shareholder",
         _ => "Non-financial"
     };
 

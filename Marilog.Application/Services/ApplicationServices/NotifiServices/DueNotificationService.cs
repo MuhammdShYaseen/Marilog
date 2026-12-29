@@ -89,7 +89,7 @@ namespace Marilog.Application.Services.ApplicationServices.NotifiServices
 
             var documents = await _documents.Query()
                 .AsNoTracking()
-                .Where(d => ids.Contains(d.Id) && d.IsActive
+                .Where(d => ids.Contains(d.Id) && d.IsActive && !FinancialSideRules.Distribution.Contains(d.Side)
                          && (d.DocDue <= lastDay
                           || (d.DocDue == null && d.Side != FinancialSide.None && d.DocDate <= undatedLastDay)))
                 .Select(d => new

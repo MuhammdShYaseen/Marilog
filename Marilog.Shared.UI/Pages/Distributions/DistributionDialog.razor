@@ -1,0 +1,250 @@
+@using Marilog.Contracts.DTOs.Requests.DistributionDTOs
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
+@using Marilog.Kernel.Rules
+@using Marilog.Shared.UI.Pages.Companies
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.Distributions
+
+@* A period result: choose, calculate, decide the amount. Returns a DistributionRequest (saved as a draft). *@
+<MudDialog>
+    <DialogContent>
+        <MudGrid Spacing="2">
+            <MudItem xs="12">
+                <SearchSelect TItem="CompanyResponse" TValue="int" Value="_companyId" ValueChanged="@(v => Change(() => _companyId = v))"
+                              Items="CompanyOptions" ItemValue="c => c.Id" ItemText="c => c.Name"
+                              Label="Company" Disabled="@(Draft is not null)"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudDatePicker Date="_from" DateChanged="@(v => Change(() => _from = v))" Label="Period from" DateFormat="dd MMM yyyy"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudDatePicker Date="_to" DateChanged="OnPeriodEndChanged" Label="Period to" DateFormat="dd MMM yyyy"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudDatePicker Date="_recordDate" DateChanged="@(v => Change(() => _recordDate = v))" Label="Record date" DateFormat="dd MMM yyyy"
+                               HelperText="Shareholders on this date"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudSelect T="int" Value="_currencyId" ValueChanged="@(v => Change(() => _currencyId = v))" Label="Currency"
+                           Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var currency in Currencies)
+                    {
+                        <MudSelectItem T="int" Value="@currency.Id">@currency.Code</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Class="mt-2"
+                   StartIcon="@Icons.Material.Filled.Calculate" Disabled="@(_calculating || !CanCalculate)" OnClick="CalculateAsync">
+            Calculate
+        </MudButton>
+        @if (_calculating)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-2" />
+        }
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@_error</MudAlert>
+        }
+
+        @if (_preview is { } preview)
+        {
+            @foreach (var warning in preview.Warnings)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">@warning</MudAlert>
+            }
+
+            <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Square="true" Class="mt-4">
+                <tbody>
+                    @foreach (var vessel in preview.Result.Vessels)
+                    {
+                        @Line(vessel.VesselName, vessel.Fee > 0 ? $"after a management fee of {vessel.Fee:N2}" : null, vessel.Result)
+                    }
+                    @foreach (var fee in preview.Result.FeesEarned)
+                    {
+                        @Line($"Management fee of {fee.VesselName}", fee.OwnerName, fee.Fee)
+                    }
+                    @if (preview.Result.Office is { } office)
+                    {
+                        @Line("Office", "documents with no vessel", office.Result)
+                    }
+                    @Line("Result of the period", null, preview.Result.Total, true)
+                    @Line("Retained before", "opening balance and earlier distributions", preview.RetainedBefore)
+                    @Line(preview.Kind == DistributionKind.LossAllocation ? "Loss to allocate" : "Can be distributed", null, preview.ProposedAmount, true)
+                </tbody>
+            </MudSimpleTable>
+
+            <MudText Typo="Typo.body2" Class="mt-3">@DistributionDisplay.Explain(preview.Kind, preview.ProposedAmount)</MudText>
+
+            @if (preview.ProposedAmount > 0)
+            {
+                <MudNumericField T="decimal" @bind-Value="_amount" Label="Amount" Immediate="true" Format="N2" HideSpinButtons="true"
+                                 HelperText="@($"At most {preview.ProposedAmount:N2}. What you leave stays in the company.")"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" Style="max-width:320px" />
+
+                @if (preview.Holders.Count > 0 && _amount > 0)
+                {
+                    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Square="true" Class="mt-3">
+                        <thead><tr><th>Shareholder</th><th style="@Right">Share</th><th style="@Right">Amount</th></tr></thead>
+                        <tbody>
+                            @foreach (var part in DistributionRules.Split(_amount, preview.Holders.Select(h => (h.HolderId, h.Percentage))))
+                            {
+                                <tr @key="part.HolderId">
+                                    <td>@preview.Holders.First(h => h.HolderId == part.HolderId).HolderName</td>
+                                    <td style="@Right">@CompanyDisplay.Percent(part.Percentage)</td>
+                                    <td style="@Right">@part.Amount.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            }
+
+            <MudText Typo="Typo.body2" Class="mt-3">
+                Retained after: <b>@DistributionRules.RetainedAfter(preview.Kind, preview.RetainedBefore, preview.Result.Total, _amount).ToString("N2") @preview.Result.CurrencyCode</b>
+            </MudText>
+
+            <MudTextField @bind-Value="_notes" Label="Notes" Lines="2" MaxLength="1000" Placeholder="e.g. the resolution reference"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" />
+
+            @if (Problem is { } problem)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Error" Class="mt-2">@problem</MudText>
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit"
+                   Disabled="@(_preview is null || Problem is not null)">Save draft</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public DistributionResponse? Draft { get; set; }
+    [Parameter] public IReadOnlyList<CompanyResponse> Companies { get; set; } = [];
+    [Parameter] public IReadOnlyList<CurrencyResponse> Currencies { get; set; } = [];
+    [Parameter, EditorRequired]
+    public Func<(int CompanyId, DateOnly From, DateOnly To, DateOnly RecordDate, int CurrencyId), Task<DistributionPreviewResponse>> LoadPreview { get; set; } = default!;
+
+    private const string Right = "text-align:right; white-space:nowrap;";
+
+    private int _companyId;
+    private DateTime? _from;
+    private DateTime? _to;
+    private DateTime? _recordDate;
+    private int _currencyId;
+    private decimal _amount;
+    private string? _notes;
+
+    private DistributionPreviewResponse? _preview;
+    private bool _calculating;
+    private string? _error;
+
+    // The draft's company may be inactive since: keep it in the list.
+    private IEnumerable<CompanyResponse> CompanyOptions => Draft is not null && Companies.All(c => c.Id != Draft.CompanyId)
+        ? Companies.Prepend(new CompanyResponse { Id = Draft.CompanyId, Name = Draft.CompanyName })
+        : Companies;
+
+    private bool CanCalculate => _companyId > 0 && _currencyId > 0 && _recordDate is not null && _from is not null && _to >= _from;
+
+    private string? Problem => _preview is null ? null
+        : _amount < 0 || _amount > _preview.ProposedAmount ? $"The amount must be between 0 and {_preview.ProposedAmount:N2}."
+        : DistributionRules.Round(_amount) != _amount ? "The amount can have 2 decimals at most."
+        : _amount > 0 && _preview.Holders.Count == 0 ? "The company has no shareholders on the record date. Add them on its Shareholders tab."
+        : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Draft is null)
+        {
+            // The last finished quarter
+            var quarter = new DateTime(DateTime.Today.Year, (DateTime.Today.Month - 1) / 3 * 3 + 1, 1);
+            _from = quarter.AddMonths(-3);
+            _to = _recordDate = quarter.AddDays(-1);
+            _currencyId = Currencies.FirstOrDefault(c => c.IsBaseCurrency)?.Id ?? 0;
+            return;
+        }
+
+        _companyId = Draft.CompanyId;
+        _from = Draft.PeriodFrom?.ToDateTime(TimeOnly.MinValue);
+        _to = Draft.PeriodTo?.ToDateTime(TimeOnly.MinValue);
+        _recordDate = Draft.RecordDate.ToDateTime(TimeOnly.MinValue);
+        _currencyId = Draft.CurrencyId;
+        _notes = Draft.Notes;
+
+        await CalculateAsync();
+        if (_preview is not null && _preview.ProposedAmount == Draft.ProposedAmount)
+            _amount = Draft.Amount;   // the figures did not change: keep what was decided
+    }
+
+    // Any change makes the calculated figures old.
+    private void Change(Action set)
+    {
+        set();
+        _preview = null;
+        _error = null;
+    }
+
+    private void OnPeriodEndChanged(DateTime? value) => Change(() =>
+    {
+        if (_recordDate == _to) _recordDate = value;   // follows the period's end until it is set by hand
+        _to = value;
+    });
+
+    private async Task CalculateAsync()
+    {
+        _calculating = true;
+        _error = null;
+        _preview = null;
+        try
+        {
+            var preview = await LoadPreview((_companyId, Day(_from), Day(_to), Day(_recordDate), _currencyId));
+            _amount = preview.ProposedAmount;
+            _preview = preview;
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _calculating = false;
+        }
+    }
+
+    private static DateOnly Day(DateTime? date) => DateOnly.FromDateTime(date!.Value);
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(new DistributionRequest
+    {
+        CompanyId = _companyId,
+        PeriodFrom = Day(_from),
+        PeriodTo = Day(_to),
+        RecordDate = Day(_recordDate),
+        CurrencyId = _currencyId,
+        Amount = _amount,
+        Notes = _notes
+    }));
+
+    private static RenderFragment Line(string label, string? detail, decimal amount, bool strong = false) => @<tr>
+        <td>
+            <span style="@(strong ? "font-weight:600" : null)">@label</span>
+            @if (detail is not null)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="ml-2" Inline="true">@detail</MudText>
+            }
+        </td>
+        <td style="@Right">
+            <MudText Typo="Typo.body2" Inline="true" Color="@DistributionDisplay.SignColor(amount)" Style="@(strong ? "font-weight:600" : null)">@amount.ToString("N2")</MudText>
+        </td>
+    </tr>;
+}

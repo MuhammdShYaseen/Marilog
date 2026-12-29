@@ -18,6 +18,7 @@ namespace Marilog.Contracts.Interfaces.Services.SystemServices
         Task<DocumentResponse?>              GetFullAsync(int id, bool treeView = false, CancellationToken ct = default);
         Task<DocumentResponse?>              GetByNumberAsync(string docNumber, bool treeView = false, CancellationToken ct = default);
         Task<IReadOnlyList<DocumentResponse>> GetBySupplierAsync(int supplierId, bool treeView = false, CancellationToken ct = default);
+        Task<IReadOnlyList<DocumentResponse>> GetOffsetCandidatesAsync(int id, CancellationToken ct = default);
         Task<IReadOnlyList<DocumentResponse>> GetByBuyerAsync(int buyerId, bool treeView = false, CancellationToken ct = default);
         Task<IReadOnlyList<DocumentResponse>> GetByVesselAsync(int vesselId, bool treeView = false, CancellationToken ct = default);
         Task<IReadOnlyList<DocumentResponse>> GetLastAddedAsync(int days, bool treeView = false, CancellationToken ct = default);

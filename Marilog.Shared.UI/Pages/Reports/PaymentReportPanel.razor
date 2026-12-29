@@ -230,6 +230,21 @@ else if (_paymentReport is not null)
                 </div>
             </MudItem>
         }
+        @if (_paymentReport.FinancingIn != 0 || _paymentReport.FinancingOut != 0)
+        {
+            <MudItem xs="12">
+                <div class="wa-rpt-card">
+                    <div class="wa-rpt-card-label">Shareholders (Financing) — not included above</div>
+                    <div class="wa-rpt-card-value">
+                        <span class="wa-rpt-pos">+@($"{_paymentReport.FinancingIn:N2}")</span>
+                        &nbsp;/&nbsp;
+                        <span class="wa-rpt-neg">−@($"{_paymentReport.FinancingOut:N2}")</span>
+                        <span class="wa-rpt-card-unit">@_paymentReport.BaseCurrencyCode</span>
+                    </div>
+                    <div class="wa-rpt-card-sub">Cash calls in / distributions out — kept out of Cash In, Cash Out and Net</div>
+                </div>
+            </MudItem>
+        }
     </MudGrid>
 
     @* 2. By Payment Method ──────────────────────────────── *@

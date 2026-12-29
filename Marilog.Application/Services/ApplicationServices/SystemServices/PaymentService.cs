@@ -6,6 +6,7 @@ using Marilog.Contracts.Interfaces.Services.SystemServices;
 using Marilog.Domain.Entities.SystemEntities;
 using Marilog.Domain.Interfaces.Repositories;
 using Marilog.Kernel.Enums;
+using Marilog.Kernel.Rules;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marilog.Application.Services.ApplicationServices.SystemServices
@@ -364,6 +365,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             // Operating payments feed every total and summary below; asset payments only feed the Investing line.
             var payments = allPayments.Where(p => p.Side is FinancialSide.Revenue or FinancialSide.Expense).ToList();
             var assetPayments = allPayments.Where(p => p.Side is FinancialSide.AssetPurchase or FinancialSide.AssetSale).ToList();
+            var financingPayments = allPayments.Where(p => FinancialSideRules.IsDistribution(p.Side)).ToList();
             // ─── الموقع المالي الفعلي (cash basis) ───────────────────────────────
             var cashIn = payments.Where(p => IsCashIn(p.Side)).Sum(p => p.PaidAmountBase);
             var cashOut = payments.Where(p => IsCashOut(p.Side)).Sum(p => p.PaidAmountBase);
@@ -372,6 +374,10 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             // Asset payments: shown on their own line, never added to Cash In / Cash Out / Net.
             var investingIn = assetPayments.Where(p => p.Side == FinancialSide.AssetSale).Sum(p => p.PaidAmountBase);
             var investingOut = assetPayments.Where(p => p.Side == FinancialSide.AssetPurchase).Sum(p => p.PaidAmountBase);
+
+            // Money with the shareholders: cash calls received, distributions paid. A line of its own as well.
+            var financingIn = financingPayments.Where(p => p.Side == FinancialSide.DistributionReceivable).Sum(p => p.PaidAmountBase);
+            var financingOut = financingPayments.Where(p => p.Side == FinancialSide.DistributionPayable).Sum(p => p.PaidAmountBase);
 
 
             var monthlySummary = payments
@@ -468,6 +474,8 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 NetCashFlow = netCashFlow,
                 InvestingIn = investingIn,
                 InvestingOut = investingOut,
+                FinancingIn = financingIn,
+                FinancingOut = financingOut,
                 MonthlySummary = monthlySummary,
                 MethodSummary = methodSummary,
                 VesselSummary = vesselSummary,

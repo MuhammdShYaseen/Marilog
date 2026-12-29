@@ -85,7 +85,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
             var rows = await _documents.Query()
                 .AsNoTracking()
-                .Where(d => d.IsActive && d.Side != FinancialSide.None
+                .Where(d => d.IsActive && FinancialSideRules.Own.Contains(d.Side)
                          && ((d.DocDue >= from && d.DocDue <= to)
                           || (d.DocDue == null && d.DocDate >= undatedFrom && d.DocDate <= undatedTo)))
                 .Select(d => new

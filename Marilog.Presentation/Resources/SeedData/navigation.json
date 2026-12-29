@@ -7,14 +7,14 @@
       {
         "title": "Operations Dashboard",
         "route": "/operations",
-        "icon": "Dashboard",
+        "icon": "Speed",
         "isActive": true,
         "children": []
       },
       {
         "title": "Owner Dashboard",
         "route": "/owner",
-        "icon": "Assessment",
+        "icon": "Insights",
         "isActive": true,
         "children": []
       }
@@ -61,13 +61,6 @@
         "children": []
       },
       {
-        "title": "Company Results",
-        "route": "/company-results",
-        "icon": "Assessment",
-        "isActive": true,
-        "children": []
-      },
-      {
         "title": "Swift Transfers",
         "route": "/swift-transfers",
         "icon": "SwapHoriz",
@@ -98,6 +91,27 @@
     ]
   },
   {
+    "title": "Profit Sharing",
+    "icon": "Savings",
+    "isActive": true,
+    "children": [
+      {
+        "title": "Company Results",
+        "route": "/company-results",
+        "icon": "TrendingUp",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Distributions",
+        "route": "/distributions",
+        "icon": "PieChart",
+        "isActive": true,
+        "children": []
+      }
+    ]
+  },
+  {
     "title": "Commercial",
     "icon": "Handshake",
     "isActive": true,
@@ -113,6 +127,13 @@
         "title": "Contracts",
         "route": "/contracts",
         "icon": "Contract",
+        "isActive": true,
+        "children": []
+      },
+      {
+        "title": "Calendar",
+        "route": "/calendar",
+        "icon": "Calendar",
         "isActive": true,
         "children": []
       }

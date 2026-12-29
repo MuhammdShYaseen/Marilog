@@ -55,6 +55,9 @@ namespace Marilog.Client.Services.SystemServices
             return response?.Data ?? [];
         }
 
+        public Task<IReadOnlyList<DocumentResponse>> GetOffsetCandidatesAsync(int id, CancellationToken ct = default)
+            => _http.GetApiListAsync<DocumentResponse>($"{Base}/{id}/offset-candidates", ct);
+
         public async Task<IReadOnlyList<DocumentResponse>> SearchAsync(string term, bool treeView = false, CancellationToken ct = default)
         {
             var response = await _http.GetCheckedAsync<ApiResponse<IReadOnlyList<DocumentResponse>>>($"{Base}/vector-search/{term}?treeView={treeView}", ct);

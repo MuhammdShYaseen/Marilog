@@ -79,7 +79,45 @@ namespace Marilog.Shared.UI.Pages.NavMenuDesigner
             ["CardMembership"] = Icons.Material.Filled.CardMembership,
             ["Key"] = Icons.Material.Filled.VpnKey,
             ["LockOpen"] = Icons.Material.Filled.LockOpen,
-            ["Calendar"] = Icons.Material.Filled.CalendarMonth
+            ["Calendar"] = Icons.Material.Filled.CalendarMonth,
+
+            // ── Profit, shares and reports ───────────────────────────────────────
+            ["PieChart"] = Icons.Material.Filled.PieChart,
+            ["DonutLarge"] = Icons.Material.Filled.DonutLarge,
+            ["BarChart"] = Icons.Material.Filled.BarChart,
+            ["ShowChart"] = Icons.Material.Filled.ShowChart,
+            ["TrendingUp"] = Icons.Material.Filled.TrendingUp,
+            ["Insights"] = Icons.Material.Filled.Insights,
+            ["QueryStats"] = Icons.Material.Filled.QueryStats,
+            ["Leaderboard"] = Icons.Material.Filled.Leaderboard,
+            ["Savings"] = Icons.Material.Filled.Savings,
+            ["Percent"] = Icons.Material.Filled.Percent,
+            ["PriceCheck"] = Icons.Material.Filled.PriceCheck,
+            ["LocalAtm"] = Icons.Material.Filled.LocalAtm,
+            ["PointOfSale"] = Icons.Material.Filled.PointOfSale,
+            ["Balance"] = Icons.Material.Filled.Balance,
+            ["Summarize"] = Icons.Material.Filled.Summarize,
+
+            // ── Work and organization ────────────────────────────────────────────
+            ["Speed"] = Icons.Material.Filled.Speed,
+            ["Explore"] = Icons.Material.Filled.Explore,
+            ["Engineering"] = Icons.Material.Filled.Engineering,
+            ["Build"] = Icons.Material.Filled.Build,
+            ["LocalGasStation"] = Icons.Material.Filled.LocalGasStation,
+            ["Warehouse"] = Icons.Material.Filled.Warehouse,
+            ["FactCheck"] = Icons.Material.Filled.FactCheck,
+            ["TaskAlt"] = Icons.Material.Filled.TaskAlt,
+            ["Gavel"] = Icons.Material.Filled.Gavel,
+            ["Policy"] = Icons.Material.Filled.Policy,
+            ["AccountTree"] = Icons.Material.Filled.AccountTree,
+            ["Hub"] = Icons.Material.Filled.Hub,
+            ["CorporateFare"] = Icons.Material.Filled.CorporateFare,
+            ["Forum"] = Icons.Material.Filled.Forum,
+            ["Campaign"] = Icons.Material.Filled.Campaign,
+            ["Flag"] = Icons.Material.Filled.Flag,
+            ["Star"] = Icons.Material.Filled.Star,
+            ["Bookmark"] = Icons.Material.Filled.Bookmark,
+            ["Print"] = Icons.Material.Filled.Print
         };
 
         public static IReadOnlyList<string> Names { get; } =

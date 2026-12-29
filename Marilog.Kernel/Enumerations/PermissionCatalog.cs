@@ -29,6 +29,7 @@ namespace Marilog.Kernel.Enumerations
             EntityType.DocumentItem,
             EntityType.VoyageCargo,
             EntityType.VoyageContract,
+            EntityType.DistributionLine,
             EntityType.AiProvider,
         ];
 
@@ -110,6 +111,7 @@ namespace Marilog.Kernel.Enumerations
             EntityType.DocumentItem => EntityType.Document,
             EntityType.VoyageCargo => EntityType.Voyage,
             EntityType.VoyageContract => EntityType.Voyage,
+            EntityType.DistributionLine => EntityType.Distribution,
             _ => entity
         };
 
@@ -126,7 +128,8 @@ namespace Marilog.Kernel.Enumerations
                 EntityType.DocumentAdjustment,
                 EntityType.Payment,
                 EntityType.SwiftTransfer,
-                EntityType.DocumentGroup
+                EntityType.DocumentGroup,
+                EntityType.Distribution
             }),
             ("Voyage & Laytime", new EntityType[]
             {

@@ -21,6 +21,7 @@
 @inject IPaymentService PaymentService
 @inject IVoyageService VoyageService
 @inject IVesselService VesselService
+@using Marilog.Kernel.Rules
 @inject ICompanyService CompanyService
 @inject IDocumentTypeService DocTypeService
 @inject ICurrencyService CurrencyService
@@ -502,12 +503,7 @@ else
         if (doc.SupplierId is null || doc.BuyerId is null) return;
 
         // Open documents the other way round between the same two companies, in the same currency.
-        var candidates = (await DocumentService.GetBySupplierAsync(doc.BuyerId.Value))
-            .Where(d => d.BuyerId == doc.SupplierId
-                        && d.CurrencyId == doc.CurrencyId
-                        && d.Side != FinancialSide.None
-                        && d.RemainingBalance > 0)
-            .ToList();
+        var candidates = (await DocumentService.GetOffsetCandidatesAsync(doc.Id)).ToList();
 
         var parameters = new DialogParameters<OffsetDialog>
         {
@@ -849,7 +845,7 @@ else
                 var side = FinancialSide.None;
                 var sideText = JsonImport.Clean(r.Side);
                 if (sideText is not null
-                    && !(Enum.TryParse(sideText, ignoreCase: true, out side) && side != FinancialSide.None && Enum.IsDefined(side)))
+                    && !(Enum.TryParse(sideText, ignoreCase: true, out side) && FinancialSideRules.IsOwn(side)))
                 {
                     side = FinancialSide.None;
                     unresolved.Add($"Side '{sideText}' not recognised");

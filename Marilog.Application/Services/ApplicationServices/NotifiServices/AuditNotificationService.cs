@@ -337,6 +337,7 @@ namespace Marilog.Application.Services.ApplicationServices.NotifiServices
             EntityType.VesselCertificate or EntityType.PersonCertificate => "a certificate",
             EntityType.Comment => "a comment",
             EntityType.StoredFile => "a file",
+            EntityType.DistributionLine => "a line",
             EntityType.VoyageStop => "a stop",
             EntityType.VoyageCargo => "cargo",
             EntityType.VoyageContract => "a contract link",

@@ -16,7 +16,7 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229071410_AddManagementAgreements";
+    public override string LastMigrationId => "20261229074217_AddDistributions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1746,6 +1746,116 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .HasFilter("[IsBaseCurrency] = 1");
 
                 b.ToTable("Currencies");
+            });
+
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Distribution", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<decimal>("Amount")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("CompanyId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.Property<int>("CurrencyId")
+                    .HasColumnType("int");
+
+                b.Property<Guid>("Guid")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("int");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<DateOnly?>("PeriodFrom")
+                    .HasColumnType("date");
+
+                b.Property<decimal>("PeriodResult")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<DateOnly?>("PeriodTo")
+                    .HasColumnType("date");
+
+                b.Property<decimal>("ProposedAmount")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<DateOnly>("RecordDate")
+                    .HasColumnType("date");
+
+                b.Property<decimal>("RetainedBefore")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CompanyId");
+
+                b.HasIndex("CurrencyId");
+
+                b.HasIndex("Guid")
+                    .IsUnique();
+
+                b.ToTable("Distributions");
+            });
+
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.DistributionLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<decimal>("Amount")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("DistributionId")
+                    .HasColumnType("int");
+
+                b.Property<int?>("DocumentId")
+                    .HasColumnType("int");
+
+                b.Property<int>("HolderId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("Percentage")
+                    .HasColumnType("decimal(9,6)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DistributionId");
+
+                b.HasIndex("DocumentId");
+
+                b.HasIndex("HolderId");
+
+                b.ToTable("DistributionLines");
             });
 
         modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Document", b =>
@@ -4632,6 +4742,49 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Distribution", b =>
+            {
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Company", "Company")
+                    .WithMany()
+                    .HasForeignKey("CompanyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Currency", "Currency")
+                    .WithMany()
+                    .HasForeignKey("CurrencyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Company");
+
+                b.Navigation("Currency");
+            });
+
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.DistributionLine", b =>
+            {
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Distribution", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("DistributionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Document", "Document")
+                    .WithMany()
+                    .HasForeignKey("DocumentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Company", "Holder")
+                    .WithMany()
+                    .HasForeignKey("HolderId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Document");
+
+                b.Navigation("Holder");
+            });
+
         modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Document", b =>
             {
                 b.HasOne("Marilog.Domain.Entities.SystemEntities.Company", "Buyer")
@@ -5249,6 +5402,11 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.CrewPayroll", b =>
             {
                 b.Navigation("Disbursements");
+            });
+
+        modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Distribution", b =>
+            {
+                b.Navigation("Lines");
             });
 
         modelBuilder.Entity("Marilog.Domain.Entities.SystemEntities.Document", b =>
