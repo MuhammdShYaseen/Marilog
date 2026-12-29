@@ -1,5 +1,6 @@
 ﻿using Marilog.Domain.Entities.SystemEntities;
 using Marilog.Domain.ValueObjects.ReusableValueObjects;
+using Marilog.Kernel.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -14,6 +15,11 @@ namespace Marilog.Ship.Data.Configurations
             builder.Property(x => x.CompanyName).IsRequired().HasMaxLength(200);
             builder.Property(x => x.ContactName).HasMaxLength(150);
             builder.Property(x => x.Address).HasMaxLength(300);
+            builder.Property(x => x.PartyKind).IsRequired().HasDefaultValue(PartyKind.Company);
+            builder.HasOne(x => x.OpeningRetainedCurrency)
+                   .WithMany()
+                   .HasForeignKey(x => x.OpeningRetainedCurrencyId)
+                   .OnDelete(DeleteBehavior.Restrict);
 
             // ── Bank Accounts ─────────────────────────────────────────────
             builder.OwnsMany(c => c.BankAccounts, ba =>

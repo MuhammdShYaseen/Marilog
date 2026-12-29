@@ -208,7 +208,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         public async Task UpdateAsync(int id, string vesselName,
             string? imoNumber = null, decimal? grossTonnage = null,
             int? flagCountryId = null, string? notes = null,
-            int? vesselTypeId = null,
+            int? vesselTypeId = null, int? companyId = null,
             CancellationToken ct = default)
         {
             imoNumber = NormalizeImo(imoNumber);
@@ -217,6 +217,17 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
             await EnsureVesselTypeAsync(vesselTypeId, currentTypeId: vessel.VesselTypeId, ct);
 
             vessel.Update(vesselName, imoNumber, grossTonnage, flagCountryId, notes, vesselTypeId);
+
+            if (companyId is int ownerId && ownerId != vessel.CompanyID)
+            {
+                var ownerExists = await _companyRepo.Query()
+                    .AnyAsync(x => x.Id == ownerId && x.IsActive, ct);
+                if (!ownerExists)
+                    throw new KeyNotFoundException($"Company {ownerId} not found or inactive.");
+
+                vessel.ChangeOwner(ownerId);
+            }
+
             _repo.Update(vessel);
             await _repo.SaveChangesAsync(ct);
         }

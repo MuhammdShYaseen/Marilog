@@ -1,5 +1,6 @@
 using Marilog.Domain.Entities.SystemEntities;
 using Marilog.Domain.ValueObjects.ReusableValueObjects;
+using Marilog.Kernel.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -17,6 +18,13 @@ namespace Marilog.Infrastructure.DataAccess.Configurations
             builder.Property(x => x.Address).HasMaxLength(300);
             builder.Property(x => x.IsActive).IsRequired().HasDefaultValue(true);
             builder.Property(x => x.CreatedAt).HasDefaultValueSql("GETDATE()");
+            builder.Property(x => x.PartyKind).IsRequired().HasDefaultValue(PartyKind.Company);
+            builder.Property(x => x.OpeningRetainedBalance).HasColumnType("decimal(18,2)");
+            builder.HasOne(x => x.OpeningRetainedCurrency)
+                   .WithMany()
+                   .HasForeignKey(x => x.OpeningRetainedCurrencyId)
+                   .OnDelete(DeleteBehavior.Restrict);
+
             // ── Bank Accounts ─────────────────────────────────────────────
             builder.OwnsMany(c => c.BankAccounts, ba =>
             {

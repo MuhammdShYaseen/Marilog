@@ -258,6 +258,25 @@
     }
     public enum PhoneType { Office, Mobile, Fax, WhatsApp }
     public enum EmailRole { General, Operations, Accounts, Legal, Technical }
+
+    // What a Company record stands for: shareholders and owners are Company records too.
+    public enum PartyKind
+    {
+        Company = 1,
+        Individual = 2,
+        Government = 3,
+        Organization = 4,
+        Association = 5
+    }
+
+    // Decides who carries a loss: the company itself, or its shareholders.
+    public enum LegalForm
+    {
+        Unknown = 0,
+        LimitedLiability = 1,
+        Partnership = 2
+    }
+
     public enum BlType
     {
         Straight,      // Non-negotiable, named consignee

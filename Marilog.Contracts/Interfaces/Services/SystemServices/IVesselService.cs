@@ -25,7 +25,7 @@ namespace Marilog.Contracts.Interfaces.Services.SystemServices
         Task UpdateAsync(int id, string vesselName,
                          string? imoNumber = null, decimal? grossTonnage = null,
                          int? flagCountryId = null, string? notes = null,
-                         int? vesselTypeId = null,
+                         int? vesselTypeId = null, int? companyId = null,
                          CancellationToken ct = default);
         Task         ActivateAsync(int id, CancellationToken ct = default);
         Task         DeactivateAsync(int id, CancellationToken ct = default);

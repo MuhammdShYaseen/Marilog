@@ -83,10 +83,10 @@ namespace Marilog.Client.Services.SystemServices
         public async Task UpdateAsync(int id, string vesselName,
             string? imoNumber = null, decimal? grossTonnage = null,
             int? flagCountryId = null, string? notes = null,
-            int? vesselTypeId = null,
+            int? vesselTypeId = null, int? companyId = null,
             CancellationToken ct = default)
         {
-            var request = new UpdateVesselRequest(vesselName, imoNumber, grossTonnage, flagCountryId, notes, vesselTypeId);
+            var request = new UpdateVesselRequest(vesselName, imoNumber, grossTonnage, flagCountryId, notes, vesselTypeId, companyId);
             var http = await _http.PutAsJsonAsync($"{Base}/{id}", request, ct);
             await http.EnsureSuccessWithMessageAsync(ct);
         }

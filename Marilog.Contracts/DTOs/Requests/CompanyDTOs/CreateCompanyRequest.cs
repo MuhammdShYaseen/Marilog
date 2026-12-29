@@ -8,5 +8,9 @@
         public string? ContactName { get; set; }
         public string? Address { get; set; }
         public string? WebSite { get; set; }
+
+        // Null = the defaults: a company, legal form unknown, no opening balance.
+        public CompanyLegalDetailsRequest? LegalDetails { get; set; }
+        public CompanyOpeningBalanceRequest? OpeningBalance { get; set; }
     }
 }

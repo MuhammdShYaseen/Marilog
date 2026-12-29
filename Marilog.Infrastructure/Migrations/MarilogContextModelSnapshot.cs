@@ -16,7 +16,7 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227074038_AddVoyageStopTimes";
+    public override string LastMigrationId => "20261229062715_AddCompanyLegalDetails";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1221,6 +1221,9 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("GETDATE()");
 
+                b.Property<DateOnly?>("FoundedOrBornOn")
+                    .HasColumnType("date");
+
                 b.Property<Guid>("Guid")
                     .HasColumnType("uniqueidentifier");
 
@@ -1234,6 +1237,23 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("IsOwnCompany")
                     .HasColumnType("bit");
+
+                b.Property<int>("LegalForm")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("OpeningRetainedBalance")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int?>("OpeningRetainedCurrencyId")
+                    .HasColumnType("int");
+
+                b.Property<DateOnly?>("OpeningRetainedDate")
+                    .HasColumnType("date");
+
+                b.Property<int>("PartyKind")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasDefaultValue(1);
 
                 b.Property<string>("RegistrationNumber")
                     .HasColumnType("nvarchar(max)");
@@ -1250,6 +1270,8 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Guid")
                     .IsUnique();
+
+                b.HasIndex("OpeningRetainedCurrencyId");
 
                 b.ToTable("Companies");
             });
@@ -4269,6 +4291,11 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("CountryId");
 
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Currency", "OpeningRetainedCurrency")
+                    .WithMany()
+                    .HasForeignKey("OpeningRetainedCurrencyId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.OwnsMany("Marilog.Domain.ValueObjects.ReusableValueObjects.ContactEmail", "Emails", b1 =>
                     {
                         b1.Property<int>("CompanyId")
@@ -4406,6 +4433,8 @@ partial class MarilogContextModelSnapshot : ModelSnapshot
                 b.Navigation("Country");
 
                 b.Navigation("Emails");
+
+                b.Navigation("OpeningRetainedCurrency");
 
                 b.Navigation("Phones");
             });

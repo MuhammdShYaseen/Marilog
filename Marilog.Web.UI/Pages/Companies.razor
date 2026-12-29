@@ -134,7 +134,12 @@ else
     private async Task OpenAddDialog()
     {
         var dialog = await DialogService.ShowAsync<CompanyFormDialog>("New Company",
-            new DialogParameters { ["Countries"] = await CountriesList() });
+            new DialogParameters
+            {
+                ["Countries"] = await CountriesList(),
+                ["Currencies"] = await CurrenciesList(),
+                ["ShowLegalDetails"] = true
+            });
         var result = await dialog.Result;
         if (result is null || result.Canceled) return;  // ← check null first
 
@@ -150,6 +155,8 @@ else
         var parameters = new DialogParameters
         {
             ["Company"] = company,
+            ["Currencies"] = await CurrenciesList(),
+            ["ShowLegalDetails"] = true,
             ["Countries"] = await CountriesList()  // ← pass countries here too
         };
         var dialog = await DialogService.ShowAsync<CompanyFormDialog>("Edit Company", parameters);

@@ -110,6 +110,7 @@ namespace Marilog.Presentation.Controllers.SystemControllers
                 request.FlagCountryId,
                 request.Notes,
                 request.VesselTypeId,
+                request.CompanyId,
                 ct
             );
 

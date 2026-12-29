@@ -1,5 +1,6 @@
 @using Marilog.Contracts.DTOs.Requests.CompanyDTOs
 @using Marilog.Contracts.DTOs.Responses
+@using Marilog.Kernel.Enums
 @using MudBlazor
 @namespace Marilog.Shared.UI.Pages.Companies
 
@@ -48,6 +49,66 @@
                               Label="Country" Clearable="true"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
+
+            @if (ShowLegalDetails)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="PartyKind" @bind-Value="_partyKind" Label="Kind"
+                               Variant="Variant.Outlined" Margin="Margin.Dense">
+                        @foreach (var kind in Enum.GetValues<PartyKind>())
+                        {
+                            <MudSelectItem T="PartyKind" Value="@kind">@CompanyDisplay.Label(kind)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker @bind-Date="_foundedOrBornOn" Label="@CompanyDisplay.DateLabel(_partyKind)"
+                                   Clearable="true" DateFormat="dd MMM yyyy"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                @if (_partyKind == PartyKind.Company)
+                {
+                    <MudItem xs="12">
+                        <MudSelect T="LegalForm" @bind-Value="_legalForm" Label="Legal form"
+                                   HelperText="Decides who carries a loss: the company, or its shareholders"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense">
+                            @foreach (var form in Enum.GetValues<LegalForm>())
+                            {
+                                <MudSelectItem T="LegalForm" Value="@form">@CompanyDisplay.Label(form)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                }
+
+                <MudItem xs="12">
+                    <MudText Typo="Typo.subtitle2">Opening balance</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        Undistributed profit (positive) or uncovered loss (negative) before the first distribution
+                    </MudText>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="decimal" @bind-Value="_openingBalance" Label="Amount"
+                                     Format="N2" HideSpinButtons="true"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <SearchSelect TItem="CurrencyResponse" TValue="int?" @bind-Value="_openingCurrencyId"
+                                  Items="CurrencyOptions" ItemValue="c => c.Id" ItemText="c => c.Code"
+                                  Label="Currency" Clearable="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker @bind-Date="_openingDate" Label="As of"
+                                   Clearable="true" DateFormat="dd MMM yyyy"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                @if (!IsOpeningValid)
+                {
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.caption" Color="Color.Error">An opening balance needs a currency and a date.</MudText>
+                    </MudItem>
+                }
+            }
         </MudGrid>
     </DialogContent>
     <DialogActions>
@@ -55,7 +116,7 @@
         <MudButton Variant="Variant.Filled"
                    Color="Color.Primary"
                    OnClick="Submit"
-                   Disabled="string.IsNullOrWhiteSpace(_name)">
+                   Disabled="@(string.IsNullOrWhiteSpace(_name) || !IsOpeningValid)">
             Save
         </MudButton>
     </DialogActions>
@@ -66,12 +127,31 @@
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter] public CompanyResponse? Company { get; set; }
     [Parameter] public IReadOnlyList<CountryResponse> Countries { get; set; } = [];
+    [Parameter] public IReadOnlyList<CurrencyResponse> Currencies { get; set; } = [];
+    // Off where only a name and contact are needed (a supplier added on the ship).
+    [Parameter] public bool ShowLegalDetails { get; set; }
     private string _name = string.Empty;
     private string? _registrationNumber;
     private string? _contactName;
     private string? _address;
     private int? _countryId;
     private string? _webSite;
+    private PartyKind _partyKind = PartyKind.Company;
+    private LegalForm _legalForm = LegalForm.Unknown;
+    private DateTime? _foundedOrBornOn;
+    private decimal _openingBalance;
+    private int? _openingCurrencyId;
+    private DateTime? _openingDate;
+
+    private bool IsOpeningValid =>
+        _openingBalance == 0 || (_openingCurrencyId is not null && _openingDate is not null);
+
+    // The saved currency may be inactive (not in Currencies): keep it in the list.
+    private IEnumerable<CurrencyResponse> CurrencyOptions =>
+        Company?.OpeningRetainedCurrencyId is int id && !Currencies.Any(c => c.Id == id)
+            ? Currencies.Prepend(new CurrencyResponse { Id = id, Code = Company.OpeningRetainedCurrencyCode ?? "-" })
+            : Currencies;
+
     protected override void OnParametersSet()
     {
         if (Company is null) return;
@@ -81,7 +161,25 @@
         _address = Company.Address;
         _countryId = Company.CountryId;  // أضف هذا السطر
         _webSite = Company.WebSite;
+        _partyKind = Company.PartyKind;
+        _legalForm = Company.LegalForm;
+        _foundedOrBornOn = Company.FoundedOrBornOn?.ToDateTime(TimeOnly.MinValue);
+        _openingBalance = Company.OpeningRetainedBalance;
+        _openingCurrencyId = Company.OpeningRetainedCurrencyId;
+        _openingDate = Company.OpeningRetainedDate?.ToDateTime(TimeOnly.MinValue);
     }
+
+    // Only a company has a legal form.
+    private CompanyLegalDetailsRequest? LegalDetails => !ShowLegalDetails ? null : new(
+        _partyKind,
+        _partyKind == PartyKind.Company ? _legalForm : LegalForm.Unknown,
+        ToDateOnly(_foundedOrBornOn));
+
+    private CompanyOpeningBalanceRequest? OpeningBalance => !ShowLegalDetails ? null : new(
+        _openingBalance, _openingCurrencyId, ToDateOnly(_openingDate));
+
+    private static DateOnly? ToDateOnly(DateTime? date) =>
+        date is { } value ? DateOnly.FromDateTime(value) : null;
 
     private void Cancel() => MudDialog.Cancel();
 
@@ -96,7 +194,9 @@
                 ContactName = _contactName,
                 Address = _address,
                 CountryId = _countryId,
-                WebSite = _webSite
+                WebSite = _webSite,
+                LegalDetails = LegalDetails,
+                OpeningBalance = OpeningBalance
             }));
         }
         else
@@ -108,7 +208,9 @@
                 ContactName = _contactName,
                 Address = _address,
                 CountryId = _countryId,
-                WebSite = _webSite
+                WebSite = _webSite,
+                LegalDetails = LegalDetails,
+                OpeningBalance = OpeningBalance
             }));
         }
 

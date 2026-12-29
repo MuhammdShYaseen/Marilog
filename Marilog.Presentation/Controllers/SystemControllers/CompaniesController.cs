@@ -89,7 +89,9 @@
                 CompanyName = r.CompanyName,
                 CountryId = r.CountryId,
                 ContactName = r.ContactName,
-                Address = r.Address
+                Address = r.Address,
+                LegalDetails = r.LegalDetails,
+                OpeningBalance = r.OpeningBalance
             }
             );
 

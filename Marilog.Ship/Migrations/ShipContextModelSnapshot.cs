@@ -15,7 +15,7 @@ partial class ShipContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227074038_AddVoyageStopTimes";
+    public override string LastMigrationId => "20261229062738_AddCompanyLegalDetails";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -180,6 +180,9 @@ partial class ShipContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("TEXT");
 
+                b.Property<DateOnly?>("FoundedOrBornOn")
+                    .HasColumnType("TEXT");
+
                 b.Property<Guid>("Guid")
                     .HasColumnType("TEXT");
 
@@ -191,6 +194,23 @@ partial class ShipContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("IsOwnCompany")
                     .HasColumnType("INTEGER");
+
+                b.Property<int>("LegalForm")
+                    .HasColumnType("INTEGER");
+
+                b.Property<decimal>("OpeningRetainedBalance")
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("OpeningRetainedCurrencyId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateOnly?>("OpeningRetainedDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("PartyKind")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER")
+                    .HasDefaultValue(1);
 
                 b.Property<string>("RegistrationNumber")
                     .HasColumnType("TEXT");
@@ -207,6 +227,8 @@ partial class ShipContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Guid")
                     .IsUnique();
+
+                b.HasIndex("OpeningRetainedCurrencyId");
 
                 b.ToTable("Companies");
             });
@@ -2039,6 +2061,11 @@ partial class ShipContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("CountryId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("Marilog.Domain.Entities.SystemEntities.Currency", "OpeningRetainedCurrency")
+                    .WithMany()
+                    .HasForeignKey("OpeningRetainedCurrencyId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.OwnsMany("Marilog.Domain.ValueObjects.ReusableValueObjects.BankAccount", "BankAccounts", b1 =>
                     {
                         b1.Property<int>("CompanyId")
@@ -2170,6 +2197,8 @@ partial class ShipContextModelSnapshot : ModelSnapshot
                 b.Navigation("Country");
 
                 b.Navigation("Emails");
+
+                b.Navigation("OpeningRetainedCurrency");
 
                 b.Navigation("Phones");
             });

@@ -181,7 +181,8 @@ else if (_initialized)
                 req.GrossTonnage,
                 req.FlagCountryId,
                  req.Notes,
-                req.VesselTypeId);
+                req.VesselTypeId,
+                req.CompanyId);
 
             Snackbar.Add("Vessel updated.", Severity.Success);
             await LoadAsync();

@@ -7,6 +7,7 @@ namespace Marilog.Domain.Entities.SystemEntities
 {
     public class Vessel : Entity
     {
+        // The registered owner, not the manager.
         public int CompanyID { get; private set; }
         public Company Company { get; private set; } = null!;
         public string VesselName { get; private set; } = null!;
@@ -60,6 +61,14 @@ namespace Marilog.Domain.Entities.SystemEntities
             FlagCountryID = flagCountryId;
             Notes = notes;
             VesselTypeId = vesselTypeId;
+            Touch();
+        }
+
+        public void ChangeOwner(int companyId)
+        {
+            if (companyId <= 0) throw new ArgumentException("Invalid CompanyID.");
+
+            CompanyID = companyId;
             Touch();
         }
 

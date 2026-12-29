@@ -6,6 +6,7 @@
     decimal? GrossTonnage = null,
     int? FlagCountryId = null,
     string? Notes = null,
-    int? VesselTypeId = null
+    int? VesselTypeId = null,
+    int? CompanyId = null   // registered owner; null = leave as it is
 );
 }

@@ -78,6 +78,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         public async Task<CompanyResponse> CreateAsync(CreateCompanyRequest request, CancellationToken ct = default)
         {
             var company = Company.Create(request.WebSite, request.RegistrationNumber, request.CompanyName, request.CountryId, request.ContactName, request.Address);
+            ApplyDetails(company, request.LegalDetails, request.OpeningBalance);
             await _repo.AddAsync(company, ct);
             await _repo.SaveChangesAsync(ct);
             return new CompanyResponse
@@ -88,7 +89,13 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 IsActive = company.IsActive,
                 ContactName = company.ContactName,
                 RegistrationNumber = company.RegistrationNumber,
-                WebSite = company.Website
+                WebSite = company.Website,
+                PartyKind = company.PartyKind,
+                LegalForm = company.LegalForm,
+                FoundedOrBornOn = company.FoundedOrBornOn,
+                OpeningRetainedBalance = company.OpeningRetainedBalance,
+                OpeningRetainedCurrencyId = company.OpeningRetainedCurrencyId,
+                OpeningRetainedDate = company.OpeningRetainedDate
             };
         }
 
@@ -96,13 +103,18 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         IEnumerable<CreateCompanyRequest> commands, CancellationToken ct = default)
         {
             var companies = commands
-                .Select(c => Company.Create(
-                    c.WebSite,
-                    c.RegistrationNumber,
-                    c.CompanyName,
-                    c.CountryId,
-                    c.ContactName,
-                    c.Address))
+                .Select(c =>
+                {
+                    var company = Company.Create(
+                        c.WebSite,
+                        c.RegistrationNumber,
+                        c.CompanyName,
+                        c.CountryId,
+                        c.ContactName,
+                        c.Address);
+                    ApplyDetails(company, c.LegalDetails, c.OpeningBalance);
+                    return company;
+                })
                 .ToList();
 
             await _repo.AddRangeAsync(companies, ct);
@@ -118,7 +130,13 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
 
                     WebSite = company.Website,
                     ContactName = company.ContactName,
-                    RegistrationNumber = company.RegistrationNumber
+                    RegistrationNumber = company.RegistrationNumber,
+                    PartyKind = company.PartyKind,
+                    LegalForm = company.LegalForm,
+                    FoundedOrBornOn = company.FoundedOrBornOn,
+                    OpeningRetainedBalance = company.OpeningRetainedBalance,
+                    OpeningRetainedCurrencyId = company.OpeningRetainedCurrencyId,
+                    OpeningRetainedDate = company.OpeningRetainedDate
                 })
                 .ToList();
         }
@@ -128,6 +146,7 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         {
             var company = await GetOrThrowAsync(id, ct);
             company.Update(request.WebSite, request.RegistrationNumber, request.CompanyName, request.CountryId, request.ContactName, request.Address);
+            ApplyDetails(company, request.LegalDetails, request.OpeningBalance);
             _repo.Update(company);
             await _repo.SaveChangesAsync(ct);
         }
@@ -328,6 +347,17 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 .FirstOrDefaultAsync(ct)
                ?? throw new KeyNotFoundException($"Company {id} not found.");
 
+        // A part the caller left out stays as it is.
+        private static void ApplyDetails(Company company,
+            CompanyLegalDetailsRequest? legal, CompanyOpeningBalanceRequest? opening)
+        {
+            if (legal is not null)
+                company.SetLegalDetails(legal.PartyKind, legal.LegalForm, legal.FoundedOrBornOn);
+
+            if (opening is not null)
+                company.SetOpeningBalance(opening.Amount, opening.CurrencyId, opening.Date);
+        }
+
     //----mapping--------------
 
         private static readonly Expression<Func<BankAccount, BankAccountResponse>> BankAccountToResponse =
@@ -380,6 +410,13 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
                 CountryId = x.CountryId,
                 WebSite = x.Website,
                 IsOwn = x.IsOwnCompany,
+                PartyKind = x.PartyKind,
+                LegalForm = x.LegalForm,
+                FoundedOrBornOn = x.FoundedOrBornOn,
+                OpeningRetainedBalance = x.OpeningRetainedBalance,
+                OpeningRetainedCurrencyId = x.OpeningRetainedCurrencyId,
+                OpeningRetainedCurrencyCode = x.OpeningRetainedCurrency != null ? x.OpeningRetainedCurrency.CurrencyCode : null,
+                OpeningRetainedDate = x.OpeningRetainedDate,
                 BankAccounts = x.BankAccounts
                     .AsQueryable()
                     .Select(BankAccountToResponse)

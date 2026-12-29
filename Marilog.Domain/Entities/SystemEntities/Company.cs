@@ -1,5 +1,6 @@
 ﻿using Marilog.Domain.Common;
 using Marilog.Domain.ValueObjects.ReusableValueObjects;
+using Marilog.Kernel.Enums;
 using Marilog.Kernel.Primitives;
 
 namespace Marilog.Domain.Entities.SystemEntities
@@ -14,6 +15,19 @@ namespace Marilog.Domain.Entities.SystemEntities
         public string? Website { get; private set; }
         public string? RegistrationNumber { get; private set; }
         public bool IsOwnCompany { get; private set; }
+
+        // ── Legal details ─────────────────────────────────────────────
+        public PartyKind PartyKind { get; private set; } = PartyKind.Company;
+        public LegalForm LegalForm { get; private set; } = LegalForm.Unknown;
+        public DateOnly? FoundedOrBornOn { get; private set; }
+
+        // ── Opening balance ───────────────────────────────────────────
+        // Before the first distribution: positive = undistributed profit, negative = uncovered loss.
+        public decimal OpeningRetainedBalance { get; private set; }
+        public int? OpeningRetainedCurrencyId { get; private set; }
+        public Currency? OpeningRetainedCurrency { get; private set; }
+        public DateOnly? OpeningRetainedDate { get; private set; }
+
         // ── Collections (Owned) ───────────────────────────────────────
         private readonly List<BankAccount> _bankAccounts = new();
         public IReadOnlyCollection<BankAccount> BankAccounts => _bankAccounts.AsReadOnly();
@@ -68,6 +82,30 @@ namespace Marilog.Domain.Entities.SystemEntities
         public void SetOwnCompany(bool isOwnCompany)
         {
             IsOwnCompany = isOwnCompany;
+            Touch();
+        }
+
+        public void SetLegalDetails(PartyKind partyKind, LegalForm legalForm, DateOnly? foundedOrBornOn)
+        {
+            if (!Enum.IsDefined(partyKind)) throw new ArgumentException("Invalid party kind.");
+            if (!Enum.IsDefined(legalForm)) throw new ArgumentException("Invalid legal form.");
+
+            PartyKind = partyKind;
+            LegalForm = legalForm;
+            FoundedOrBornOn = foundedOrBornOn;
+            Touch();
+        }
+
+        public void SetOpeningBalance(decimal balance, int? currencyId, DateOnly? date)
+        {
+            if (balance != 0 && currencyId is null)
+                throw new ArgumentException("The opening balance needs a currency.");
+            if (balance != 0 && date is null)
+                throw new ArgumentException("The opening balance needs a date.");
+
+            OpeningRetainedBalance = balance;
+            OpeningRetainedCurrencyId = currencyId;
+            OpeningRetainedDate = date;
             Touch();
         }
 

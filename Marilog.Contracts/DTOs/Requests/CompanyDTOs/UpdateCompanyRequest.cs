@@ -8,5 +8,9 @@
         public string? Address { get; set; }
         public string? RegistrationNumber { get; set; }
         public string? WebSite { get; set; }
+
+        // Null = leave as it is.
+        public CompanyLegalDetailsRequest? LegalDetails { get; set; }
+        public CompanyOpeningBalanceRequest? OpeningBalance { get; set; }
     }
 }

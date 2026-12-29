@@ -10,7 +10,7 @@
         <div>
             <MudText Typo="Typo.h6">@Company.Name</MudText>
             <MudText Typo="Typo.caption" Color="Color.Secondary">
-                Company@(Company.IsOwn ? " · Own company" : "")
+                @CompanyDisplay.Label(Company.PartyKind)@(Company.IsOwn ? " · Own company" : "")
             </MudText>
         </div>
         <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
@@ -104,6 +104,13 @@
                             </div>
                         </MudItem>
                         <MudItem xs="12">@Field("Address", Company.Address)</MudItem>
+                        <MudItem xs="6">@Field("Kind", CompanyDisplay.Label(Company.PartyKind))</MudItem>
+                        @if (Company.PartyKind == PartyKind.Company)
+                        {
+                            <MudItem xs="6">@Field("Legal form", CompanyDisplay.Label(Company.LegalForm))</MudItem>
+                        }
+                        <MudItem xs="6">@Field(CompanyDisplay.DateLabel(Company.PartyKind), Company.FoundedOrBornOn?.ToString("dd MMM yyyy"))</MudItem>
+                        <MudItem xs="6">@Field("Opening balance", OpeningBalance)</MudItem>
                     </MudGrid>
                 </MudTabPanel>
 
@@ -316,6 +323,12 @@
         <MudText Typo="Typo.caption" Color="Color.Secondary">@label</MudText>
         <MudText Typo="Typo.body2">@Dash(value)</MudText>
     </div>;
+
+    private string? OpeningBalance =>
+        Company.OpeningRetainedBalance == 0 && Company.OpeningRetainedDate is null
+            ? null
+            : $"{Company.OpeningRetainedBalance:N2} {Company.OpeningRetainedCurrencyCode}".TrimEnd()
+              + (Company.OpeningRetainedDate is { } date ? $" on {date:dd MMM yyyy}" : "");
 
     private static string Dash(string? value) =>
         string.IsNullOrWhiteSpace(value) ? "—" : value;
