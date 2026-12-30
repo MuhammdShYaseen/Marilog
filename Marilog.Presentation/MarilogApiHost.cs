@@ -167,7 +167,9 @@ namespace Marilog.Presentation
             app.UseErrorHandler();
             app.UseSerilogRequestLogging(opts =>
             {
-                opts.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.000}ms";
+                opts.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.000}ms | User: {UserName}";
+                opts.EnrichDiagnosticContext = (diag, ctx) =>
+                    diag.Set("UserName", ctx.User?.Identity?.Name ?? "Anonymous");
                 // Map tiles load in hundreds per screen: keep them out of the log files.
                 opts.GetLevel = (ctx, _, ex) =>
                     ex is not null || ctx.Response.StatusCode >= 500 ? LogEventLevel.Error
