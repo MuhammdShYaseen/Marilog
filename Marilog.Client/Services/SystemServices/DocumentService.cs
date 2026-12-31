@@ -279,7 +279,8 @@ namespace Marilog.Client.Services.SystemServices
 
 
 
-        public async Task<IReadOnlyList<PriceHistoryResponse>> GetPriceHistoryAsync(string productName, DateOnly? from = null, DateOnly? to = null, CancellationToken cancellationToken = default)
+        public async Task<IReadOnlyList<PriceHistoryResponse>> GetPriceHistoryAsync(string productName, DateOnly? from = null, DateOnly? to = null,
+            int? supplierId = null, int? vesselId = null, CancellationToken cancellationToken = default)
         {
             var query = new List<string>{ $"productName={Uri.EscapeDataString(productName)}"};
 
@@ -288,6 +289,12 @@ namespace Marilog.Client.Services.SystemServices
 
             if (to.HasValue)
                 query.Add($"to={to.Value:yyyy-MM-dd}");
+
+            if (supplierId.HasValue)
+                query.Add($"supplierId={supplierId.Value}");
+
+            if (vesselId.HasValue)
+                query.Add($"vesselId={vesselId.Value}");
 
             var url = $"{Base}/item-price-history?{string.Join("&", query)}";
 

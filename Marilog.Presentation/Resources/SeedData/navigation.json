@@ -61,6 +61,13 @@
         "children": []
       },
       {
+        "title": "Item Price History",
+        "route": "/item-price-history",
+        "icon": "ShowChart",
+        "isActive": true,
+        "children": []
+      },
+      {
         "title": "Swift Transfers",
         "route": "/swift-transfers",
         "icon": "SwapHoriz",

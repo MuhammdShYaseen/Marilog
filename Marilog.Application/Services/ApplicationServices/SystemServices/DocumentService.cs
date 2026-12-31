@@ -18,20 +18,17 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
     {
         private readonly IRepository<Document> _repo;
         private readonly IRepository<Currency> _currencyRepo;
-        private readonly IRepository<DocumentType> _docTypeRepo;
         private readonly IRepository<SwiftTransfer> _swiftRepo;
         private readonly IRepository<CrewPayroll> _payrollRepo;
 
         public DocumentService(
             IRepository<Document> repo,
             IRepository<Currency> currencyRepo,
-            IRepository<DocumentType> docTypeRepo,
             IRepository<SwiftTransfer> swiftRepo,
             IRepository<CrewPayroll> payrollRepo)
         {
             _repo = repo;
             _currencyRepo = currencyRepo;
-            _docTypeRepo = docTypeRepo;
             _swiftRepo = swiftRepo;
             _payrollRepo = payrollRepo;
         }
@@ -1002,59 +999,72 @@ namespace Marilog.Application.Services.ApplicationServices.SystemServices
         }
 
         public async Task<IReadOnlyList<PriceHistoryResponse>> GetPriceHistoryAsync(
-            string productName, DateOnly? from, DateOnly? to, CancellationToken ct = default)
+            string productName, DateOnly? from = null, DateOnly? to = null,
+            int? supplierId = null, int? vesselId = null, CancellationToken ct = default)
         {
-            var invoiceTypeId = await _docTypeRepo.Query()
-                .AsNoTracking()
-                .Where(t => t.Code == "INV")
-                .Select(i => i.Id)
-                .FirstOrDefaultAsync(ct);
+            if (string.IsNullOrWhiteSpace(productName))
+                return [];
 
-            var query = Operating()
+            var term = productName.Trim().ToLowerInvariant();
+
+            var docs = Operating()
                 .AsNoTracking()
-                .Include(i => i.Items)
-                .Include(v => v.Vessel)
-                .Include(c => c.Currency)
-                .Include(b => b.Buyer)
-                .Include(s => s.Supplier)
-                .Where(d => d.DocTypeId == invoiceTypeId)
-                .SelectMany(d => d.Items, (doc, item) => new { doc, item })
-                .Where(x => x.item.ProductName.ToLower().Trim() == productName.ToLower().Trim());
+                .Where(d => d.IsActive && d.Side == FinancialSide.Expense);
 
             if (from.HasValue)
-                query = query.Where(x => x.doc.DocDate >= from);
+                docs = docs.Where(d => d.DocDate >= from);
 
             if (to.HasValue)
-                query = query.Where(x => x.doc.DocDate <= to);
+                docs = docs.Where(d => d.DocDate <= to);
 
-            var results = await query
+            if (supplierId.HasValue)
+                docs = docs.Where(d => d.SupplierId == supplierId);
+
+            if (vesselId.HasValue)
+                docs = docs.Where(d => d.VesselId == vesselId);
+
+            var results = await docs
+                .SelectMany(d => d.Items, (doc, item) => new { doc, item })
+                .Where(x => x.item.ProductName.ToLower().Contains(term))
                 .OrderBy(x => x.doc.DocDate)
+                .ThenBy(x => x.doc.Id)
+                .ThenBy(x => x.item.Id)
                 .Select(x => new PriceHistoryResponse
                 {
+                    DocumentId = x.doc.Id,
                     DocDate = x.doc.DocDate,
                     DocumentNumber = x.doc.DocNumber,
                     Buyer = x.doc.Buyer != null ? x.doc.Buyer.CompanyName : "",
-                    Supplier = x.doc.Supplier != null ? x.doc.Supplier.ContactName : "",
+                    SupplierId = x.doc.SupplierId,
+                    Supplier = x.doc.Supplier != null ? x.doc.Supplier.CompanyName : "",
                     VesselName = x.doc.Vessel != null ? x.doc.Vessel.VesselName : "",
                     ProductName = x.item.ProductName,
                     UnitPrice = x.item.UnitPrice,
                     CurrencyCode = x.doc.Currency.CurrencyCode,
                     UnitPriceInBaseCurrency = x.item.UnitPrice * x.doc.Currency.ExchangeRate,
                     Quantity = x.item.Quantity,
+                    Unit = x.item.Unit,
                 })
                 .ToListAsync(ct);
 
             await ApplyBaseRateAsync(results, ct);
 
-            // حساب نسبة التغير بين كل سعرين متتاليين (في C# بعد سحب البيانات، مو بالـ query)
-            for (int i = 1; i < results.Count; i++)
+            // نسبة التغير عن السعر السابق لنفس المورد فقط (في C# بعد سحب البيانات، مو بالـ query)
+            foreach (var supplierRows in results.Where(r => r.SupplierId.HasValue).GroupBy(r => r.SupplierId))
             {
-                if (results[i - 1].UnitPriceInBaseCurrency != 0)
-                {
-                    var change = (results[i].UnitPriceInBaseCurrency - results[i - 1].UnitPriceInBaseCurrency)
-                               / results[i - 1].UnitPriceInBaseCurrency * 100;
+                PriceHistoryResponse? previous = null;
 
-                    results[i].ChangePercent = Math.Round(change, 1);
+                foreach (var row in supplierRows)
+                {
+                    if (previous is not null && previous.UnitPriceInBaseCurrency != 0)
+                    {
+                        var change = (row.UnitPriceInBaseCurrency - previous.UnitPriceInBaseCurrency)
+                                   / previous.UnitPriceInBaseCurrency * 100;
+
+                        row.ChangePercent = Math.Round(change, 1);
+                    }
+
+                    previous = row;
                 }
             }
 

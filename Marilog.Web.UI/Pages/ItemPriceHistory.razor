@@ -1,0 +1,61 @@
+@attribute [RequirePage(EntityType.Document)]
+@page "/item-price-history"
+<PageTitle>Item Price History</PageTitle>
+@using Marilog.Contracts.DTOs.Responses
+@using Marilog.Contracts.Interfaces.Services.SystemServices
+@using Marilog.Kernel.Enums
+@using Marilog.Shared.UI.Pages.ItemPriceHistory
+@inject IDocumentService DocumentService
+@inject ICompanyService CompanyService
+@inject IVesselService VesselService
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<SharedItemPriceHistoryPage Companies="_companies"
+                            Vessels="_vessels"
+                            Rows="_rows"
+                            IsLoading="_loading"
+                            OnRun="RunAsync"
+                            OnOpenDocument="@(id => Nav.NavigateTo($"/documents/{id}"))" />
+
+@code {
+    private IReadOnlyList<CompanyResponse> _companies = [];
+    private IReadOnlyList<VesselLookupResponse> _vessels = [];
+    private IReadOnlyList<PriceHistoryResponse>? _rows;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _companies = await CompanyService.GetActiveAsync();
+            _vessels = await VesselService.GetAllAsLookUpAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task RunAsync((string ProductName, DateOnly? From, DateOnly? To, int? SupplierId, int? VesselId) args)
+    {
+        _loading = true;
+        try
+        {
+            _rows = await DocumentService.GetPriceHistoryAsync(args.ProductName, args.From, args.To, args.SupplierId, args.VesselId);
+        }
+        catch (Exception ex)
+        {
+            _rows = null;
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

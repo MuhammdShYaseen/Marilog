@@ -316,12 +316,13 @@ namespace Marilog.Presentation.Controllers.SystemControllers
         [HttpGet("item-price-history")]
         [ProducesResponseType(typeof(IReadOnlyList<PriceHistoryResponse>), StatusCodes.Status200OK)]
         public async Task<ActionResult<ApiResponse<IReadOnlyList<PriceHistoryResponse>>>> GetPriceHistory([FromQuery] string productName, [FromQuery] DateOnly? from,
-                                                                                             [FromQuery] DateOnly? to, CancellationToken cancellationToken)
+                                                                                             [FromQuery] DateOnly? to, [FromQuery] int? supplierId,
+                                                                                             [FromQuery] int? vesselId, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(productName))
                 return BadRequest("Product name is required.");
 
-            var result = await _service.GetPriceHistoryAsync(productName, from, to, cancellationToken);
+            var result = await _service.GetPriceHistoryAsync(productName, from, to, supplierId, vesselId, cancellationToken);
 
             return Ok(ApiResponse<IReadOnlyList<PriceHistoryResponse>>.Ok(result));
         }

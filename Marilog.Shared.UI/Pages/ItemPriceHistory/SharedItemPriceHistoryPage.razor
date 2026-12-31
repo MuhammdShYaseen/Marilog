@@ -1,0 +1,123 @@
+@using Marilog.Contracts.DTOs.Responses
+@using MudBlazor
+@namespace Marilog.Shared.UI.Pages.ItemPriceHistory
+
+@* What we paid for an item over time, and from whom. Any item of any expense document. *@
+<MudPaper Class="pa-4" Elevation="0">
+    <MudText Typo="Typo.h5" Class="mb-3">Item price history</MudText>
+
+    <div class="d-flex align-center gap-3 mb-3 flex-wrap">
+        <MudTextField T="string" @bind-Value="_productName" Immediate="true"
+                      Label="Item" Placeholder="Any part of the item name..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      OnKeyDown="OnKeyDownAsync"
+                      Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Style="min-width:260px; max-width:320px" />
+        <MudDatePicker @bind-Date="_from" Label="From" DateFormat="dd MMM yyyy" Clearable="true"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:180px" />
+        <MudDatePicker @bind-Date="_to" Label="To" DateFormat="dd MMM yyyy" Clearable="true"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:180px" />
+        <SearchSelect TItem="CompanyResponse" TValue="int?" @bind-Value="_supplierId"
+                      Items="Companies" ItemValue="c => c.Id" ItemText="c => c.Name"
+                      Label="Supplier" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Style="max-width:250px" />
+        <SearchSelect TItem="VesselLookupResponse" TValue="int?" @bind-Value="_vesselId"
+                      Items="Vessels" ItemValue="v => v.Id" ItemText="v => v.Name"
+                      Label="Vessel" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Style="max-width:200px" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Filled.PlayArrow"
+                   Disabled="@(IsLoading || !IsValid)" OnClick="RunAsync">
+            Show
+        </MudButton>
+    </div>
+
+    @if (IsLoading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-3" />
+    }
+
+    @if (Rows is { Count: 0 })
+    {
+        <MudText Typo="Typo.body2" Color="Color.Secondary">No expense document has an item matching this search.</MudText>
+    }
+    else if (Rows is { } rows)
+    {
+        <MudSimpleTable Dense="true" Hover="true" Outlined="true" Elevation="0" Square="true" Class="mb-2">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Document</th>
+                    <th>Supplier</th>
+                    <th>Vessel</th>
+                    <th>Item</th>
+                    <th style="@Right">Quantity</th>
+                    <th style="@Right">Unit price</th>
+                    <th style="@Right">Unit price (@rows[0].CurrencyCodeBase)</th>
+                    <th style="@Right">Change</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in rows)
+                {
+                    <tr>
+                        <td style="white-space:nowrap">@row.DocDate.ToString("dd MMM yyyy")</td>
+                        <td><MudLink Typo="Typo.body2" Style="cursor:pointer" title="Open the document" OnClick="() => OnOpenDocument.InvokeAsync(row.DocumentId)">@row.DocumentNumber</MudLink></td>
+                        <td>@row.Supplier</td>
+                        <td>@row.VesselName</td>
+                        <td>@row.ProductName</td>
+                        <td style="@Right">@row.Quantity.ToString("#,##0.###") @row.Unit</td>
+                        <td style="@Right">@Price(row.UnitPrice) @row.CurrencyCode</td>
+                        <td style="@Right">@Price(row.UnitPriceInBaseCurrency)</td>
+                        <td style="@Right">@Change(row.ChangePercent)</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            Oldest first. Change is against the previous row of the same supplier, in @rows[0].CurrencyCodeBase at the current exchange rates.
+        </MudText>
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public IReadOnlyList<CompanyResponse> Companies { get; set; } = [];
+    [Parameter] public IReadOnlyList<VesselLookupResponse> Vessels { get; set; } = [];
+    [Parameter] public IReadOnlyList<PriceHistoryResponse>? Rows { get; set; }   // null = nothing searched yet
+    [Parameter] public bool IsLoading { get; set; }
+
+    [Parameter] public EventCallback<(string ProductName, DateOnly? From, DateOnly? To, int? SupplierId, int? VesselId)> OnRun { get; set; }
+    [Parameter] public EventCallback<int> OnOpenDocument { get; set; }
+
+    private const string Right = "text-align:right; white-space:nowrap;";
+
+    private string? _productName;
+    private DateTime? _from;
+    private DateTime? _to;
+    private int? _supplierId;
+    private int? _vesselId;
+
+    private bool IsValid => !string.IsNullOrWhiteSpace(_productName) && (_from is null || _to is null || _to >= _from);
+
+    private Task RunAsync() => OnRun.InvokeAsync((_productName!.Trim(), ToDateOnly(_from), ToDateOnly(_to), _supplierId, _vesselId));
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter" && !IsLoading && IsValid)
+            await RunAsync();
+    }
+
+    private static DateOnly? ToDateOnly(DateTime? date) => date is { } d ? DateOnly.FromDateTime(d) : null;
+
+    // Some rates are far below one cent (port dues per GRT), so up to four decimals.
+    private static string Price(decimal amount) => amount.ToString("#,##0.00##");
+
+    // Paying more is red, paying less is green.
+    private static RenderFragment Change(decimal? percent) => percent switch
+    {
+        null => @<MudText Typo="Typo.body2" Inline="true" Color="Color.Secondary">—</MudText>,
+        > 0 => @<MudText Typo="Typo.body2" Inline="true" Color="Color.Error">+@percent.Value.ToString("0.0")%</MudText>,
+        < 0 => @<MudText Typo="Typo.body2" Inline="true" Color="Color.Success">@percent.Value.ToString("0.0")%</MudText>,
+        _ => @<MudText Typo="Typo.body2" Inline="true">0.0%</MudText>
+    };
+}

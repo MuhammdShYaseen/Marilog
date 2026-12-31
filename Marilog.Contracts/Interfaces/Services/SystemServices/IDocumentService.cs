@@ -58,7 +58,9 @@ namespace Marilog.Contracts.Interfaces.Services.SystemServices
         Task               RemoveItemAsync(int documentId, int itemId, CancellationToken ct = default);
 
 
-        Task<IReadOnlyList<PriceHistoryResponse>> GetPriceHistoryAsync(string productName, DateOnly? from, DateOnly? to, CancellationToken ct = default);
+        // Expense documents of any type whose item name contains productName, oldest first.
+        Task<IReadOnlyList<PriceHistoryResponse>> GetPriceHistoryAsync(string productName, DateOnly? from = null, DateOnly? to = null,
+                                                                       int? supplierId = null, int? vesselId = null, CancellationToken ct = default);
 
 
         //---- Adjustments ----------------------------------------------------------
