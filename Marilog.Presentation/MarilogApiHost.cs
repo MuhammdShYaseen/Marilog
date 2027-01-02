@@ -172,9 +172,10 @@ namespace Marilog.Presentation
                     diag.Set("UserName", ctx.User?.Identity?.Name ?? "Anonymous");
                 // Map tiles load in hundreds per screen: keep them out of the log files.
                 opts.GetLevel = (ctx, _, ex) =>
-                    ex is not null || ctx.Response.StatusCode >= 500 ? LogEventLevel.Error
-                    : ctx.Request.Path.StartsWithSegments("/api/map-tiles") ? LogEventLevel.Verbose
-                    : LogEventLevel.Information;
+                    Middlewares.ErrorHandler.ErrorHandlerMiddleware.IsClientCancel(ctx, ex) ? LogEventLevel.Debug
+                        : ex is not null || ctx.Response.StatusCode >= 500 ? LogEventLevel.Error
+                        : ctx.Request.Path.StartsWithSegments("/api/map-tiles") ? LogEventLevel.Verbose
+                        : LogEventLevel.Information;
             });
             // In every program (Visual Studio, Server, Personal): the API page at /swagger.
             app.UseSwagger();

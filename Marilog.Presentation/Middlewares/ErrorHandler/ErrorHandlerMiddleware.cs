@@ -27,7 +27,7 @@ namespace Marilog.Presentation.Middlewares.ErrorHandler
             {
                 await _next(context);
             }
-            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            catch (Exception ex) when (IsClientCancel(context, ex))
             {
                 Log.Debug("Request cancelled by client | Path: {Path}", context.Request.Path);
             }
@@ -41,6 +41,14 @@ namespace Marilog.Presentation.Middlewares.ErrorHandler
                 await HandleExceptionAsync(context, ex);
             }
         }
+
+        // The browser left before the answer was ready. SqlClient reports this
+        // either as OperationCanceledException or as a SqlException with this text.
+        internal static bool IsClientCancel(HttpContext context, Exception? ex) =>
+            context.RequestAborted.IsCancellationRequested
+            && (ex is OperationCanceledException
+                || (ex?.GetBaseException() is System.Data.Common.DbException db
+                    && db.Message.Contains("Operation cancelled by user")));
 
         private async Task HandleExceptionAsync(HttpContext context, Exception ex)
         {
